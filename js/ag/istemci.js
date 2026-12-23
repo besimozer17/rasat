@@ -132,11 +132,14 @@ export class IstemciMac extends KadroMac {
   }
 
   // --- kendi oyuncun: tahmin ve uzlaşma
-  yurut(g, hiz) { const o = this.b, d = o.h, yaw = o.yaw; o.h = this.gercek; o.yaw = g.yaw; try { return hareketliAdim(o, g, etkiBul(o, 'gulle') ? new KisiKatmani(this.w.carp, [], this.gercek, []) : this.w.kisiDunyasi(this.gercek, 1), hiz); } finally { o.h = d; o.yaw = yaw; } }
+  yurut(g, hiz) {
+    const o = this.b, d = o.h, yaw = o.yaw, l = o.etkiler, gl = etkiBul(o, 'gulle'), top = gl && !this.gulleDurdu; if (gl && !top) o.etkiler = l.filter((e) => e !== gl); // duvara çarptı: host haberi gelene dek duvar boyunca kaymasın
+    o.h = this.gercek; o.yaw = g.yaw; try { const s = hareketliAdim(o, g, top ? new KisiKatmani(this.w.carp, [], this.gercek, []) : this.w.kisiDunyasi(this.gercek, 1), hiz); if (top && s.some((e) => e.tip === 'hareketBitti' && e.tur === 'gulle')) this.gulleDurdu = true; return s; } finally { o.h = d; o.yaw = yaw; o.etkiler = l; }
+  }
   uzlas(s, ack) {
     const h = this.gercek, x = h.x, y = h.y, z = h.z; Object.assign(h, s.h); const hy = s.hy; if (hy.capa) hy.capa.t = Object.values(this.b.set).find((t) => t?.tur === 'hareketCapasi'); this.b.hy = hy;
     const gl = etkiBul(this.b, 'gulle'), gt = this.gulleT; if (gl && gt) { for (const t of this.tarihce) if (t.seq > gt.seq && t.seq <= ack) gt.yon = gulleYon(gt.yon ?? t.g.yaw, t.g.yaw, gl.donus); gt.seq = Math.max(gt.seq, ack); gl.yon = gt.yon; } // yuvarlanma yönü hostun onayladığı girdiden yeniden kurulur, yoksa her yeniden oynatmada fazladan döner
-    for (const t of this.tarihce) if (t.seq > ack) this.yurut(t.g, t.hiz);
+    this.gulleDurdu = false; for (const t of this.tarihce) if (t.seq > ack) this.yurut(t.g, t.hiz);
     const f = [x - h.x, y - h.y, z - h.z], u = Math.hypot(...f); this.olcum.duzeltme = u; this.olcum.azami = Math.max(this.olcum.azami, u); if (u > DUZELT_AZAMI) this.sapma = [0, 0, 0]; else if (u > 1e-4) this.sapma = this.sapma.map((a, i) => a + f[i]); // görüntü yerinde kalır, fark 0,1 sn'de erir
   }
   silahImza() { const w = this.kayit(1).silah; return { elde: w.elde, atisNo: w.atisNo, mermi: Object.fromEntries(Object.entries(w.mermi).map(([a, m]) => [a, [m.sarjor, m.yedek]])) }; }
