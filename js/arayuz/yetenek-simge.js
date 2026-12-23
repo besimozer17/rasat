@@ -51,6 +51,11 @@ const CIZIM = {
   tepeBakisi: '<path d="M8 20c8-11 24-11 32 0-8 11-24 11-32 0z"/><circle class="d" cx="24" cy="20" r="4"/><path d="M24 32v11M17 37l7 7 7-7M12 6l3 5M36 6l-3 5M24 3v6"/>',
   donma: '<path d="M15 44l-5-18 7-19h14l7 19-5 18z"/><path d="M24 15v18M16 19.500l16 9M32 19.500l-16 9"/><path class="d" d="M24 20l4 4-4 4-4-4z"/>',
   omurgaKiran: '<path class="d" d="M18 5h12l-2 5h-8zM18 13h12l-2 5h-8zM21 30h12l-2 5h-8zM21 38h12l-2 5h-8z"/><path d="M18 7l-8 3M30 7l8 3M18 15l-8 4M30 15l8 4M21 32l-9 3M33 32l7 3M9 27l9-4 5 4 6-5 10 2"/>',
+  // tebdil (Azman)
+  gulle: '<circle cx="26" cy="25" r="14"/><path d="M26 11c-7 6-7 22 0 28M12.500 22c8 5 19 5 27 0"/><path class="d" d="M29 18l-7 9h4l-2 7 8-10h-4z"/><path d="M3 18h6M2 27h6M5 36h7"/>',
+  kivilcimKosusu: '<path class="d" d="M31 4L17 25h8l-5 19 17-25h-9z"/><path d="M4 14h13M3 24h9M5 34h11"/>',
+  izSuren: '<path class="d" d="M24 42c-8 0-10-5-6-10l6-6 6 6c4 5 2 10-6 10z"/><ellipse cx="11" cy="24" rx="4" ry="5.500"/><ellipse cx="19" cy="12" rx="4" ry="6"/><ellipse cx="30" cy="12" rx="4" ry="6"/><ellipse cx="38" cy="24" rx="4" ry="5.500"/>',
+  azman: '<path d="M10 41C3 27 8 14 14 5c-1 11 4 15 10 15s11-4 10-15c6 9 11 22 4 36"/><path class="d" d="M14 26l8 4-6 3zM34 26l-8 4 6 3z"/><path d="M15 41l4-5 5 5 5-5 4 5"/>',
 };
 export const SIMGELI = Object.keys(CIZIM);
 // Bilinmeyen kimlikte boş baklava döner; ekran bozulmaz

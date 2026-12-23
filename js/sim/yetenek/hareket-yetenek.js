@@ -130,9 +130,10 @@ function askiAdim(o, w) {
 }
 
 // Tebdil'in Gülle biçimi: kendi yuvarlanır, yönü bakışa sınırlı döner. e: 'gulle' etkisi {hiz, donus, dik, yon}. Dik duvarda durur, eğik duvarda kayar.
+export const gulleYon = (yon, yaw, donus) => { const azami = donus * Math.PI / 180 * ADIM; return yon + sinirla(aciFark(yaw, yon), -azami, azami); };
 function gulleAdim(o, e, w, olaylar, carpan) {
-  const d = o.h, hiz = e.hiz * carpan, azami = e.donus * Math.PI / 180 * ADIM, yerdeydi = d.yerde;
-  e.yon ??= o.yaw; e.yon += sinirla(aciFark(o.yaw, e.yon), -azami, azami);
+  const d = o.h, hiz = e.hiz * carpan, yerdeydi = d.yerde;
+  e.yon ??= o.yaw; e.yon = gulleYon(e.yon, o.yaw, e.donus);
   const vy = yerdeydi ? 0 : Math.max(-H.azamiDusme, d.vy - H.yercekimi * ADIM), k = tasi(d, -Math.sin(e.yon) * hiz, vy, -Math.cos(e.yon) * hiz, ADIM, w), carpti = k.duvar > hiz * e.dik;
   d.vx = carpti ? 0 : k.vx; d.vz = carpti ? 0 : k.vz; d.vy = d.yerde ? 0 : k.vy;
   if (yerdeydi) d.tepeY = d.y;

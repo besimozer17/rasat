@@ -6,7 +6,7 @@ export const TUS_ADLARI = { ileri: 'İleri', geri: 'Geri', sol: 'Sola', sag: 'Sa
 export const VARSAYILAN = {
   hassasiyet: 0.4, dikeyHassas: 1, fareDpi: 800, nisanHassas: 1, durbunHassas: 1, nisanTut: false, durbunTut: false, durbunSilah: Object.fromEntries(Object.values(SILAHLAR).filter((s) => s.nisan?.tur === 'durbun').map((s) => [s.kimlik, 1])), fov: 74, parlaklik: 1, yagmur: true, sesOrtam: 0.6, sesAna: 0.8, sesEfekt: 0.9, sesAyak: 1, sesVurus: 0.9, sesKonusma: 0.8, sesHrtf: true, sesOkuma: true, altyazi: true, tamEkran: true, iz: true, kan: true, ceset: true, kuklaAtes: false, dusmanRenk: '#ff3b30', krediSinirsiz: true, haritaDon: false,
   sesliAcik: true, sesliKip: 'bas', sesliGelen: 1, sesliMik: 1, sesliCihaz: '', // sesli sohbet (js/ag/sesli.js); kip: 'bas' | 'surekli'
-  tersFare: false, hamFare: true, nisangah: Nisan.varsayilan(),
+  tersFare: false, hamFare: true, nisangah: Nisan.varsayilan(), nisSurum: 2,
   skin: Object.fromEntries(Object.keys(SILAHLAR).map((a) => [a, 'nobetci'])),
   // [birincil, ikincil]; Fare0-4 fare düğmeleri, TekerYukari/TekerAsagi tekerlek adımı
   tus: { ileri: ['KeyW', ''], geri: ['KeyS', ''], sol: ['KeyA', ''], sag: ['KeyD', ''], yuru: ['ShiftLeft', ''], comel: ['ControlLeft', 'AltLeft'], zipla: ['Space', ''], ates: ['Fare0', ''], nisan: ['Fare2', ''], doldur: ['KeyR', ''], incele: ['KeyY', ''], silah1: ['Digit1', ''], silah2: ['Digit2', ''], silah3: ['Digit3', ''], silah4: ['Digit4', ''], silahOnceki: ['TekerYukari', ''], silahSonraki: ['TekerAsagi', ''], birak: ['KeyG', ''], yetC: ['KeyC', ''], yetQ: ['KeyQ', ''], yetE: ['KeyE', ''], ulti: ['KeyX', ''], yetIptal: ['', ''], kullan: ['KeyF', ''], alim: ['KeyB', ''], skor: ['Tab', ''], harita: ['KeyM', 'CapsLock'], sohbet: ['Enter', ''], konus: ['KeyV', ''] },
@@ -15,6 +15,7 @@ const kopya = (o) => JSON.parse(JSON.stringify(o));
 function birles(v, k) { const s = kopya(v); if (k && typeof k === 'object') for (const a of Object.keys(s)) if (a in k && typeof k[a] === typeof s[a]) s[a] = s[a] && typeof s[a] === 'object' ? birles(s[a], k[a]) : k[a]; return s; }
 let kayit = null; try { kayit = JSON.parse(localStorage.getItem(ANAHTAR)); } catch { /* bozuk kayıt */ }
 export const ayar = birles(VARSAYILAN, kayit); ayar.nisangah = Nisan.temizle(ayar.nisangah);
+if (kayit && kayit.nisSurum !== 2) { ayar.nisSurum = 2; ayar.nisangah.icHareket = ayar.nisangah.icAtes = true; } // eski kayıt: açılma bir kez açılır; sonra kapatan kapalı kalır
 export const kaydet = () => { try { localStorage.setItem(ANAHTAR, JSON.stringify(ayar)); } catch { /* depolama kapalı */ } };
 export const tuslariSifirla = () => { ayar.tus = kopya(VARSAYILAN.tus); kaydet(); };
 const TR = { Space: 'Boşluk', ShiftLeft: 'Sol Shift', ShiftRight: 'Sağ Shift', ControlLeft: 'Sol Ctrl', ControlRight: 'Sağ Ctrl', AltLeft: 'Sol Alt', AltRight: 'Sağ Alt', Fare0: 'Sol tık', Fare1: 'Orta tuş', TekerYukari: 'Teker ↑', TekerAsagi: 'Teker ↓', Fare2: 'Sağ tık', Fare3: 'Fare 4', Fare4: 'Fare 5', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', CapsLock: 'Caps', Enter: 'Enter', Tab: 'Tab' };

@@ -83,7 +83,7 @@ export const KULLANIM = {
   agit: 'Sol tık: uzağa at. Sağ tık: kısa at. Bir ruh harcar; 5 m alan 4 sn sürer.\nİçindeki düşman yavaşlar, ayak sesi de duymaz.',
   sonNefes: 'Tuş: anında; son ölümün yerinde hayalet 3 sn bakar, 25 m içini işaretler.\nBir ruh harcar, önce bir ölüm olmalı.',
   ruhIcme: 'Tuş: 3 sn’de 50 can; hasar alsan da sürer.\nDolu candaki fazlası kısa süreli kalkan olur.',
-  mezarCagrisi: 'Yön: fareyle bak; sol tık basılı ileri iter, sağ tık geri çeker (3–30 m). Tuşa yeniden bas: mezarı dik.\n12 sn: 4 m içindeki düşman yavaşlar ve görünür; 30 m içindeki her ölümde yeni mezar.',
+  mezarCagrisi: 'Yön: fareyle bak; sol tık basılı ileri iter, sağ tık geri çeker (3–30 m). Tuşa yeniden bas: mezarı dik.\nSen ölene ya da raunt bitene kadar: 4 m içindeki düşman yavaşlar ve görünür; 30 m içindeki her ölümde yeni mezar.',
   kucukYoldas: 'Tuş: yanına çağır; en çok 6 m uzağında yürür, yön verilmez, sen ateş edince ateş eder.\nAynı anda bir yoldaş; 60 canı var.',
   tepeBakisi: 'Tuş: yüksel, 2,5 sn yukarıdan bak. Yukarıdayken vurulmazsın, silah kullanamazsın.',
   donma: 'Tuş: 2 sn don; hasar almaz, kıpırdamazsın. Nova patlaması yine öldürür.\nTakımın yetişene kadar hayatta kalmak için kullan.',

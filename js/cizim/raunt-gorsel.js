@@ -39,6 +39,6 @@ export class RauntGorsel {
       const g = kurulu ? 0.25 + this.bip * 0.75 : cozuldu ? 0.03 : 0.3 + 0.12 * Math.sin(z * 3); n.hale.material.opacity = g; n.hale.scale.setScalar(1 + this.bip * 0.9); n.hale.material.color.set(kurulu ? '#ff6a3a' : '#4fd2ff'); n.cek.material.color.set(cozuldu ? '#3c4a52' : kurulu ? (this.bip > 0.35 ? '#fff0d8' : '#ff7a3c') : '#7fe9ff'); n.isin.material.color.set(kurulu ? '#ff6a3a' : '#4fd2ff'); n.isin.material.opacity = kurulu ? 0.05 + this.bip * 0.16 : yerde ? 0.13 : 0;
     }
     const v = this.patT >= 0; for (const m of [this.kubbe, this.cekirdek, this.halka]) m.visible = v; if (!v) return; const t = (this.patT += dt), f = Math.min(1, t / 1.5), r = 18 * (1 - (1 - f) ** 3);
-    this.kubbe.scale.setScalar(Math.max(0.1, r)); this.kubbe.material.uniforms.a.value = 1.1 * (1 - f) ** 1.2; this.cekirdek.scale.setScalar(0.4 + 5 * Math.min(1, t * 5) * (1 - f * 0.6)); this.cekirdek.material.opacity = Math.max(0, 1 - t * 1.4); this.halka.scale.setScalar(Math.max(0.1, r * 1.25)); this.halka.material.opacity = 0.7 * (1 - f); if (f >= 1) this.patT = -1;
+    this.kubbe.scale.setScalar(Math.max(0.1, r)); this.kubbe.material.uniforms.a.value = 1.1 * (1 - f) ** 1.2; this.cekirdek.scale.setScalar(0.4 + 5 * Math.min(1, t * 5) * (1 - f * 0.6)); this.cekirdek.material.opacity = Math.max(0, 1 - t * 1.4); this.halka.scale.setScalar(Math.max(0.1, r)); // halka = ölüm yarıçapı (18 m); eskiden 1,25 kat büyük çiziliyordu, içinde sağ kalınıyordu this.halka.material.opacity = 0.7 * (1 - f); if (f >= 1) this.patT = -1;
   }
 }

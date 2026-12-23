@@ -5,7 +5,7 @@
 // Biçim değişirse SURUM artar; host farklı sürümü odaya almaz.
 import { SILAHLAR } from '../sim/silah-veri.js';
 
-export const SURUM = 4;
+export const SURUM = 5;
 export const PAKET = { GIRDI: 1, GORUNTU: 2 };
 export const YEDEK = 5;               // her pakette son 5 girdi: %10 kayıpta bir girdinin hiç varmama olasılığı 1e-5
 export const GORUNTU_ARA = 2;         // kaç tickte bir görüntü: 60 / 2 = 30/sn
@@ -98,13 +98,13 @@ export const kodla = (t, veri = {}) => JSON.stringify({ t, ...veri }, kisalt);
 export function coz(ham, azami = AZAMI_METIN) { if (typeof ham !== 'string' || ham.length > azami) return null; try { const m = JSON.parse(ham); return m && typeof m === 'object' && !Array.isArray(m) && typeof m.t === 'string' ? m : null; } catch { return null; } }
 
 // --- numara ve takım çevirisi: her oyuncu kendini 1 numara ve 'dost' takımda görür; arayüz tek kişilik maçla aynı kalır
-const KISI = new Set(['oyuncu', 'kaynak', 'sahip', 'olen', 'kurtulan', 'hedefler', 'tasiyan', 'hedefKisi']), TAKIM = new Set(['takim', 'kazanan', 'saldiran', 'savunan', 'anahtar']);
+const KISI = new Set(['oyuncu', 'kaynak', 'sahip', 'olen', 'kurtulan', 'hedefler', 'tasiyan', 'hedefKisi', 'azman']), TAKIM = new Set(['takim', 'kazanan', 'saldiran', 'savunan', 'anahtar']);
 export function cevirici(benNo, takimDegis) {
   const no = (n) => (n === benNo ? 1 : n === 1 ? benNo : n), tk = (t) => (!takimDegis ? t : t === 'dost' ? 'dusman' : t === 'dusman' ? 'dost' : t);
   const cev = (v, k) => {
     if (Array.isArray(v)) return v.map((q) => cev(q, typeof q === 'number' ? k : null)); /* numara dizisi: olen, hedefler */ if (v && typeof v === 'object') {
       const s = {}; for (const a in v) { if (k === 'krediler') s[no(+a)] = v[a]; else s[a === 'dost' || a === 'dusman' ? tk(a) : a] = cev(v[a], a); }
-      if ((v.tip === 'robotAlarm' || v.tip === 'robotSicradi' || v.tip === 'bicakAtildi') && typeof v.hedef === 'number') s.hedef = no(v.hedef); return s;
+      if ((v.tip === 'robotAlarm' || v.tip === 'robotSicradi' || v.tip === 'bicakAtildi' || v.tip === 'gulleCarpti') && typeof v.hedef === 'number') s.hedef = no(v.hedef); return s;
     }
     return KISI.has(k) && typeof v === 'number' ? no(v) : TAKIM.has(k) && typeof v === 'string' ? tk(v) : v;
   };

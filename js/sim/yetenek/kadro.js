@@ -179,7 +179,8 @@ export const YETENEKLER = {
   mezarCagrisi: {
     ad: 'Mezar Çağrısı', tur: 'mezarCagrisi', ulti: 7, kusanma: 0.5, atma: 0.2, toparlanma: 0.4, tekrar: 'onay',
     uzak: [3, 30], uzakBas: 10, uzakHiz: 14, // ilk mezar oyuncunun seçtiği yerde yükselir: bakış yönünde ileri itilir / geri çekilir
-    sure: 12, menzil: 30, r: 4, carpan: 0.75, isaretSure: 0.3, toplamaCan: 25, tasma: { sinir: 25, bekle: 10, sonme: 5 },
+    menzil: 30, r: 4, azami: 10, carpan: 0.75, isaretSure: 0.3, // süresiz: Yas ölene ya da raunt bitene dek; azami: aynı anda en çok mezar
+    toplamaCan: 25, tasma: { sinir: 25, bekle: 10, sonme: 5 },
   },
 
   // --- omurga (Omurgakıran; kurallar omurgakiran.js'te)

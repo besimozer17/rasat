@@ -107,6 +107,7 @@ export class AgMac extends KadroMac {
       case 'mermiDogdu': ek('m' + e.mermi); break; case 'mermiCarpti': if (e.neden !== 'yapisti') a.delete('m' + e.mermi); break;
       case 'yoldasKuruldu': ek('y' + e.yoldas); break; case 'yoldasKalkti': a.delete('y' + e.yoldas); break;
       case 'ruhOlustu': ek('u' + e.ruh); break; case 'ruhToplandi': case 'ruhSondu': a.delete('u' + e.ruh); break;
+      case 'bicimBasladi': ek('b' + e.oyuncu); break; case 'bicimBitti': a.delete('b' + e.oyuncu); break;
       case 'sutunOlustu': ek('s' + e.sutun); break; case 'sutunSondu': a.delete('s' + e.sutun); break;
     }
   }

@@ -12,7 +12,9 @@ import { atisCoz, yuruHizi } from '../sim/silah.js';
 import { SILAHLAR } from '../sim/silah-veri.js';
 import { silahCek } from '../sim/envanter.js';
 import { alimAdim } from '../sim/ekonomi.js';
-import { hareketliAdim, hareketYetenekKur } from '../sim/yetenek/hareket-yetenek.js';
+import { gulleYon, hareketliAdim, hareketYetenekKur } from '../sim/yetenek/hareket-yetenek.js';
+import { etkiBul } from '../sim/yetenek/durum-etkisi.js';
+import { KisiKatmani } from '../sim/yetenek/carpisma-ek.js';
 import { DUGME } from '../sim/girdi.js';
 import { DURUM, YUVALAR } from '../sim/yetenek/durum.js';
 import { nisanAyari } from '../sim/yetenek/yetenekler.js';
@@ -24,7 +26,7 @@ import { SURUM, SILAH_LISTE, adTemizle, alanCoz, cevirici, coz, girdiKodla, gird
 export const TAMPON = 6;               // tick: ötekiler 100 ms geriden gösterilir (30/sn görüntüde art arda 2 kayıp boşluk yapmaz)
 const YER_NO = 1e6, KARE_SAKLA = 128, SICRAMA = 1.5, DUZELT_SN = 0.1, DUZELT_AZAMI = 1; // m: bundan büyük fark yumuşatılmaz
 const GECIKMELI = new Set(['oldu', 'ayakSesi', 'kristalAdim', 'dogdu', 'hasar']); // ötekilerle ilgili bu olaylar, görüntüleri o ana gelince verilir
-const SESSIZ_MS = 8000, DENE_MS = 60000, KALICI = new Set(['surum', 'dolu', 'mac-suruyor', 'cikarildin', 'baska-pencere', 'cok-hizli']);
+const SESSIZ_MS = 8000, LOBI_SESSIZ_MS = 20000, DENE_MS = 60000, KALICI = new Set(['surum', 'dolu', 'mac-suruyor', 'cikarildin', 'baska-pencere', 'cok-hizli']);
 
 export class IstemciOturum {
   constructor({ tasiyici, kod, ad, jeton = null, olay = {}, simdi = () => performance.now() }) { Object.assign(this, { tasiyici, kod, ad: adTemizle(ad), jeton, olay, simdi, mac: null, ayarMac: null, oda: null, benId: null, hal: null, son: 0, ping: 0, pingT: 0, pingZ: 0, kopT: 0, deneT: 0, denemeN: 0, girdi: false, bekleyen: [] }); this.baglan(); }
@@ -61,8 +63,8 @@ export class IstemciOturum {
   sesDurum(v) { if (this.hal === 'bagli') this.yolla('sesDurum', v); }
   sinyal(kime, v) { if (this.hal === 'bagli') this.yolla('si', { kime, v }); }
   kalp() {
-    const t = this.simdi(); if (this.hal === 'kapandi') return; if (this.deneT) { if (t >= this.deneT) this.baglan(); return; }
-    if (this.tAcik && t - this.son > SESSIZ_MS) return this.koptu('koptu'); if (this.hal === 'bagli' && this.mac && this.ayarMac && !this.girdi && t - this.hazirT > 500) this.hazirim(); // host henüz yüklenmediyse yeniden sorar
+    const t = this.simdi(), ara = t - (this.kalpT ?? t); this.kalpT = t; if (this.hal === 'kapandi') return; if (ara > 2000) this.son = Math.min(t, this.son + ara); /* sayfanın kendi takılması (model derleme, yük) karşı tarafın sessizliği sayılmaz */ if (this.deneT) { if (t >= this.deneT) this.baglan(); return; }
+    if (this.tAcik && t - this.son > (this.ayarMac ? SESSIZ_MS : LOBI_SESSIZ_MS)) return this.koptu('koptu'); if (this.hal === 'bagli' && this.mac && this.ayarMac && !this.girdi && t - this.hazirT > 500) this.hazirim(); // host henüz yüklenmediyse yeniden sorar
     if (this.hal === 'bagli' && t - this.pingT > 1000) { this.pingT = t; this.pingZ = Math.round(t); this.yolla('p', { z: this.pingZ }); }
   }
   kapat() { if (this.hal === 'kapandi') return; this.yolla('git'); this.hal = 'kapandi'; const t = this.t; setTimeout(() => t.kapat(), 200); }
@@ -105,13 +107,13 @@ export class IstemciMac extends KadroMac {
     for (const q of ekle) if (!y.some((k) => k.id === q.id + YER_NO)) y.push({ ...q, id: q.id + YER_NO }); this.bilinenYer = new Set(y.map((q) => q.id));
   }
   ekAl(c, ham) {
-    for (const v of c.k || []) { const o = this.w.oyuncu(v.oyuncu); if (!o) continue; o.elde = v.elde; o.etkiler = v.etkiler; o.ruh = v.ruh; o.gecici = v.gecici; o.diriliyor = v.diriliyor ? { kalan: 1 } : null; o.donma = v.donma ? {} : null; o.tepe = v.tepe ? { ...v.tepe, t: YETENEKLER.tepeBakisi } : null; }
+    for (const v of c.k || []) { const o = this.w.oyuncu(v.oyuncu); if (!o) continue; o.elde = v.elde; const gy = o.no === 1 && etkiBul(o, 'gulle')?.yon; o.etkiler = v.etkiler; const gl = o.no === 1 && etkiBul(o, 'gulle'); if (gl) { this.gulleT = { seq: ham.seq, yon: gl.yon }; gl.yon = gy ?? gl.yon; } o.ruh = v.ruh; o.gecici = v.gecici; o.diriliyor = v.diriliyor ? { kalan: 1 } : null; o.donma = v.donma ? {} : null; o.tepe = v.tepe ? { ...v.tepe, t: YETENEKLER.tepeBakisi } : null; }
     if (c.l) { this.tablolar = c.l; for (const q of c.l) { const k = this.kayit(q.oyuncu), p = this.kisi.get(q.oyuncu); Object.assign(k, { les: q.l, olum: q.o, kurma: q.u, cozme: q.c }); p.asist = q.a; p.bot = !!q.b; if (q.oyuncu !== 1) { k.hesap.kredi = q.kr ?? 0; if (q.s) k.silah.yuva = q.s.map((i) => SILAH_LISTE[i] || null); } } }
     if (c.z) this.ozetAl(c.z); const b = this.b, k = this.kayit(1);
     if (c.m) { Object.assign(b, { kalkanTur: c.m.kalkanTur, havuz: c.m.havuz, tetikBekle: c.m.tb, omurga: c.m.omurga || null }); ['geri', 'ayna', 'mezar'].forEach((a, i) => { b[a] = c.m[a] ? { ...c.m[a], kalan: c.m.kalan[i] || 0 } : null; }); }
     if (ham.is < this.isNo) return; // yoldaki isteğimiz henüz işlenmedi: eski hesap ve silah gelmiş sayılmaz, host işleyince yenisini yollar
     if (c.h) { Object.assign(k.hesap, { kredi: c.h.kredi, kayipSeri: c.h.kayipSeri, alinan: c.h.alinan, evre: c.h.evre }); this.bilinenAlim = anahtar(c.h.alinan); }
-    if (c.y) for (const y of YUVALAR) if (b.yuva[y] && c.y[y]) { const s = b.yuva[y], { uzak, aci } = s, n = c.y[y], tut = s.durum === DURUM.NISAN && n.durum === DURUM.NISAN && (n.tut || b.g?.d & (DUGME.ates | DUGME.nisan)); Object.assign(s, n); if (tut) { if (Math.abs(uzak - n.uzak) < 6) s.uzak = uzak; if (Math.abs(aci - n.aci) < 1.2) s.aci = aci; } } // ayar sürerken gecikmeli host değeri işaretçiyi geri çekmez if (ham.s) this.silahAl(ham.s, ham.seq);
+    if (c.y) for (const y of YUVALAR) if (b.yuva[y] && c.y[y]) { const s = b.yuva[y], { uzak, aci } = s, n = c.y[y], tut = s.durum === DURUM.NISAN && n.durum === DURUM.NISAN && (n.tut || b.g?.d & (DUGME.ates | DUGME.nisan)); Object.assign(s, n); if (tut) { if (Math.abs(uzak - n.uzak) < 6) s.uzak = uzak; if (Math.abs(aci - n.aci) < 1.2) s.aci = aci; } } /* ayar sürerken gecikmeli host değeri işaretçiyi geri çekmez */ if (ham.s) this.silahAl(ham.s, ham.seq);
   }
   // Silah tahmini yalnız host ile o girdideki kayıt uyuşmuyorsa düzeltilir; onaydan sonra atılan mermiler düşülmüş kalır
   silahAl(s, seq) {
@@ -130,9 +132,10 @@ export class IstemciMac extends KadroMac {
   }
 
   // --- kendi oyuncun: tahmin ve uzlaşma
-  yurut(g, hiz) { const o = this.b, d = o.h, yaw = o.yaw; o.h = this.gercek; o.yaw = g.yaw; try { return hareketliAdim(o, g, this.w.kisiDunyasi(this.gercek, 1), hiz); } finally { o.h = d; o.yaw = yaw; } }
+  yurut(g, hiz) { const o = this.b, d = o.h, yaw = o.yaw; o.h = this.gercek; o.yaw = g.yaw; try { return hareketliAdim(o, g, etkiBul(o, 'gulle') ? new KisiKatmani(this.w.carp, [], this.gercek, []) : this.w.kisiDunyasi(this.gercek, 1), hiz); } finally { o.h = d; o.yaw = yaw; } }
   uzlas(s, ack) {
     const h = this.gercek, x = h.x, y = h.y, z = h.z; Object.assign(h, s.h); const hy = s.hy; if (hy.capa) hy.capa.t = Object.values(this.b.set).find((t) => t?.tur === 'hareketCapasi'); this.b.hy = hy;
+    const gl = etkiBul(this.b, 'gulle'), gt = this.gulleT; if (gl && gt) { for (const t of this.tarihce) if (t.seq > gt.seq && t.seq <= ack) gt.yon = gulleYon(gt.yon ?? t.g.yaw, t.g.yaw, gl.donus); gt.seq = Math.max(gt.seq, ack); gl.yon = gt.yon; } // yuvarlanma yönü hostun onayladığı girdiden yeniden kurulur, yoksa her yeniden oynatmada fazladan döner
     for (const t of this.tarihce) if (t.seq > ack) this.yurut(t.g, t.hiz);
     const f = [x - h.x, y - h.y, z - h.z], u = Math.hypot(...f); this.olcum.duzeltme = u; this.olcum.azami = Math.max(this.olcum.azami, u); if (u > DUZELT_AZAMI) this.sapma = [0, 0, 0]; else if (u > 1e-4) this.sapma = this.sapma.map((a, i) => a + f[i]); // görüntü yerinde kalır, fark 0,1 sn'de erir
   }

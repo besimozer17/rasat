@@ -36,6 +36,10 @@ export const ETKI = {
 export const sabitMi = (o) => o.etkiler.some((e) => ETKI[e.tur].sabit);
 export const etkiBul = (o, tur, anahtar = '') => o.etkiler.find((e) => e.tur === tur && e.anahtar === anahtar) || null;
 
+// Azman'ın o anki biçimi: null | 'kivilcim' | 'izSuren' | 'gulle' | 'azman'. Etkilerden okunur (o.bicim ağdan gitmez), konukta da aynı çalışır.
+const BICIM_ETKI = new Set(['kivilcim', 'izSuren', 'gulle', 'azman']);
+export function bicimi(o) { if (!o?.canli) return null; for (const e of o.etkiler) if (e.tur === 'donusum') return e.bicim; else if (BICIM_ETKI.has(e.tur)) return e.tur; return null; }
+
 // Hasar alınca (belirT) ya da spike işlemi sürerken görünmezlik geçici olarak kalkar
 export const gorunmezMi = (o) => o.belirT <= 0 && !o.spikeIslemde && o.etkiler.some((e) => e.tur === 'gorunmez');
 

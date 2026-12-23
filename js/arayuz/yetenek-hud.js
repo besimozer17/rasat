@@ -13,6 +13,8 @@ const ETKI_CIZ = {
   yanma: ['ates', '<path d="M10 18c-9-4-4-9-1-16 6 5 10 12 1 16z"/>'], iyilesme: ['iyi', '<path d="M10 3v14M3 10h14"/>'], guclu: ['iyi', '<path d="M4 10l6-6 6 6M4 16l6-6 6 6"/>'], gorunmez: ['iyi', '<circle cx="10" cy="10" r="7" stroke-dasharray="3 3"/>'],
   sagir: ['kotu', '<path d="M3 8v4h3l5 4V4L6 8zM14 7l4 6M18 7l-4 6"/>'], isaretli: ['kotu', '<path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4M10 9v2"/>'],
   askida: ['kilit', '<path d="M10 14V3M6 7l4-4 4 4M3 18h14"/>'], kilit: ['kilit', KILIT], birlesme: ['kilit', KILIT], gecis: ['kilit', KILIT], golgede: ['kilit', KILIT], aynada: ['kilit', KILIT],
+  donusum: ['iyi', '<path d="M4 8a7 7 0 0 1 12-2M16 12a7 7 0 0 1-12 2M16 2v4h-4M4 18v-4h4"/>'], kivilcim: ['iyi', '<path d="M12 2L5 11h4l-2 7 8-10h-5z"/>'], izSuren: ['iyi', '<path d="M10 17c-6 0-4-5 0-7 4 2 6 7 0 7zM4 8v2M8 3v3M12 3v3M16 8v2"/>'], gulle: ['iyi', '<circle cx="10" cy="10" r="7"/><path d="M10 3c-4 4-4 10 0 14"/>'], azman: ['iyi', '<path d="M4 17C1 9 4 5 6 2c0 5 2 6 4 6s4-1 4-6c2 3 5 7 2 15"/>'],
+  izleniyor: ['kotu', GOZ + '<circle cx="10" cy="10" r="2"/>'], susturma: ['kotu', '<path d="M3 7h12v3H9l-1 4H4zM3 17L17 3"/>'],
 };
 const kucuk = (s) => String(s).toLocaleLowerCase('tr'), ADDAN = new Map(Object.entries(ETKI).map(([k, v]) => [kucuk(v.ad), k])); for (const [a, k] of [['kör', 'kor'], ['yavaş', 'yavas'], ['yanıyor', 'yanma'], ['iyileşme', 'iyilesme'], ['kilit', 'kilit']]) ADDAN.set(a, k);
 const etkiAnahtar = (e) => { const a = typeof e === 'string' ? e : e?.tur || e?.ad || ''; return ETKI[a] || ETKI_CIZ[a] ? a : ADDAN.get(kucuk(a)) || a; };

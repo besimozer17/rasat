@@ -338,6 +338,7 @@ export class YetenekDunyasi {
   rauntBasi({ yariBasi = false } = {}) {
     omurgaRauntBasi(this); tebdilRauntBasi(this);
     for (const a of this.alanlar) alanBitir(this, a, 'raunt');
+    for (const o of this.oyuncular.values()) mezarBitir(this, o, 'raunt');
     this.temizle();
     for (const o of this.oyuncular.values()) {
       Object.assign(o, {

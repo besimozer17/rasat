@@ -164,8 +164,9 @@ export class YetenekBagi {
   bicimBitti(o) { const a = 'bicim' + o.oyuncu, e = this.kisi.get(a); this.kisi.delete(a); if (e && !e.bitti) { e.bitir(); e.durdur(); } this.oynat('tebdil_donusum', o.oyuncu, { izle: this.izleyici(o.oyuncu) }); this.sesCal('bitis', o.oyuncu, [o.x, o.y + 1, o.z]); }
   gulleCarpti(o) { this.oynat('tebdil_carpma', o.oyuncu, { hedef: [o.x, o.y, o.z] }); this.sesCal('patla', o.oyuncu, [o.x, o.y + 1, o.z], { guc: 0.5 }); }
   izYolu(o) { if (o.oyuncu === this.ben) this.kisi.get('bicim' + o.oyuncu)?.yolYaz?.(o.yol); }
-  izlenmeBasladi(o) { if (o.oyuncu === this.ben) yefekt.oynat(this.sahne, 'ekran_izlenme', { konum: this.ayak(o.oyuncu) }); }
-  susturmaGirdi(o) { if (o.oyuncu === this.ben) yefekt.oynat(this.sahne, 'ekran_susturma', { konum: this.ayak(o.oyuncu) }); }
+  // ekran görüntüsü (uIzl, uSus) ana.js ekranOku'da etkilerden okunur; burada yalnız sesi
+  izlenmeBasladi(o) { if (o.oyuncu === this.ben) yses.cal('nabiz', 'tebdil', null, { guc: 1 }); }
+  susturmaGirdi(o) { if (o.oyuncu === this.ben) yses.cal('kisit', 'tebdil', null, { sure: 1.5 }); }
   // Ağır tek atış nişancı: kamera tepmesi, sarsıntı ve havada kalan mermi buğusu (yalnız görüntü; isabeti sim belirler)
   agirAtis(o, kam) {
     this.tep += 0.055; this.tepZ += (Math.random() - 0.5) * 0.03; const k = kam.position, v = kam.getWorldDirection(new THREE.Vector3()), u = Math.min(60, this.dunya().carp.isin(k.x, k.y, k.z, v.x, v.y, v.z, 60)?.t ?? 60); yefekt.sarsinti([k.x, k.y, k.z], 0.6);
@@ -196,9 +197,13 @@ export class YetenekBagi {
   }
   sutunOlustu(o) { this.sutun.push(o); }
   sutunlar() { // aynı adımda yükselen sütunlar tek efektte toplanır
-    const l = this.sutun.splice(0), o = l[0]; this.kisi.set('mezar' + o.sahip + '_' + o.sutun, this.oynat('yas_x', o.sahip, { olumler: l.map((q) => [q.x, q.y, q.z]), hedef: [o.x, o.y, o.z], sure: o.kalan, p: { r: o.r } }));
+    const l = this.sutun.splice(0);
+    for (const sahip of new Set(l.map((q) => q.sahip))) for (let k = l.filter((q) => q.sahip === sahip); k.length; k = k.slice(8)) { // efekt en çok 8 sütun çizer
+      const b = k.slice(0, 8), o = b[0], e = this.oynat('yas_x', sahip, { olumler: b.map((q) => [q.x, q.y, q.z]), hedef: [o.x, o.y, o.z], sure: 1e6, p: { r: o.r, menzil: Math.max(30, ...b.map((q) => Math.hypot(q.x - o.x, q.z - o.z) + 0.1)) } }); // süresiz: sutunSondu bitirir
+      if (e) { e.sutunNo = b.map((q) => q.sutun); this.kisi.set('mezar' + o.sutun, e); }
+    }
   }
-  sutunSondu(o) { if (o.neden === 'sure') return; for (const [k, e] of this.kisi) if (k.startsWith('mezar')) { e.bitir(); this.kisi.delete(k); } }
+  sutunSondu(o) { for (const [k, e] of this.kisi) if (e.sutunNo?.includes(o.sutun)) { this.kisi.delete(k); if (!e.bitti) o.neden === 'raunt' ? e.durdur() : e.bitir(); } }
 
   // Omurgakıran
   tut(ad, e) { this.kisi.get(ad)?.durdur(); this.kisi.set(ad, e); }

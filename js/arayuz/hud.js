@@ -43,7 +43,7 @@ export class Hud {
   }
   hataGoster(w, d, S, pxDer) { // hareket ve ateş hatası: gerçek yayılım açısının ekrandaki karşılığı
     const n = ayar.nisangah; if (!Nisan.acilir(n)) return;
-    const dur = { vx: 0, vz: 0, yerde: true, comel: d.comel }, a0 = yayilim(S, dur, 0, w.nisan), h = Math.round((yayilim(S, d, 0, w.nisan) - a0) * pxDer * 2) / 2, a = Math.round((yayilim(S, dur, w.seri, w.nisan) - a0) * pxDer * 2) / 2; if (this.d.hh !== h || this.d.ha !== a) { this.d.hh = h; this.d.ha = a; Nisan.ac(this.e.Nis, n, h, a); }
+    const [h, a] = Nisan.acilma(yayilim, S, d, w, pxDer); if (this.d.hh !== h || this.d.ha !== a) { this.d.hh = h; this.d.ha = a; Nisan.ac(this.e.Nis, n, h, a); }
   }
   guncelle(dt, o) { // o: {can, kalkan, w, yer, sure, d, yaw, hareketSes, noktalar}
     this.yaz('Can', Math.ceil(o.can)); this.yaz('Kal', Math.ceil(o.kalkan)); this.stil('CanC', 'width', o.can + '%'); this.stil('KalC', 'width', o.kalkan + '%'); if (this.d.kt !== o.kalkanTur) { this.d.kt = o.kalkanTur; this.e.Kal.parentNode.dataset.t = o.kalkanTur || ''; } this.stil('Can', 'color', o.can <= 25 ? '#ff5a4d' : ''); const s = Math.floor(o.sure); this.yaz('Sure', Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')); this.yaz('Yer', o.yer);

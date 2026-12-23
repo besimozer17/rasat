@@ -10,7 +10,7 @@ import { DUGME } from '../sim/girdi.js';
 import { YUVALAR } from '../sim/yetenek/durum.js';
 import { AZAMI_SINYAL, SohbetDagitici } from './sohbet.js';
 
-const PING_MS = 1000, SESSIZ_MS = 8000, TANIS_MS = 10000, LOBI_KOPUK_MS = 30000, MAC_KOPUK_MS = 3000;
+const PING_MS = 1000, SESSIZ_MS = 8000, LOBI_SESSIZ_MS = 20000, TANIS_MS = 10000, LOBI_KOPUK_MS = 30000, MAC_KOPUK_MS = 3000;
 const HIZ = { ikili: 150, metin: 40 }, KARE_SAKLA = 64;
 const ATLA = new Set(['istekKabul', 'yolDegisti', 'etkiBitti', 'hareketBitti', 'gorunurlukDegisti', 'parcaHasar', 'krediDegisti']); // istemcinin işi olmayan olaylar
 const YALNIZ_SAHIBI = new Set(['istekRet', 'ultiHazir', 'nesneAlindi', 'izYolu', 'secim', 'hakYenilendi', 'bicakYenilendi']); // izYolu: Tebdil'in iz çizgisi rakibin yerini taşır, yalnız sahibine gider
@@ -116,7 +116,7 @@ export class HostOturum {
   }
   gorur(e, o, m) { // olay süzgeci: bant genişliği + karşı takımın bilmemesi gerekenler
     if (ATLA.has(e.tip)) return false; if (YALNIZ_SAHIBI.has(e.tip)) return e.oyuncu === o.no; if (e.tip === 'hasar') return e.oyuncu === o.no || e.kaynak === o.no;
-    if (e.tip === 'ayakSesi' || e.tip === 'kristalAdim') return e.oyuncu !== o.no && Math.hypot(e.x - o.h.x, e.z - o.h.z) < DUYMA; if (e.tip === 'sonKonumlar') return e.takim === o.takim; if (e.tip === 'islemKesildi') return o.takim === m.w.oyuncu(e.oyuncu)?.takim; /* rakip, bırakıldığını hileyle de öğrenemez */ if (e.tip === 'spikeAlindi' || e.tip === 'spikeDustu') return o.takim === m.r.saldiran; return true;
+    if (e.tip === 'ayakSesi' || e.tip === 'kristalAdim') return e.oyuncu !== o.no && Math.hypot(e.x - o.h.x, e.z - o.h.z) < Math.max(DUYMA, e.menzil || 0); if (e.tip === 'sonKonumlar') return e.takim === o.takim; if (e.tip === 'islemKesildi') return o.takim === m.w.oyuncu(e.oyuncu)?.takim; /* rakip, bırakıldığını hileyle de öğrenemez */ if (e.tip === 'spikeAlindi' || e.tip === 'spikeDustu') return o.takim === m.r.saldiran; return true;
   }
   // Yavaş değişen durum bölüm bölüm, yalnız imzası değişince gider. Geri sayımlar imzaya girmez; istemci kendi sayar.
   ortakBolum(m) {
@@ -139,9 +139,9 @@ export class HostOturum {
 
   // --- bakım: ping, sessiz bağ, kopanların süresi
   kalp() {
-    if (this.kapandi) return; const t = this.simdi(); this.kesilecek = this.kesilecek.filter((k) => { if (k.t > t) return true; this.t.at(k.b); this.baglar.delete(k.b); return false; });
+    if (this.kapandi) return; const t = this.simdi(), ara = t - (this.kalpT ?? t), sessiz = this.oda.evre === 'lobi' ? LOBI_SESSIZ_MS : SESSIZ_MS; this.kalpT = t; if (ara > 2000) for (const q of this.baglar.values()) q.son = Math.min(t, q.son + ara); /* kendi takılması misafirin sessizliği sayılmaz */ this.kesilecek = this.kesilecek.filter((k) => { if (k.t > t) return true; this.t.at(k.b); this.baglar.delete(k.b); return false; });
     const ping = t - this.sonPing >= PING_MS; if (ping) this.sonPing = t;
-    for (const q of [...this.baglar.values()]) { if (q.bitti) continue; if (t - q.son > SESSIZ_MS || (!q.uye && t - q.ilk > TANIS_MS)) { this.t.at(q.b); this.koptu(q.b); continue; } if (ping && q.uye) { q.pingT = Math.round(t); this.yolla(q.b, 'p', { z: q.pingT }); } }
+    for (const q of [...this.baglar.values()]) { if (q.bitti) continue; if (t - q.son > sessiz || (!q.uye && t - q.ilk > TANIS_MS)) { this.t.at(q.b); this.koptu(q.b); continue; } if (ping && q.uye) { q.pingT = Math.round(t); this.yolla(q.b, 'p', { z: q.pingT }); } }
     for (const u of [...this.uyeDurum.values()]) { if (!u.kopT) continue; if (this.oda.evre === 'lobi') { if (t - u.kopT > LOBI_KOPUK_MS) this.ayrildi(u.id); } else if (this.mac && u.no && this.oda.ayar.kopan === 'bot' && t - u.kopT > MAC_KOPUK_MS && this.mac.botaVer(u.no)) this.olay.uyari?.((this.oda.uye(u.id)?.ad || 'Oyuncu') + ' koptu; dönene dek yerine bot oynuyor.'); }
     if (ping) this.odaYay(); this.dagitici.kalp();
   }

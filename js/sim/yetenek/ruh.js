@@ -76,15 +76,16 @@ function hayaletAdim(w, h) {
 
 // --- Mezar çağrısı
 function sutunKur(w, o, n) {
+  if (w.sutunlar.filter((q) => q.kok === o.mezar.ornek).length >= o.mezar.t.azami) return;
   const c = { no: w.yeniNo(), kok: o.mezar.ornek, sahip: o.no, takim: o.takim, x: n.x, y: n.y, z: n.z, t: o.mezar.t };
-  w.sutunlar.push(c); w.olay('sutunOlustu', { sutun: c.no, sahip: o.no, takim: o.takim, x: c.x, y: c.y, z: c.z, r: c.t.r, kalan: o.mezar.kalan });
+  w.sutunlar.push(c); w.olay('sutunOlustu', { sutun: c.no, sahip: o.no, takim: o.takim, x: c.x, y: c.y, z: c.z, r: c.t.r });
 }
 export function mezarBaslat(w, o, s, t, yeri) { // yeri: oyuncunun seçtiği ilk mezar
-  o.mezar = { kalan: t.sure, yuva: s.yuva, ornek: s.ornek, t };
+  o.mezar = { yuva: s.yuva, ornek: s.ornek, t };
   if (yeri) sutunKur(w, o, { x: yeri[0], y: yeri[1], z: yeri[2] });
   for (const n of w.olumler) if (uzak(o, n) <= t.menzil) sutunKur(w, o, n);
 }
-export function mezarBitir(w, o, neden) { // neden: sure | olum
+export function mezarBitir(w, o, neden) { // neden: olum | raunt
   const m = o.mezar; if (!m) return;
   o.mezar = null;
   for (const c of w.sutunlar.filter((q) => q.kok === m.ornek)) { sil(w.sutunlar, c); w.olay('sutunSondu', { sutun: c.no, neden }); }
@@ -106,8 +107,5 @@ export function ruhlarAdim(w) {
   }
   for (const h of [...w.hayaletler]) hayaletAdim(w, h);
   for (const c of w.sutunlar) sutunAdim(w, c);
-  for (const o of w.oyuncular.values()) {
-    geciciSon(o);
-    if (o.mezar && (o.mezar.kalan -= ADIM) <= 1e-9) mezarBitir(w, o, 'sure');
-  }
+  for (const o of w.oyuncular.values()) geciciSon(o);
 }

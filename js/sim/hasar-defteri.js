@@ -23,7 +23,7 @@ export class HasarDefteri {
   get aldi() { let n = 0; for (const k of this.alinan.values()) n += k.n; return n; }
   // Ölüm kartı: seni düşürenle aranızdaki hasar ayrı, bütün rakipler kişi kişi
   ozet(katil = 0) {
-    const son = this.verilen.findLast((k) => k.no === katil), al = this.alinan.get(katil), liste = this.verilen.map((k) => ({ ...k, n: Math.round(k.n) }));
+    const son = this.verilen.findLast((k) => k.no === katil), al = katil ? this.alinan.get(katil) : null, /* Nova, düşme: karşılıklı hasar yok */ liste = this.verilen.map((k) => ({ ...k, n: Math.round(k.n) }));
     return { aldi: Math.round(this.aldi), verdi: liste.reduce((a, k) => a + k.n, 0), katilden: Math.round(al?.n || 0), katilIsabet: al?.isabet || 0, katile: son && !son.oldu ? Math.round(son.n) : 0, liste };
   }
 }
