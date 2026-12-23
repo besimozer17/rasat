@@ -13,6 +13,9 @@ export class Durbun {
   constructor(e) { this.e = e; e.className = 'durbun'; this.ad = null; this.o = -1; }
   guncelle(w, S) {
     const v = S.nisan?.tur === 'durbun', o = v ? Math.round(Math.max(0, Math.min(1, (w.nisan - 0.7) / 0.3)) * 20) / 20 : 0;
+    // ağır sürgülü tüfek: atışta göz mercekten kaçar (kararma + bulanıklık), 0,6 sn'de geri oturur
+    const kk = o > 0.5 && S.tur === 'surgu' && w.atistan < 0.6 ? Math.round((1 - w.atistan / 0.6) ** 2 * 40) / 40 : 0;
+    if (kk !== (this.kk || 0)) { this.kk = kk; if (!this.kar) { this.kar = document.createElement('div'); this.kar.style.cssText = 'position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 58%,#0006 0,#000e 38%,#000 60%)'; this.e.parentNode.insertBefore(this.kar, this.e.nextSibling); } this.kar.style.opacity = Math.min(0.9, kk * 1.15); this.kar.style.backdropFilter = kk > 0.08 ? 'blur(' + (kk * 7).toFixed(1) + 'px)' : ''; }
     if (o !== this.o) { this.o = o; this.e.style.opacity = o; this.e.style.visibility = o ? 'visible' : 'hidden'; this.e.parentNode.classList.toggle('durbunde', o > 0.5); } if (!o) return;
     if (this.ad !== w.elde) { this.ad = w.elde; this.e.innerHTML = '<i></i><svg viewBox="-100 -100 200 200" class="' + w.elde + '">' + CIZGI[w.elde]() + '</svg><b></b>'; this.z = null; }
     const z = w.zum.toFixed(1).replace('.', ',') + '×'; if (this.z !== z) { this.z = z; this.e.lastChild.textContent = z; }

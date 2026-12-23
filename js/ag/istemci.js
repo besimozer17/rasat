@@ -13,9 +13,12 @@ import { SILAHLAR } from '../sim/silah-veri.js';
 import { silahCek } from '../sim/envanter.js';
 import { alimAdim } from '../sim/ekonomi.js';
 import { hareketliAdim, hareketYetenekKur } from '../sim/yetenek/hareket-yetenek.js';
-import { YUVALAR } from '../sim/yetenek/durum.js';
+import { DUGME } from '../sim/girdi.js';
+import { DURUM, YUVALAR } from '../sim/yetenek/durum.js';
+import { nisanAyari } from '../sim/yetenek/yetenekler.js';
 import { YETENEKLER } from '../sim/yetenek/kadro.js';
 import { KadroMac } from './ag-mac.js';
+import { SOHBET_ILETI } from './sohbet.js';
 import { SURUM, SILAH_LISTE, adTemizle, alanCoz, cevirici, coz, girdiKodla, girdiYuvarla, goruntuCoz, kodla } from './protokol.js';
 
 export const TAMPON = 6;               // tick: ötekiler 100 ms geriden gösterilir (30/sn görüntüde art arda 2 kayıp boşluk yapmaz)
@@ -45,7 +48,7 @@ export class IstemciOturum {
       case 'p': this.yolla('q', { z: m.z }); break; case 'q': if (m.z === this.pingZ) this.ping = Math.round(this.simdi() - this.pingT); break;
       case 'basla': { const ayni = this.mac && this.ayarMac?.tohum === m.tohum; this.ayarMac = m; if (ayni) this.hazirim(); else { this.bekleyen = []; this.olay.mac?.(m); } break; } // aynı maça dönüş: sahne yeniden kurulmaz
       case 'lobiye': if (this.ayarMac) { this.ayarMac = null; this.olay.lobiye?.(); } break;
-      default: this.mac?.mesajAl(m);
+      default: if (SOHBET_ILETI.has(m.t)) this.olay.sohbet?.(m); else this.mac?.mesajAl(m);
     }
   }
   hazirim() { this.hazirT = this.simdi(); this.yolla('hazirim'); }
@@ -54,6 +57,9 @@ export class IstemciOturum {
     const m = this.mac = new IstemciMac({ w, V, yer, adlar, kadro, karakterler: [...new Set(kadro.map((k) => k.karakter))], saldiran: c.tk(a.saldiran), tohum: a.tohum, ayar: { ...a.ayar, ...ayar }, oturum: this, cev: c, elTohum: a.tohum + a.ben }), kapat = m.kapat.bind(m); m.ag = this; m.kapat = () => { kapat(); if (this.mac === m) this.mac = null; }; return m;
   }
   takim(v) { this.yolla('takim', { v }); } karakter(v) { this.yolla('karakter', { v }); } hazir(v) { this.yolla('hazir', { v: !!v }); }
+  sohbetYolla(k, m) { if (this.hal !== 'bagli') return false; this.yolla('soh', { k, m }); return true; }
+  sesDurum(v) { if (this.hal === 'bagli') this.yolla('sesDurum', v); }
+  sinyal(kime, v) { if (this.hal === 'bagli') this.yolla('si', { kime, v }); }
   kalp() {
     const t = this.simdi(); if (this.hal === 'kapandi') return; if (this.deneT) { if (t >= this.deneT) this.baglan(); return; }
     if (this.tAcik && t - this.son > SESSIZ_MS) return this.koptu('koptu'); if (this.hal === 'bagli' && this.mac && this.ayarMac && !this.girdi && t - this.hazirT > 500) this.hazirim(); // host henüz yüklenmediyse yeniden sorar
@@ -105,7 +111,7 @@ export class IstemciMac extends KadroMac {
     if (c.m) { Object.assign(b, { kalkanTur: c.m.kalkanTur, havuz: c.m.havuz, tetikBekle: c.m.tb, omurga: c.m.omurga || null }); ['geri', 'ayna', 'mezar'].forEach((a, i) => { b[a] = c.m[a] ? { ...c.m[a], kalan: c.m.kalan[i] || 0 } : null; }); }
     if (ham.is < this.isNo) return; // yoldaki isteğimiz henüz işlenmedi: eski hesap ve silah gelmiş sayılmaz, host işleyince yenisini yollar
     if (c.h) { Object.assign(k.hesap, { kredi: c.h.kredi, kayipSeri: c.h.kayipSeri, alinan: c.h.alinan, evre: c.h.evre }); this.bilinenAlim = anahtar(c.h.alinan); }
-    if (c.y) for (const y of YUVALAR) if (b.yuva[y] && c.y[y]) Object.assign(b.yuva[y], c.y[y]); if (ham.s) this.silahAl(ham.s, ham.seq);
+    if (c.y) for (const y of YUVALAR) if (b.yuva[y] && c.y[y]) { const s = b.yuva[y], { uzak, aci } = s, n = c.y[y], tut = s.durum === DURUM.NISAN && n.durum === DURUM.NISAN && (n.tut || b.g?.d & (DUGME.ates | DUGME.nisan)); Object.assign(s, n); if (tut) { if (Math.abs(uzak - n.uzak) < 6) s.uzak = uzak; if (Math.abs(aci - n.aci) < 1.2) s.aci = aci; } } // ayar sürerken gecikmeli host değeri işaretçiyi geri çekmez if (ham.s) this.silahAl(ham.s, ham.seq);
   }
   // Silah tahmini yalnız host ile o girdideki kayıt uyuşmuyorsa düzeltilir; onaydan sonra atılan mermiler düşülmüş kalır
   silahAl(s, seq) {
@@ -135,7 +141,7 @@ export class IstemciMac extends KadroMac {
     const { w, b, tarihce } = this; w.n++; this.sure += ADIM; if (tarihce.length) tarihce[tarihce.length - 1].s ||= this.silahImza(); this.isleriBul(); this.zaman();
     if (this.fark !== null) this.izT = Math.max(this.izT - 30, Math.min(this.sonKare, Math.max(this.izT, this.simdiTick - TAMPON))); if (this.izT > this.sonKare) this.izT = this.sonKare;
     const seq = this.seq0 = Math.max(this.seq0 + 1, q?.seq || 0), ham = girdiYuvarla(q ? { ...q, seq } : { seq, d: 0, yaw: b.yaw, pitch: b.pitch }), g = this.r.once(new Map([[1, ham]])).get(1);
-    b.g = g; b.oncekiYaw = b.yaw; b.yaw = g.yaw; b.pitch = g.pitch; if (!(g.d & 128)) b.tetikBekle = false; this.sonG = g; this.gidecek = [...(this.gidecek || []), ham].slice(-5); this.digerleri();
+    b.g = g; b.oncekiYaw = b.yaw; b.yaw = g.yaw; b.pitch = g.pitch; if (!(g.d & 128)) b.tetikBekle = false; if (b.elde && b.yuva[b.elde]) nisanAyari(b, b.yuva[b.elde], b.set[b.elde]); this.sonG = g; this.gidecek = [...(this.gidecek || []), ham].slice(-5); this.digerleri();
     if (this.oturum.girdi) this.oturum.t.gonder('host', girdiKodla({ liste: this.gidecek, goruntu: this.sonKare, izT: this.izT }), { guvenilir: false }); return g;
   }
   hareket() {

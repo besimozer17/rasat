@@ -6,18 +6,20 @@
 import { AgMac } from './ag-mac.js';
 import { Oda } from './oda.js';
 import { SURUM, GORUNTU_ARA, AZAMI_ISTEK, SILAH_LISTE, adTemizle, coz, girdiCoz, goruntuKodla, jetonUret, kisiAlan, kodUret, kodla } from './protokol.js';
+import { DUGME } from '../sim/girdi.js';
 import { YUVALAR } from '../sim/yetenek/durum.js';
+import { AZAMI_SINYAL, SohbetDagitici } from './sohbet.js';
 
 const PING_MS = 1000, SESSIZ_MS = 8000, TANIS_MS = 10000, LOBI_KOPUK_MS = 30000, MAC_KOPUK_MS = 3000;
 const HIZ = { ikili: 150, metin: 40 }, KARE_SAKLA = 64;
-const ATLA = new Set(['istekKabul', 'yolDegisti', 'etkiBitti', 'hakYenilendi', 'secim', 'bicakYenilendi', 'hareketBitti', 'gorunurlukDegisti', 'parcaHasar', 'isinBasladi', 'krediDegisti']); // istemcinin işi olmayan olaylar
-const YALNIZ_SAHIBI = new Set(['istekRet', 'ultiHazir', 'nesneAlindi', 'izYolu']); // izYolu: Tebdil'in iz çizgisi rakibin yerini taşır, yalnız sahibine gider
+const ATLA = new Set(['istekKabul', 'yolDegisti', 'etkiBitti', 'hareketBitti', 'gorunurlukDegisti', 'parcaHasar', 'krediDegisti']); // istemcinin işi olmayan olaylar
+const YALNIZ_SAHIBI = new Set(['istekRet', 'ultiHazir', 'nesneAlindi', 'izYolu', 'secim', 'hakYenilendi', 'bicakYenilendi']); // izYolu: Tebdil'in iz çizgisi rakibin yerini taşır, yalnız sahibine gider
 const DUYMA = 30; // m: ayak sesi bundan uzağa gönderilmez
 
 export class HostOturum {
   constructor({ tasiyici, ad, karakterler, olay = {}, kod = kodUret(), tohum = null, simdi = () => performance.now() }) {
     Object.assign(this, { tasiyici, olay, simdi, karakterler, tohum, mac: null, ayarMac: null, kapandi: false, acildi: false, deneme: 0, sonPing: 0, imzaOda: '' });
-    this.baglar = new Map(); this.uyeDurum = new Map(); this.kesilecek = []; this.kareler = []; this.oda = new Oda({ kod, karakterler }); this.ben = this.oda.ekle({ ad: adTemizle(ad), host: true }); this.ben.hazir = true; this.ac();
+    this.baglar = new Map(); this.uyeDurum = new Map(); this.kesilecek = []; this.kareler = []; this.oda = new Oda({ kod, karakterler }); this.ben = this.oda.ekle({ ad: adTemizle(ad), host: true }); this.ben.hazir = true; this.dagitici = new SohbetDagitici(this); this.ac();
   }
   get kod() { return this.oda.kod; }
   ac() {
@@ -38,13 +40,14 @@ export class HostOturum {
     const q = this.baglar.get(b); if (!q || q.bitti || this.kapandi) return; const t = this.simdi(), ikili = typeof v !== 'string'; q.son = t;
     if (t - q.sayT >= 1000) { q.sayT = t; q.ikili = q.metin = 0; } const n = ++q[ikili ? 'ikili' : 'metin'], s = HIZ[ikili ? 'ikili' : 'metin']; if (n > s) { if (n > s * 5) { this.kes(b, 'ret', { neden: 'cok-hizli' }); this.koptu(b, true); } return; } // sınır: fazlası yok sayılır, aşırısı atılır
     if (ikili) { const g = girdiCoz(v), u = q.uye && this.uyeDurum.get(q.uye); if (!g || !u?.yuklu || !this.mac) return; if (!g.goruntu) u.onay = 0; else if (g.goruntu > u.onay && this.kareler.some((k) => k.tick === g.goruntu)) u.onay = g.goruntu; g.izT = Math.min(g.izT, this.mac.tik); this.mac.girdiAl(u.no, g); return; }
-    const m = coz(v, AZAMI_ISTEK); if (!m) return; if (m.t === 'katil') return this.katil(b, q, m); if (!q.uye) return; const id = q.uye, u = this.uyeDurum.get(id);
+    const m = coz(v, v.startsWith('{"t":"si"') ? AZAMI_SINYAL : AZAMI_ISTEK); if (!m) return; if (m.t === 'katil') return this.katil(b, q, m); if (!q.uye) return; const id = q.uye, u = this.uyeDurum.get(id);
     switch (m.t) {
       case 'p': this.yolla(b, 'q', { z: m.z }); break;
       case 'q': if (m.z === q.pingT && q.pingT) { q.rtt = Math.max(0, t - q.pingT); const o = this.oda.uye(id); if (o) o.ping = Math.min(9999, Math.round(q.rtt)); } break;
       case 'takim': if (this.oda.takimSec(id, m.v)) this.odaYay(); else this.yolla(b, 'uyari', { neden: 'takim-dolu' }); break;
       case 'karakter': if (this.oda.karakterSec(id, m.v)) this.odaYay(); else this.yolla(b, 'uyari', { neden: 'karakter-dolu' }); break;
       case 'hazir': if (this.oda.hazirSec(id, m.v === true)) this.odaYay(); break;
+      case 'soh': case 'sesDurum': case 'si': this.dagitici.mesaj(id, m); break;
       case 'git': this.kes(b); this.ayrildi(id); break;
       case 'hazirim': if (this.mac?.r.evre && u) this.tamGonder(u, b); break;
       case 'is': if (this.mac && u?.yuklu && Number.isInteger(m.no) && m.no > u.is && Array.isArray(m.l)) { u.is = m.no; for (const i of m.l.slice(0, 16)) { const id2 = this.mac.istekYap(u.no, i); if (id2 !== null) u.yer.delete(id2); } u.imza.delete('h'); u.imza.delete('s'); u.imza.delete('y'); } break; // işlenen isteğin sonucu her zaman yeniden gider
@@ -70,7 +73,7 @@ export class HostOturum {
   }
 
   // --- lobi (hostun düğmeleri)
-  odaYay(hep = false) { const z = this.oda.ozet(), s = JSON.stringify(z); if (!hep && s === this.imzaOda) return; this.imzaOda = s; this.herkese('oda', { oda: z }); this.olay.oda?.(z, this.ben.id); }
+  odaYay(hep = false) { this.dagitici.oda(); const z = this.oda.ozet(), s = JSON.stringify(z); if (!hep && s === this.imzaOda) return; this.imzaOda = s; this.herkese('oda', { oda: z }); this.olay.oda?.(z, this.ben.id); }
   sonucla(v) { if (v) this.odaYay(); return v; }
   takim(t, id = this.ben.id) { const v = this.sonucla(this.oda.takimSec(id, t)); if (!this.ben.hazir) { this.ben.hazir = true; this.odaYay(); } return v; } // host başkasını da taşıyabilir
   karakter(k) { return this.sonucla(this.oda.karakterSec(this.ben.id, k)); }
@@ -79,7 +82,7 @@ export class HostOturum {
   cikar(id) { if (id === this.ben.id) return; for (const q of [...this.baglar.values()]) if (q.uye === id) this.kes(q.b, 'ret', { neden: 'cikarildin' }); this.ayrildi(id); }
   baslat() {
     const neden = this.oda.engel(); if (neden) return { ok: false, neden }; const tohum = this.tohum ?? (crypto.getRandomValues(new Uint32Array(1))[0] % 1e9) + 1, z = this.oda.kadro(tohum); // sabit tohum yalnız testte
-    this.oda.evre = 'macta'; this.ayarMac = { ...z, tohum, ayar: { kazan: this.oda.ayar.kazan } }; for (const k of z.kadro) { const u = k.uye && this.uyeDurum.get(k.uye); if (u) Object.assign(u, { no: k.no, yuklu: false }); }
+    this.oda.evre = 'macta'; this.ayarMac = { ...z, tohum, harita: this.oda.ayar.harita, ayar: { kazan: this.oda.ayar.kazan } }; for (const k of z.kadro) { const u = k.uye && this.uyeDurum.get(k.uye); if (u) Object.assign(u, { no: k.no, yuklu: false }); }
     for (const q of this.baglar.values()) { const u = this.uyeDurum.get(q.uye); if (u?.no) this.yolla(q.b, 'basla', { ...this.ayarMac, ben: u.no }); }
     this.odaYay(); this.olay.mac?.({ ...this.ayarMac, ben: 1 }); return { ok: true };
   }
@@ -129,7 +132,7 @@ export class HostOturum {
     koy('l', JSON.stringify(ortak.tab[o.takim]), ortak.tab[o.takim]); koy('z', ...ortak.oz[o.takim]);
     const k = m.kayit(u.no), h = k.hesap, hv = { kredi: h.kredi, kayipSeri: h.kayipSeri, alinan: h.alinan }, sv = { yuva: k.silah.yuva, gorunum: k.silah.gorunum || {}, mermi: k.silah.mermi, elde: k.silah.elde, atisNo: k.silah.atisNo };
     koy('h', JSON.stringify([hv, h.evre.acik]), { ...hv, evre: h.evre }); koy('s', JSON.stringify(sv), sv);
-    const y = {}; for (const a of YUVALAR) if (o.yuva[a]) { const { ist, ...q } = o.yuva[a]; y[a] = q; } koy('y', JSON.stringify(Object.values(y).map(({ t, pencere, bekleme, uzak, ...q }) => q)), y);
+    const y = {}; for (const a of YUVALAR) if (o.yuva[a]) { const { ist, ...q } = o.yuva[a]; q.tut = o.elde === a && !!(o.g?.d & (DUGME.ates | DUGME.nisan)); y[a] = q; } koy('y', JSON.stringify(Object.values(y).map(({ t, pencere, bekleme, uzak, aci, ...q }) => [q, q.tut ? [Math.round(uzak / 4), Math.round(aci * 2)] : [uzak, aci]])), y); // basılıyken seyrek, bırakınca kesin değer: işaretçiyi konuk kendi yürütür
     const kay = (q) => q && { yuva: q.yuva, x: q.x, y: q.y, z: q.z, mermi: q.mermi }, mv = { kalkanTur: o.kalkanTur, tb: o.tetikBekle, geri: kay(o.geri), ayna: kay(o.ayna), mezar: kay(o.mezar), omurga: o.omurga }; koy('m', JSON.stringify(mv), { ...mv, havuz: o.havuz, kalan: [o.geri?.kalan, o.ayna?.kalan, o.mezar?.kalan] });
     return var_ ? c : null;
   }
@@ -140,7 +143,11 @@ export class HostOturum {
     const ping = t - this.sonPing >= PING_MS; if (ping) this.sonPing = t;
     for (const q of [...this.baglar.values()]) { if (q.bitti) continue; if (t - q.son > SESSIZ_MS || (!q.uye && t - q.ilk > TANIS_MS)) { this.t.at(q.b); this.koptu(q.b); continue; } if (ping && q.uye) { q.pingT = Math.round(t); this.yolla(q.b, 'p', { z: q.pingT }); } }
     for (const u of [...this.uyeDurum.values()]) { if (!u.kopT) continue; if (this.oda.evre === 'lobi') { if (t - u.kopT > LOBI_KOPUK_MS) this.ayrildi(u.id); } else if (this.mac && u.no && this.oda.ayar.kopan === 'bot' && t - u.kopT > MAC_KOPUK_MS && this.mac.botaVer(u.no)) this.olay.uyari?.((this.oda.uye(u.id)?.ad || 'Oyuncu') + ' koptu; dönene dek yerine bot oynuyor.'); }
-    if (ping) this.odaYay();
+    if (ping) this.odaYay(); this.dagitici.kalp();
   }
+  // --- sohbet (js/ag/sohbet.js). IstemciOturum'da aynı adlarla durur; gelenler olay.sohbet(ileti) ile verilir
+  sohbetYolla(k, m) { this.dagitici.yaz(this.ben.id, k, m); return true; }
+  sesDurum(v) { this.dagitici.sesDurum(this.ben.id, v); }
+  sinyal(kime, v) { this.dagitici.sinyal(this.ben.id, kime, v); }
   kapat() { if (this.kapandi) return; this.herkese('kapandi'); this.kapandi = true; const t = this.t; setTimeout(() => t.kapat(), 300); }
 }

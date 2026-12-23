@@ -3,7 +3,7 @@
 // Oyunda ses.basla(ses.baglanti()) ile ana motorun yoluna bağlanır (tek sıkıştırıcı, ortak yankı, HRTF); galeride tek başına çalışır.
 import { KARAKTER } from './tablo.js';
 const ULTI = { poyraz: [0, 7, 12, 19], kor: [0, 3, 7, 6], fitil: [0, 4, 6, 11], vektor: [0, 7, 14, 16], esik: [0, 1, 7, 8], maresal: [0, 5, 7, 12], mercan: [0, 4, 9, 14], perde: [12, 11, 7, 2], yas: [12, 8, 5, 6], omurgakiran: [0, 1, 6, -5], tebdil: [0, 6, 3, -2] };
-const MENZIL = { kusan: 14, yakala: 25, ayak: 30, ayna: 20, guclen: 25, sek: 30, firlat: 30, isinlan: 25, varis: 25, patla: 70, isin: 70, inis: 60, mezar: 60, atar: 70 }; // m; geri kalanı 45. Kuşanma yalnız yakından: rakip elini duyurmaz
+const MENZIL = { kusan: 14, yakala: 25, ayak: 30, ayna: 20, guclen: 25, sek: 30, firlat: 30, isinlan: 25, varis: 25, patla: 70, isin: 70, inis: 60, mezar: 60, atar: 70, duman: 70, flas: 70, alev: 55, dalga: 55, perde: 60, bitis: 40, golge: 60, agirlik: 30 }; // m; geri kalanı 45. Kuşanma yalnız yakından: rakip elini duyurmaz
 export class YetenekSesi {
   constructor() { this.x = null; this.kapali = false; this.guc = .5; this.hrtf = true; this.engel = null; } // engel(konum) -> duvar arkası mı
   basla(bag) { if (this.x) { this.x.resume?.(); return; } const X = globalThis.AudioContext || globalThis.webkitAudioContext; if (!bag && !X) return; const x = this.x = bag?.x || new X(); this.ana = x.createGain(); this.ana.gain.value = this.guc; if (bag) { this.ana.connect(bag.cikis); const w = x.createGain(); w.gain.value = .22; this.ana.connect(w).connect(bag.yanki); } else { const k = x.createDynamicsCompressor(); k.threshold.value = -16; k.ratio.value = 5; this.ana.connect(k).connect(x.destination); }
@@ -23,14 +23,29 @@ export class YetenekSesi {
 const cam = (S, o, c, n, g) => { for (let i = 0; i < n; i++) S.ton(o, (2100 + Math.random() * 3800) * c ** .3, 1600 + Math.random() * 2500, .10 + Math.random() * .35, g * (.4 + Math.random() * .6), 'triangle', i * .022 + Math.random() * .05, .002); };
 const T = {
   kusan(S, o, c) { S.his(o, 'bandpass', 500 * c, 2600 * c, 3, .30, .16, 0, .15); S.ton(o, 180 * c, 420 * c, .30, .15, 'triangle', 0, .12); S.ton(o, 720 * c, 960 * c, .12, .09, 'sine', .22); },
-  firlat(S, o, c) { S.his(o, 'bandpass', 700 * c, 2400 * c, 1.4, .22, .34, 0, .04); S.ton(o, 320 * c, 130 * c, .16, .14); },
+  // --- oyuncunun kendi geri bildirimi (konumsuz, kısık; hangi yetenek olursa olsun aynı dil: yukarı = oldu, aşağı = bitti, tok çift = olmadı) ---
+  onay(S, o, c) { S.ton(o, 523, 523, .09, .17, 'triangle', 0, .004); S.ton(o, 784, 784, .17, .19, 'triangle', .07, .004); S.ton(o, 1568, 1568, .16, .035, 'sine', .07, .004); },
+  indi(S, o, c) { S.ton(o, 120, 58, .22, .42, 'sine', 0, .006); S.ton(o, 659, 659, .13, .13, 'triangle', .03, .005); S.ton(o, 988, 988, .28, .14, 'triangle', .11, .005); },
+  sec(S, o, c) { S.ton(o, 988, 940, .06, .2, 'triangle', 0, .003); S.his(o, 'highpass', 3600, 3600, 1, .025, .1, 0, .002); },
+  ret(S, o, c) { for (const t of [0, .11]) { S.ton(o, 176, 148, .085, .34, 'triangle', t, .004); S.ton(o, 352, 296, .07, .08, 'square', t, .004); } },
+  vazgec(S, o, c) { S.ton(o, 587, 587, .08, .15, 'triangle', 0, .004); S.ton(o, 392, 370, .16, .16, 'triangle', .07, .004); },
+  hazir(S, o, c) { [659, 880, 1319].forEach((f, i) => S.ton(o, f, f, .22, .11, 'triangle', i * .065, .005)); },
+  bitiyor(S, o, c) { for (let i = 0; i < 3; i++) S.ton(o, 880 - i * 110, 860 - i * 110, .07, .13, 'triangle', i * .22, .004); },
+  tehdit(S, o, c) { for (const t of [0, .16]) { S.ton(o, 466, 440, .12, .24, 'triangle', t, .004); S.ton(o, 659, 622, .11, .1, 'square', t, .004); } S.ton(o, 92, 70, .3, .4, 'sine', 0, .01); },
+  // sersemleme: başa tok darbe + kulak çınlaması (boğuk süzgecin altında da duyulan perdede)
+  sersem(S, o, c, s) { S.ton(o, 130, 34, .5, 1, 'sine', 0, .003); S.his(o, 'lowpass', 2200, 140, .8, .4, .6, 0, .003); S.ton(o, 1318, 1300, Math.max(1.2, s), .16, 'sine', .04, .05); S.ton(o, 1328, 1306, Math.max(1.2, s), .12, 'sine', .04, .05); S.alan(o, s, (g, t, u) => { S.tel(g, t, u, 58, 'sine', .22, 1.6, .06); S.dongu(g, t, u, 'lowpass', 240, 1, .3, .8, .4); }); },
+  isabet(S, o, c) { S.ton(o, 180, 70, .14, .4, 'triangle', 0, .003); S.ton(o, 1175, 1175, .09, .15, 'triangle', .02, .003); S.ton(o, 1568, 1568, .16, .15, 'triangle', .09, .003); },
+  // yetenek elden çıkarken bedenin payı: alt vuruş + kumaş / hava + kısa açık hava kuyruğu
+  agirlik(S, o, c) { S.ton(o, 112 * c, 41, .26, .85, 'sine', 0, .003); S.his(o, 'lowpass', 1500, 180, .7, .2, .55, 0, .004); S.his(o, 'highpass', 2400, 3800, .8, .045, .24, 0, .002); S.his(o, 'bandpass', 520, 210, .8, .85, .13, .05, .06); },
+  golge(S, o, c, s) { S.his(o, 'bandpass', 260, 1500, 1.6, Math.max(.35, s), .34, 0, .08); S.ton(o, 74, 118, Math.max(.35, s), .3, 'sine', 0, .06); },
+  firlat(S, o, c) { S.ton(o, 128 * c, 52, .17, .42, 'sine', 0, .004); S.his(o, 'bandpass', 700 * c, 2400 * c, 1.4, .22, .34, 0, .04); S.ton(o, 320 * c, 130 * c, .16, .14); },
   atar(S, o, c) { S.his(o, 'lowpass', 2600, 200, .7, .28, .6, 0, .003); S.ton(o, 170, 48, .24, .6, 'triangle', 0, .003); S.his(o, 'bandpass', 900, 3200, 1, .5, .13, .06, .1); },
   ucus(S, o, c, s) { S.alan(o, s, (g, t, u) => { S.tel(g, t, u, 330 * c, 'sine', .07, 9, .06); S.tel(g, t, u, 497 * c, 'triangle', .035, 6, .04); S.dongu(g, t, u, 'bandpass', 1500 * c, 2.5, .10, 11, .3); }); },
   sek(S, o, c) { S.ton(o, 900 * c, 420 * c, .07, .24, 'triangle', 0, .002); S.his(o, 'highpass', 3000, 3000, 1, .04, .2, 0, .002); },
   yapis(S, o, c) { S.ton(o, 140, 70, .14, .5, 'triangle', 0, .003); S.his(o, 'bandpass', 1900 * c, 800, 2, .10, .32, 0, .002); S.ton(o, 1250 * c, 1250 * c, .09, .10, 'square', .10); },
   patla(S, o, c) { S.ton(o, 130, 30, .75, 1, 'sine', 0, .003); S.his(o, 'lowpass', 5200, 130, .6, .95, .95, 0, .003); S.his(o, 'bandpass', 2400, 600, .8, .25, .45, 0, .002); S.his(o, 'bandpass', 420, 160, 1.2, 1.3, .22, .1, .1); for (let i = 0; i < 5; i++) S.ton(o, 700 * c + Math.random() * 900, 260, .08, .06, 'triangle', .16 + Math.random() * .5, .002); },
-  flas(S, o, c) { S.his(o, 'highpass', 2200, 6500, .7, .30, .6, 0, .002); S.ton(o, 240, 60, .18, .5, 'triangle', 0, .002); for (const f of [2093, 3136, 4186]) S.ton(o, f * c ** .2, f * .985, 1.25, .09, 'sine', .02, .004); },
-  duman(S, o, c) { S.his(o, 'lowpass', 1900, 260, .5, 1.0, .5, 0, .07); S.his(o, 'bandpass', 3400, 1300, .8, .55, .14, 0, .03); S.ton(o, 95, 50, .4, .35, 'sine', 0, .02); },
+  flas(S, o, c) { S.ton(o, 105, 36, .34, .75, 'sine', 0, .002); S.his(o, 'bandpass', 900, 300, .8, .9, .16, .06, .05); S.his(o, 'highpass', 2200, 6500, .7, .30, .6, 0, .002); S.ton(o, 240, 60, .18, .5, 'triangle', 0, .002); for (const f of [2093, 3136, 4186]) S.ton(o, f * c ** .2, f * .985, 1.25, .09, 'sine', .02, .004); },
+  duman(S, o, c) { S.ton(o, 150, 36, .42, .95, 'sine', 0, .003); S.his(o, 'lowpass', 3000, 240, .6, .3, .75, 0, .003); S.his(o, 'bandpass', 700, 260, .7, 2.1, .26, .12, .2); S.his(o, 'lowpass', 1900, 260, .5, 1.3, .6, .02, .07); S.his(o, 'bandpass', 3400, 1300, .8, .55, .14, 0, .03); S.ton(o, 95, 50, .4, .35, 'sine', 0, .02); },
   alev(S, o, c, s) { S.his(o, 'lowpass', 700, 2600, .6, .5, .45, 0, .16); S.alan(o, s, (g, t, u) => { S.dongu(g, t, u, 'lowpass', 520, .7, .28, 3.1, .35); S.dongu(g, t, u, 'bandpass', 1900, 5, .07, 13, .55); }); },
   don(S, o, c, s) { cam(S, o, c * .8, 10, .13); S.his(o, 'bandpass', 1300, 420, 1.2, .7, .32, 0, .06); S.alan(o, s, (g, t, u) => { S.tel(g, t, u, 220 * c, 'sine', .05, .7, .02); S.dongu(g, t, u, 'bandpass', 2600, 9, .05, .9, .3); }); },
   kristal(S, o, c) { S.ton(o, 70, 150, .6, .45, 'triangle', 0, .08); S.his(o, 'bandpass', 500, 2700, 2, .6, .35, 0, .1); cam(S, o, c, 16, .13); },

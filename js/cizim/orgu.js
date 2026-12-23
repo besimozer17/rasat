@@ -8,6 +8,7 @@ export const renk = (h) => { _r.set(h); return [_r.r, _r.g, _r.b]; }; // doğrus
 export const carp = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
 export const karis = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 export const BEYAZ = [1, 1, 1];
+const SICAK = [1.25, 0.62, 0.08]; // fener ışığının varsayılan tonu; ışık [x,y,z,ton] verirse kendi tonu geçerli
 
 export class Orgu {
   constructor() { this.h = new Map(); this.ucgen = 0; }
@@ -113,7 +114,8 @@ export class Orgu {
     for (let i = 0; i < M; i++) { const y = Math.sqrt(1 - (i + 0.5) / M), r = Math.sqrt(1 - y * y), f = i * altin; YON.push([Math.cos(f) * r, y, Math.sin(f) * r]); }
     const hs = [...this.h.values()], onbellek = new Map(); let son = performance.now();
     for (let hi = 0; hi < hs.length; hi++) {
-      const g = hs[hi], n = g.p.length / 3;
+      const g = hs[hi], n = g.p.length / 3, k0 = [1e9, 1e9, 1e9], k1 = [-1e9, -1e9, -1e9]; for (let i = 0; i < g.p.length; i++) { const e = i % 3, v = g.p[i]; if (v < k0[e]) k0[e] = v; if (v > k1[e]) k1[e] = v; }
+      const yakin = isiklar.filter((L) => k0.every((v, e) => L[e] > v - 5.5 && L[e] < k1[e] + 5.5)); // ışık 5,5 m'den öteye etki etmez
       for (let i = 0; i < n; i++) {
         let ao = g.a[i];
         if (!ao) {
@@ -129,8 +131,8 @@ export class Orgu {
         }
         // gölgede kalan yüzey ılık kalır (sekme ışığı)
         // fener ışığı: yakın köşelere pişmiş sıcak ton (dinamik ışık yok)
-        let sicak = 0; const X = g.p[i * 3], Y = g.p[i * 3 + 1], Z = g.p[i * 3 + 2]; if (g.c[i * 3] < 1.6) for (const L of isiklar) { const dx = L[0] - X, dy = L[1] - Y, dz = L[2] - Z, u2 = dx * dx + dy * dy + dz * dz; if (u2 > 30) continue; const u = Math.sqrt(u2) || 1, c = (dx * g.n[i * 3] + dy * g.n[i * 3 + 1] + dz * g.n[i * 3 + 2]) / u; if (c > -0.05) { const k = (0.25 + 0.75 * Math.max(0, c)) * (1 - u2 / 30) ** 2 / (0.45 + u2 * 0.22); if (k > 0.03 && dunya.goruyor([X + g.n[i * 3] * 0.06, Y + g.n[i * 3 + 1] * 0.06, Z + g.n[i * 3 + 2] * 0.06], L)) sicak += k; } }
-        sicak = Math.min(0.95, sicak * 1.35); if (sicak) { g.c[i * 3] = Math.min(1.85, g.c[i * 3] * (1 + sicak * 1.25)); g.c[i * 3 + 1] *= 1 + sicak * 0.62; g.c[i * 3 + 2] *= 1 + sicak * 0.08; }
+        let sicak = 0, sr = 0, sg = 0, sb = 0; const X = g.p[i * 3], Y = g.p[i * 3 + 1], Z = g.p[i * 3 + 2]; if (g.c[i * 3] < 1.6) for (const L of yakin) { const dx = L[0] - X, dy = L[1] - Y, dz = L[2] - Z, u2 = dx * dx + dy * dy + dz * dz; if (u2 > 30) continue; const u = Math.sqrt(u2) || 1, c = (dx * g.n[i * 3] + dy * g.n[i * 3 + 1] + dz * g.n[i * 3 + 2]) / u; if (c > -0.05) { const k = (0.25 + 0.75 * Math.max(0, c)) * (1 - u2 / 30) ** 2 / (0.45 + u2 * 0.22); if (k > 0.03 && dunya.goruyor([X + g.n[i * 3] * 0.06, Y + g.n[i * 3 + 1] * 0.06, Z + g.n[i * 3 + 2] * 0.06], L)) { const T = L[3] || SICAK; sicak += k; sr += k * T[0]; sg += k * T[1]; sb += k * T[2]; } } }
+        if (sicak) { const q = Math.min(0.95, sicak * 1.35) / sicak; g.c[i * 3] = Math.min(1.85, g.c[i * 3] * (1 + sr * q)); g.c[i * 3 + 1] *= 1 + sg * q; g.c[i * 3 + 2] *= 1 + sb * q; }
         g.c[i * 3] *= Math.pow(ao, 0.85); g.c[i * 3 + 1] *= ao; g.c[i * 3 + 2] *= Math.pow(ao, 1.08);
       }
       if (performance.now() - son > 40) { ilerleme(hi / hs.length); await new Promise((r) => setTimeout(r)); son = performance.now(); }

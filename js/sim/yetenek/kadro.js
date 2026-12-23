@@ -174,10 +174,11 @@ export const YETENEKLER = {
   sonNefes: { ad: 'Son Nefes', tur: 'sonNefes', aninda: true, hak: 1, fiyat: 250, ruh: 1, atma: 0.3, toparlanma: 0.4, sure: 3, menzil: 25, isaretSure: 3, goz: 1.5 },
   ruhIcme: {
     ad: 'Ruh İçme', tur: 'ruhIcme', aninda: true, hak: 1, sinirsiz: true, fiyat: 0, ruh: 1, atma: 0.2, toparlanma: 0.2,
-    can: 40, sure: 3, tasma: { sinir: 25, bekle: 10, sonme: 5 },
+    can: 50, sure: 3, tasma: { sinir: 25, bekle: 10, sonme: 5 },
   },
   mezarCagrisi: {
-    ad: 'Mezar Çağrısı', tur: 'mezarCagrisi', aninda: true, ulti: 7, atma: 0.4, toparlanma: 0.4,
+    ad: 'Mezar Çağrısı', tur: 'mezarCagrisi', ulti: 7, kusanma: 0.5, atma: 0.2, toparlanma: 0.4, tekrar: 'onay',
+    uzak: [3, 30], uzakBas: 10, uzakHiz: 14, // ilk mezar oyuncunun seçtiği yerde yükselir: bakış yönünde ileri itilir / geri çekilir
     sure: 12, menzil: 30, r: 4, carpan: 0.75, isaretSure: 0.3, toplamaCan: 25, tasma: { sinir: 25, bekle: 10, sonme: 5 },
   },
 
@@ -207,7 +208,7 @@ export const YETENEKLER = {
   gulle: {
     ad: 'Gülle', tur: 'bicim', bicim: 'gulle', aninda: true, hak: 1, fiyat: 250, donusum: 0.4, sure: 3, cikis: 0.6,
     etki: { hiz: 12, donus: 120, dik: 0.7 }, // donus: derece/sn · dik: hızının bu payını duvarda yitirirse durur (yaklaşık 45 derece; bizim)
-    elektrik: { r: 3, hasar: 15 }, carpma: { hasar: 30, sersem: 1.2, ara: 1, temas: 0.85, itme: 6, yanItme: 4, yukari: 2 }, // itme sayıları (bizim)
+    elektrik: { r: 3, hasar: 15 }, carpma: { hasar: 30, sersem: 2.5, ara: 1, temas: 0.85, itme: 6, yanItme: 4, yukari: 2 }, // itme sayıları (bizim)
   },
   azman: { ad: 'Son Kılık', tur: 'bicim', bicim: 'azman', aninda: true, ulti: 7, donusum: 0.8, etki: { r: 15 } }, // süresiz; r: susturma alanı
 };

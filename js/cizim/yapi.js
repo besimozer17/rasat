@@ -8,6 +8,7 @@ import { rampaYuk } from '../sim/carpisma.js';
 export const TON = ['#f4ead8', '#f8f2e8', '#ecd0a2', '#eacbb2', '#ebe8de'].map(renk);
 const KEPENK = ['#4d8088', '#6f9474', '#86a2b0', '#b06a4c', '#5b7f9c'].map(renk);
 export const TAS = renk('#efe3cb'), TASK = renk('#d9c8a8'), DEMIR = renk('#59584f'), BAKIR = renk('#6fae9a'), PIRINC = renk('#d6a552'), AHSAP = renk('#c79a68'), KOYU = renk('#8c6a48');
+const TAS_ = TAS, TASK_ = TASK;
 export const VURGU = { A: renk('#f08a3c'), B: renk('#2fb8b0') };
 const KIR = renk('#ffffff');
 
@@ -99,7 +100,7 @@ function kapi(f, a, r, renkK, cinili) {
 }
 
 const kapsar = (r, x, z, p = 0) => x > r.x0 - p && x < r.x1 + p && z > r.z0 - p && z < r.z1 + p;
-function dis(x, z) { // dışarıdaki zemin ya da komşu yapı
+export function dis(x, z) { // dışarıdaki zemin ya da komşu yapı
   let y = -Infinity, tur = 'dis';
   for (const b of V.YAPILAR) if (kapsar(b, x, z) && b.y > y) { y = b.y; tur = 'yapi'; }
   if (tur === 'yapi') return { alt: y, ust: y, tur };
@@ -221,17 +222,19 @@ export function kemer(o, k) {
 }
 
 // Rampa çarpışmasının üstüne oturan gerçek basamaklar
-export function merdiven(o, m, malz) {
-  const [x0, x1, z0, z1, e, h0, h1] = m, dh = Math.abs(h1 - h0), n = Math.max(2, Math.round(dh / 0.18)), L = e === 'x' ? x1 - x0 : z1 - z0, alt = Math.min(h0, h1), yuk = h1 > h0, s = { k: malz, bol: 0.9 }, bu = { k: K.duz, r: TAS };
+// g: başka haritanın renkleri {ust, tas, task, yan (katman)}
+export function merdiven(o, m, malz, g = {}) {
+  const TAS = g.tas || TAS_, TASK = g.task || TASK_, KY = g.yan ?? K.tas;
+  const [x0, x1, z0, z1, e, h0, h1] = m, dh = Math.abs(h1 - h0), n = Math.max(2, Math.round(dh / 0.18)), L = e === 'x' ? x1 - x0 : z1 - z0, alt = Math.min(h0, h1), yuk = h1 > h0, s = { k: malz, r: g.ust, bol: 0.9 }, bu = { k: K.duz, r: TAS };
   for (let i = 0; i < n; i++) {
     const a = (yuk ? i : n - 1 - i) / n * L, b = a + L / n, y1 = alt + (i + 0.75) / n * dh, y0 = y1 - dh / n, bas = (e === 'x' ? x0 : z0), p = bas + a, q = bas + b;
     const on = yuk ? p : q, bu0 = yuk ? p : q - 0.09, bu1 = yuk ? p + 0.09 : q, nn = yuk ? -1 : 1;
     if (e === 'x') {
       o.dortgen([p, y1, z0], [q, y1, z0], [q, y1, z1], [p, y1, z1], [0, 1, 0], s); o.dortgen([on, y0 - 0.02, z0], [on, y0 - 0.02, z1], [on, y1, z1], [on, y1, z0], [nn, 0, 0], { ...s, k: K.duz, r: TASK });
-      o.kutu(bu0, bu1, y1 - 0.04, y1 + 0.012, z0 + 0.04, z1 - 0.04, bu); for (const [z, nz] of [[z0, -1], [z1, 1]]) o.dortgen([p, alt - 0.05, z], [q, alt - 0.05, z], [q, y1, z], [p, y1, z], [0, 0, nz], { k: K.tas, r: TASK });
+      o.kutu(bu0, bu1, y1 - 0.04, y1 + 0.012, z0 + 0.04, z1 - 0.04, bu); for (const [z, nz] of [[z0, -1], [z1, 1]]) o.dortgen([p, alt - 0.05, z], [q, alt - 0.05, z], [q, y1, z], [p, y1, z], [0, 0, nz], { k: KY, r: TASK });
     } else {
       o.dortgen([x0, y1, p], [x1, y1, p], [x1, y1, q], [x0, y1, q], [0, 1, 0], s); o.dortgen([x0, y0 - 0.02, on], [x1, y0 - 0.02, on], [x1, y1, on], [x0, y1, on], [0, 0, nn], { ...s, k: K.duz, r: TASK });
-      o.kutu(x0 + 0.04, x1 - 0.04, y1 - 0.04, y1 + 0.012, bu0, bu1, bu); for (const [x, nx] of [[x0, -1], [x1, 1]]) o.dortgen([x, alt - 0.05, p], [x, alt - 0.05, q], [x, y1, q], [x, y1, p], [nx, 0, 0], { k: K.tas, r: TASK });
+      o.kutu(x0 + 0.04, x1 - 0.04, y1 - 0.04, y1 + 0.012, bu0, bu1, bu); for (const [x, nx] of [[x0, -1], [x1, 1]]) o.dortgen([x, alt - 0.05, p], [x, alt - 0.05, q], [x, y1, q], [x, y1, p], [nx, 0, 0], { k: KY, r: TASK });
     }
   }
 }

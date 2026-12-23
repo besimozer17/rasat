@@ -23,6 +23,7 @@ export class RauntGorsel {
     this.kubbe = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 24), golgelendirici(KUBBE_FS, { a: { value: 0 }, r: { value: new THREE.Color('#9fe8ff') } })); this.cekirdek = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), parilti('#fff2c8')); this.halka = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 64).rotateX(-Math.PI / 2), parilti('#ffc46a')); this.halka.material.side = THREE.DoubleSide;
     for (const m of [this.kubbe, this.cekirdek, this.halka]) { m.visible = false; m.renderOrder = 15; this.k.add(m); }
   }
+  yokEt() { this.k.parent?.remove(this.k); this.k.traverse((m) => { m.geometry?.dispose(); m.material?.dispose(); }); }
   goster(a) { this.k.visible = a; this.bar = 0; this.patT = -1; this.nova.kok.visible = false; }
   bipYak() { this.bip = 1; }
   patla(x, y, z) { this.patT = 0; for (const m of [this.kubbe, this.cekirdek, this.halka]) m.position.set(x, y + (m === this.halka ? 0.15 : 0.5), z); }

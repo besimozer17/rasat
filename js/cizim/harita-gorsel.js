@@ -6,27 +6,34 @@ import { yapi, pahliKose, kemer, merdiven, kubbe, yuzey, TON, TAS, TASK, DEMIR, 
 import { Tabelalar } from './tabela.js';
 import * as V from '../sim/harita-veri.js';
 import { rastgele } from '../sim/rastgele.js';
+import { kirikayOr, TABELA } from './kirikay-gorsel.js';
 
 const YESIL = renk('#cfe0a8'), KOYUYESIL = renk('#9dbb84'), BEYAZ = renk('#ffffff'), MOR = renk('#d86a9c'), TOPRAK = renk('#8a6a4c');
 
+let ortakDoku = null, ortakMalz = null; // iki harita aynı doku dizisini ve malzemeyi paylaşır: harita değişince yeniden boyanmaz
+// Etkin haritanın (V.KIMLIK) görüntüsü. Değiştirirken eskisini haritaYokEt ile bırak.
 export async function haritaGorseli(dunya, ilerleme = () => {}) {
-  const o = new Orgu(), t = new Tabelalar(), r = rastgele(2024);
+  const kirikay = V.KIMLIK === 'kirikay', o = new Orgu(), t = new Tabelalar(kirikay ? TABELA : undefined), r = rastgele(2024);
   ilerleme(0.05, 'Dokular boyanıyor'); await new Promise((f) => setTimeout(f));
-  const doku = katmanDokusu(), malz = haritaMalzemesi(doku);
-  ilerleme(0.25, 'Kasaba örülüyor'); await new Promise((f) => setTimeout(f));
+  const doku = ortakDoku ||= katmanDokusu(), malz = ortakMalz ||= haritaMalzemesi(doku);
+  ilerleme(0.25, kirikay ? 'Adalar diziliyor' : 'Kasaba örülüyor'); await new Promise((f) => setTimeout(f));
   const say = {}, olc = (ad, f) => { const u = o.ucgen; f(); say[ad] = o.ucgen - u; };
-  const ek = suslemeler(o, r, dunya);
+  let ek; if (kirikay) ek = kirikayOr(o, r, t, dunya, olc); else {
+  ek = suslemeler(o, r, dunya);
   olc('zemin', () => zeminler(o, r));
   olc('yapi', () => V.YAPILAR.forEach((b, i) => yapi(o, b, i, dunya, ek)));
   olc('kose', () => V.KOSELER.forEach((k, i) => pahliKose(o, k, i, ek))); olc('kemer', () => V.KEMERLER.forEach((k) => kemer(o, k)));
   olc('kule', () => kule(o)); olc('siper', () => siperler(o, r, ek, t)); olc('revak', () => { revaklar(o, ek); ortuler(o); cardak(o, ek, r); korkuluklar(o, r); });
   olc('asili', () => asilanlar(o, ek, t, r)); isaretler(t, o);
   olc('dis', () => disCevre(o, r));
+  }
   ilerleme(0.4, 'Işık pişiriliyor');
   await o.aoPisir(dunya, (f) => ilerleme(0.4 + f * 0.5, 'Işık pişiriliyor'), ek.isiklar);
   const G = o.ciz(malz); G.add(t.ciz()); G.userData = { ucgen: o.ucgen, say, doku, malz, isiklar: ek.isiklar };
   return G;
 }
+
+export function haritaYokEt(G) { G.parent?.remove(G); for (const m of G.children) { m.geometry.dispose(); if (m.material !== ortakMalz) { m.material.map?.dispose(); m.material.dispose(); } } }
 
 // ---- zemin
 const ZK = { tas: K.doseme, karo: K.karo, cakil: K.cakil, ahsap: K.doseme };

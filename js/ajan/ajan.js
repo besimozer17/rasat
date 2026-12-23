@@ -69,8 +69,8 @@ class Ajan {
     const a = this.bicimGor, sx = ikinci ? 1 - 0.45 * e : 1 - 0.3 * e, sy = ikinci ? 1 - 0.38 * e : 1 + 0.1 * e;
     if (!a) { if (this.bd || this._bk) { kk.scale.set(sx, sy, sx); kk.position.y *= sy; this._bk = !!this.bd; } if (this.bd && !ikinci && this.silah) this.silah.visible = false; if (this.efekt) this.efekt.ag.visible = true; return; }
     kk.scale.set(1, 1, 1); this._bk = true; const m = this.bm[a], C = this.baglanti; for (const g of this.aglar) if (g) g.visible = false; if (this.hat) this.hat.visible = false; if (this.silah) this.silah.visible = false; this.esya.kok.visible = false; if (this.efekt) this.efekt.ag.visible = false;
-    m.kok.scale.set(sx, sy, sx); m.lodSec(Math.max(0, this.lod)); m.guncelle(durum, dt); m.aglar[m.lod].visible = this._gor < 0.995; m.hatSec(this.hatMal, this.takim === 'dusman' && u.uSolu.value < 0.02 && u.uEr.value < 0.02);
-    C.govde.position.copy(m.R.P.govde); for (const y of ['L', 'R']) { const p = m.R.P['el' + y] ? 'el' + y : m.R.P['pati' + y] ? 'pati' + y : 'govde'; C['avuc' + y].position.copy(m.R.P[p]); C['avuc' + y].quaternion.copy(m.R.Q[p]); }
+    m.kok.scale.set(sx * m.olc, sy * m.olc, sx * m.olc); m.lodSec(Math.max(0, this.lod)); m.guncelle(durum, dt); m.aglar[m.lod].visible = this._gor < 0.995; m.hatSec(this.hatMal, this.takim === 'dusman' && u.uSolu.value < 0.02 && u.uEr.value < 0.02);
+    C.govde.position.copy(m.R.P.govde).multiplyScalar(m.olc); for (const y of ['L', 'R']) { const p = m.R.P['el' + y] ? 'el' + y : m.R.P['pati' + y] ? 'pati' + y : 'govde'; C['avuc' + y].position.copy(m.R.P[p]).multiplyScalar(m.olc); C['avuc' + y].quaternion.copy(m.R.Q[p]); }
   }
   // durum: animasyon.js guncelle açıklaması + yogunluk (0-1: yetenek kuşanık / ulti hazır)
   animasyonGuncelle(durum, dt) {

@@ -104,12 +104,16 @@ export class Ses {
 
   // --- ortam: uğuldayan rüzgâr + ince yağmur hışırtısı
   ortam() {
-    const c = this.c, dongu = (sn, k, tip, hz, q, guc, dal, dalHz) => {
+    const c = this.c, dongu = (sn, k, tip, hz, q, guc, dal, dalHz, cikis = this.yol.ortam) => {
       const n = 44100 * sn, b = c.createBuffer(1, n, 44100), d = b.getChannelData(0), K = 6000; let v = 0; for (let i = 0; i < n; i++) d[i] = v += (Math.random() * 2 - 1 - v) * k; for (let i = 0; i < K; i++) d[i] = d[i] * (i / K) + d[n - K + i] * (1 - i / K);
-      const s = c.createBufferSource(), w = c.createBiquadFilter(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(), lf = c.createGain(); s.buffer = b; s.loop = true; s.loopEnd = sn - K / 44100; w.type = tip; w.frequency.value = hz; w.Q.value = q; g.gain.value = guc; l.frequency.value = dalHz; lg.gain.value = guc * dal; lf.gain.value = hz * 0.35 * dal; l.connect(lg).connect(g.gain); l.connect(lf).connect(w.frequency); s.connect(w).connect(g).connect(this.yol.ortam); s.start(); l.start();
+      const s = c.createBufferSource(), w = c.createBiquadFilter(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(), lf = c.createGain(); s.buffer = b; s.loop = true; s.loopEnd = sn - K / 44100; w.type = tip; w.frequency.value = hz; w.Q.value = q; g.gain.value = guc; l.frequency.value = dalHz; lg.gain.value = guc * dal; lf.gain.value = hz * 0.35 * dal; l.connect(lg).connect(g.gain); l.connect(lf).connect(w.frequency); s.connect(w).connect(g).connect(cikis); s.start(); l.start();
     };
-    dongu(7, 0.06, 'bandpass', 330, 1.4, 1, 0.6, 0.07); dongu(5, 0.02, 'lowpass', 160, 0.5, 1.1, 0.5, 0.043); dongu(4, 1, 'highpass', 4200, 0.4, 0.02, 0.25, 0.05);
+    dongu(7, 0.06, 'bandpass', 330, 1.4, 1, 0.6, 0.07); dongu(5, 0.02, 'lowpass', 160, 0.5, 1.1, 0.5, 0.043); this.ortY = c.createGain(); this.ortY.connect(this.yol.ortam); dongu(4, 1, 'highpass', 4200, 0.4, 0.02, 0.25, 0.05, this.ortY);
+    // Kırıkay: yağmur yerine kristallerin ince uğultusu (birbirine çok yakın, ağır dalgalanan sinüsler)
+    this.ortB = c.createGain(); this.ortB.connect(this.yol.ortam); for (const [hz, guc, dalHz] of [[73.4, 0.05, 0.031], [110.2, 0.035, 0.047], [220.7, 0.012, 0.071], [330.4, 0.008, 0.053], [661.5, 0.0035, 0.09]]) for (const k of [1, 1.0035]) { const s = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(); s.frequency.value = hz * k; g.gain.value = guc; l.frequency.value = dalHz * k; lg.gain.value = guc * 0.7; l.connect(lg).connect(g.gain); s.connect(g).connect(this.ortB); s.start(); l.start(); }
+    this.ortamSec(this.ortamTur || 'yagmur');
   }
+  ortamSec(tur) { this.ortamTur = tur; if (this.ortY) { this.ortY.gain.value = tur === 'yagmur' ? 1 : 0; this.ortB.gain.value = tur === 'bosluk' ? 1 : 0; } } // haritanın ortam sesi: 'yagmur' | 'bosluk'
   gurle() { this.cal('gurle', { guc: 0.8, perde: 0.8 + Math.random() * 0.35, oyna: 0, pan: Math.random() * 1.4 - 0.7, kanal: 'ortam' }); } // uzak gök gürültüsü
 }
 SAG.dur = () => {};

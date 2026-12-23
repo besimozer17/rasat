@@ -143,11 +143,11 @@ export function silahAdim(w, g, d, olaylar = [], tohum = 0, c = null) {
 }
 
 function atesEt(w, s, m, g, d, olaylar, tohum, ikincil = false) {
-  if (w.seri < 0.01) { w.seri = 0; w.tohum = karma(tohum, g.seq, w.atisNo); }
+  if (w.seri < 0.01) { w.seri = 0; w.tohum = karma(tohum, 13, w.atisNo); } // tohum yalnız atış sırasından: ağda host aynı mermiyi bir tick kayık yürütse de iki uçta aynı yere gider
   const i = Math.round(w.seri), t = desen(s, i, w.tohum), rad = Math.PI / 180;
   const k = (d.comel > 0.5 ? s.comelCarpan ?? I.comelCarpan : 1) * (1 + ((s.nisan?.tepme ?? 1) - 1) * w.nisan);
   w.tepmeP = t.p * k; w.tepmeY = t.y * k;
-  const harca = ikincil ? Math.min(s.ikincil.mermi, m.sarjor) : 1, a = yayilim(s, d, i, w.nisan, ikincil) + (w.isabetEk || 0), r = rastgele(karma(tohum, g.seq, 31 + w.atisNo));
+  const harca = ikincil ? Math.min(s.ikincil.mermi, m.sarjor) : 1, a = yayilim(s, d, i, w.nisan, ikincil) + (w.isabetEk || 0), r = rastgele(karma(tohum, 31, w.atisNo));
   const sac = () => { const f = r() * Math.PI * 2, q = a * Math.sqrt(r()); return { yaw: g.yaw + (w.tepmeY + Math.cos(f) * q) * rad, pitch: g.pitch + (w.tepmeP + Math.sin(f) * q) * rad }; };
   const o = { tip: 'atis', silah: w.elde, no: i, yayilim: a, delme: s.delme, nisan: w.nisan };
   if (ikincil) o.ikincil = true;

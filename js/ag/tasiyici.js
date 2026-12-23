@@ -44,6 +44,7 @@ function peerSar(c, olay) { // olay: {acik, mesaj, kapandi}
   };
 }
 export const peerTasiyici = {
+  ice: () => globalThis.peerjs?.util?.defaultConfig?.iceServers || [{ urls: 'stun:stun.l.google.com:19302' }], // sesli sohbet, oyun bağıyla aynı buluşma sunucularını kullanır
   hostAc(kod, olay) {
     let peer = null, bitti = false, acildi = false, deneme = 0, saat = null, sayac = 0; const baglar = new Map();
     const planla = () => { if (!bitti && !saat) saat = setTimeout(() => { saat = null; onar(); }, Math.min(15000, 1000 * 2 ** Math.min(deneme++, 4)) * (0.8 + Math.random() * 0.4)); };
@@ -87,6 +88,7 @@ export const peerTasiyici = {
 // --- 2) BroadcastChannel: aynı tarayıcıda sekmeler arası (?yerel=1 denemesi)
 const YOKLA_MS = 400, SESSIZ_MS = 2500;
 export const yerelTasiyici = {
+  ice: () => [], // internete çıkmaz
   hostAc(kod, olay) {
     const k = new BroadcastChannel(ONEK + kod), baglar = new Map(), adres = new Map(); let acik = false, bitti = false, sayac = 0;
     k.onmessage = ({ data: m }) => {

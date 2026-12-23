@@ -33,7 +33,7 @@ export const RECETE = {
   tufek: S('tufek', { govde: { f0: 205, f1: 76, k: 21, g: 1.05 }, orta: { f0: 1600, f1: 560, k: 34 }, sur: 2.3, tahta: 0.24, db: -13 }), // Meridyen: dolgun, tok
   rasit: S('nisanci', { sn: 0.42, cat: { T: 0.45, hp: 2800 }, govde: { f0: 225, f1: 82, ka: 38, k: 19, g: 0.85 }, orta: { f0: 3100, f1: 700, q: 0.6, k: 34 }, kuyruk: { sn: 1.2, k: 4.4, lp: 2700, g: 0.3 }, mek: { g: 0 }, sur: 1.6, db: -12.5 }), // Rasıt: hafif, kuru kırbaç
   kutup: S('nisanci', { sn: 0.52, cat: { T: 0.65, hp: 2100 }, govde: { f0: 180, f1: 60, k: 14 }, orta: { f0: 2100, f1: 480, k: 26 }, kuyruk: { sn: 1.5, k: 3.6 }, mek: { an: 0.09, f: 1450, boy: 1.6, g: 0.22, n: 2 }, cin: [930, 0.08, 9], db: -11.5 }), // Kutup: yarı otomatik, soğuk çınlama
-  zenit: S('nisanci', { sn: 0.8, cat: { T: 1.1, hp: 1600, g: 1.2 }, govde: { f0: 150, f1: 42, ka: 20, k: 8.5, g: 1.1 }, orta: { f0: 1900, f1: 300, q: 0.42, k: 17 }, kuyruk: { sn: 2.3, k: 2.2, lp: 1800, g: 0.4 }, mek: { g: 0 }, sur: 2.3, db: -9.5 }), // Zenit: en büyük patlama, en uzun kuyruk
+  zenit: S('nisanci', { sn: 1.1, cat: { T: 1.25, hp: 1700, g: 1.45 }, govde: { f0: 145, f1: 38, ka: 16, k: 6.5, g: 1.2 }, orta: { f0: 2100, f1: 260, q: 0.42, k: 15 }, kuyruk: { sn: 3.4, k: 1.35, lp: 1700, g: 0.42, vadi: [[0.24, 0.75], [0.47, 0.5], [0.83, 0.34], [1.35, 0.2]] }, mek: { g: 0 }, tok: 0.85, sur: 2.3, db: -8.5 }), // Zenit: keskin çatlama, göğse vuran alt gövde, vadiden dönen yankılar
   kuyruklu: S('agir', { govde: { f0: 185, f1: 80, k: 25 }, orta: { f0: 1750, f1: 700, k: 40 }, mek: { f: 1800, boy: 1.45, an: 0.026 }, db: -14 }), // Kuyruklu: orta ağır, takırtılı
   kehkesan: S('agir', { sn: 0.36, govde: { f0: 150, f1: 58, k: 19, g: 1.15 }, orta: { f0: 1200, f1: 430, k: 32 }, mek: { f: 1250, boy: 2, an: 0.036, g: 0.48 }, sur: 2.9, db: -12.5 }), // Kehkeşan: kalın, zincirli
 };
@@ -53,12 +53,14 @@ function kuruAt(c, r) { // çat + gövde + orta bant, doyurulmuş
   if (c.tahta) ekle(x, birim(kipler(0.1, [[310, 1, 60], [545, 0.8, 70], [890, 0.5, 90]], r)), 0.002, c.tahta); // dipçik tokluğu
   if (c.zirt) { const z = ton(0.09, supur(5200, 1500, 38), 'testere'); for (let i = 0; i < z.length; i++) if (i % 90 < 28 * r()) z[i] = 0; ekle(x, birim(zarf(suz(z, 'hp', 1800), 0.001, 46)), 0.004, c.zirt); }
   if (c.cin) ekle(x, birim(kipler(c.sn, [[c.cin[0], 1, c.cin[2]], [c.cin[0] * 1.52, 0.6, c.cin[2] * 1.4], [c.cin[0] * 2.31, 0.4, c.cin[2] * 2]], r)), 0.004, c.cin[1]);
+  if (c.tok) { ekle(x, zarf(ton(c.sn, supur(92, 31, 8)), 0.004, 5), 0.005, c.tok); ekle(x, birim(zarf(suz(gurultu(0.3, r), 'lp', supur(2800, 260, 18)), 0.001, 13)), 0.013, c.tok * 0.8); } // çatlamanın 13 ms arkasından gelen namlu patlaması + alt bas
   birim(x); doyur(x, c.sur * 0.8, 0.08); suz(x, 'tepe', 2700, 0.7, c.sus ? 1 : 5); if (c.sus) suz(x, 'lp', 5200);
   return bitir(dcAl(x), 0.04);
 }
 function mekanikAt(c, r) { const m = c.mek, x = bos(0.1 + 0.05 * m.n + 0.05 * m.boy); for (let i = 0; i < m.n; i++) ekle(x, tikirti(r, { f: m.f * oyna(r, 0.07) * (i % 2 ? 0.82 : 1), boy: m.boy, k: 80, sn: 0.1 }), i * (0.024 + 0.012 * m.boy) * oyna(r, 0.12), i ? 0.75 : 1); ekle(x, surtunme(r, 0.04 + 0.02 * m.boy, 3200 / m.boy, 0.9), 0.004, 0.25); return bitir(birim(x)); }
 function kuyrukAt(c, r) { // iki kanal ayrı gürültü: geniş, dağılan artçı
   const k = c.kuyruk, x = zarf(suz(suz(gurultu(k.sn, r), 'lp', supur(k.lp, k.lp * 0.18, k.k * 0.7), 0.6), 'hp', 95), 0.018, k.k); for (let i = 1; i < 4; i++) ekle(x, birim(zarf(suz(gurultu(0.09, r), 'lp', k.lp * (1 - i * 0.2)), 0.003, 48)), 0.03 + i * 0.043 * oyna(r, 0.25), 0.3 / i);
+  for (const [an, g] of k.vadi || []) ekle(x, birim(zarf(suz(suz(gurultu(Math.min(0.9, k.sn - an), r), 'lp', supur(k.lp * (1 - an * 0.45), 260, 5), 0.6), 'hp', 70), 0.03, 6)), an * oyna(r, 0.06), g); // tek tek duyulan yankılar
   return bitir(birim(x), Math.min(0.2, k.sn * 0.3));
 }
 function uzakAt(c, r) { // uzaktan: çat yok, tiz yok, yuvarlanan gümbürtü
@@ -100,6 +102,10 @@ export const EL_ADIMLARI = Object.keys(ADIMLAR);
 export function elUret(ad, adim, n = 0, sure = 0) {
   const [boy, f, plastik] = EL[ad] || EL.tufek, r = rng(tohumla(ad + adim, n)); let q = ADIMLAR[adim];
   if (adim === 'surgu') { const s = sure || 0.5; q = { sn: s + 0.12, t: [[s * 0.1, 0.8, 1.1, 0.6], [s * 0.38, 1.25, 0.62, 0.9], [s * 0.7, 1.2, 0.6, 1], [s * 0.86, 0.8, 1.15, 0.6]], s: [[s * 0.16, s * 0.24, 2300, 0.6], [s * 0.46, s * 0.26, 2900, 0.6]] }; }
+  const agir = ad === 'zenit'; // iki aşamalı ağır sürgü (kolu kaldır + geri çek, it + kilitle) ve oturaklı dürbün
+  if (agir && adim === 'surgu') { const s = sure || 0.72; q = { sn: s + 0.16, t: [[s * 0.06, 0.9, 1.05, 0.7], [s * 0.3, 1.45, 0.5, 1], [s * 0.31, 0.7, 1.4, 0.4], [s * 0.72, 1.5, 0.46, 1], [s * 0.735, 0.8, 1.2, 0.5], [s * 0.93, 1, 0.8, 0.85]], s: [[s * 0.1, s * 0.2, 1700, 0.8], [s * 0.5, s * 0.22, 2200, 0.8]] }; }
+  if (agir && adim === 'durbun') q = { sn: 0.3, t: [[0.012, 0.8, 0.85, 0.5], [0.115, 1.15, 0.55, 0.9]], s: [[0, 0.13, 1900, 0.55]] };
   const x = bos(q.sn); for (const [an, b, p, g] of q.t) ekle(x, tikirti(r, { f: f * p * oyna(r, 0.03), boy: boy * b, plastik, sn: 0.14 }), an, g); for (const [an, sn, hz, g] of q.s) ekle(x, surtunme(r, sn, hz / Math.sqrt(boy), 0.9), an, g * 0.55);
-  return olcekle(bitir(birim(x)), 0.55 + 0.1 * Math.min(2, boy));
+  if (agir && (adim === 'surgu' || adim === 'durbun')) for (const [an, , , g] of q.t) if (g >= 0.9) ekle(x, zarf(ton(0.14, supur(150, 62, 30)), 0.003, 26), an, 0.7); // çeliğin gövdeye oturması
+  return olcekle(bitir(birim(x)), agir ? 0.92 : 0.55 + 0.1 * Math.min(2, boy));
 }

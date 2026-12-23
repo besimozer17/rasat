@@ -69,12 +69,12 @@ export class Bot {
     this.t += dt; this.seq++; const b = g.ben, h = b.h;
     if (this.yaw === null) { this.yaw = b.yaw ?? 0; this.pitch = b.pitch ?? 0; }
     const rn = g.raunt?.no ?? 0, evre = g.raunt?.evre || 'oyun';
-    if (rn !== this.rauntNo) { this.rauntNo = rn; this.sifirla(); this.alindi = false; this.yaw = b.yaw ?? this.yaw; this.pitch = 0; this.vy = this.vp = 0; }
+    if (rn !== this.rauntNo) { this.rauntNo = rn; this.sifirla(); this.alindi = this.novaAlindi = false; this.yerdeT = null; this.yaw = b.yaw ?? this.yaw; this.pitch = 0; this.vy = this.vp = 0; }
     if (!b.canli) { this.is = null; this.yolcu.dur(); this.d = 0; return girdi(this.seq, 0, this.yaw, this.pitch); }
     this.goz = { x: h.x, y: gozY(h), z: h.z };
     if (evre === 'alim') {
       if (!this.alindi && this.t >= this.kararT) { this.alindi = true; this.alimlar = alimListesi(this, g); }
-      if (!g.raunt.serbest) { this.d = 0; return girdi(this.seq, 0, this.yaw, this.pitch); }
+      if (!g.raunt.serbest) return this.novaAl(g, dt);
     } else if (evre === 'oyun' || evre === 'kuruldu') this.gecti += dt;
     this.algi(g);
     if (this.t >= this.kararT) { this.kararT = this.t + KARAR; this.karar(g); }
@@ -82,6 +82,13 @@ export class Bot {
     if (b.susturma) this.susT = this.t + 0.5; this.hareketSec(g, k, dt); this.bakisSec(g, k); this.yetenekYurut(g, k); this.bicimYurut(g, k); this.silahKullan(g, k);
     this.dondur(k, dt); this.tuslar(b, k);
     this.d = k.d; return girdi(this.seq, k.d, this.yaw, this.pitch);
+  }
+
+  // Alım evresi: yalnız botlardan oluşan saldıran takımda plana göre seçilen bot yerdeki Nova'yı alır; takımda insan varsa ona bırakılır
+  novaAl(g, dt) {
+    const sp = g.spike, k = { d: 0, dx: 0, dz: 0, dur: true, donus: 6, azami: 260 }, l = (g.takim || []).filter((q) => q.canli).map((q) => q.no).concat(this.no).sort((a, b) => a - b), h = g.ben.h;
+    if (sp?.durum === 'yerde' && g.raunt.saldiran === this.takim && !g.raunt.insan?.size && l[karma(g.raunt.tohum ?? 0, this.rauntNo, 7) % l.length] === this.no) { this.yolcu.git([sp.x, sp.y, sp.z], []); const a = this.yolcu.adim(h, dt); k.dx = a.dx; k.dz = a.dz; }
+    if (k.dx || k.dz || Math.hypot(h.vx, h.vz) > 1.2) this.tuslar(g.ben, k); this.d = k.d; return girdi(this.seq, k.d, this.yaw, this.pitch);
   }
 
   // --- algı ve hafıza
@@ -143,7 +150,7 @@ export class Bot {
   bolge(k) { const b = this.gez.bolgeler; return b[k] || Object.values(b)[0]; }
   spikeAlani(sp) { return this.gez.kurmada(sp.x, sp.z) || this.gez.bolgeAdi(sp.x, sp.z) || this.enYakinBolge(sp); }
   enYakinBolge(p) { let en = null, e = Infinity; for (const [k, b] of Object.entries(this.gez.bolgeler)) { const u = Math.hypot(b.merkez[0] - p.x, b.merkez[2] - p.z); if (u < e) { e = u; en = k; } } return en; }
-  enYakinMi(p, haric = 0) { const u = uz2(p, this.goz); return !this.takimim.some((q) => { if (q.no === haric) return false; const v = uz2(p, q); return v < u - 0.01 || (Math.abs(v - u) <= 0.01 && q.no < this.no); }); }
+  enYakinMi(p, haric = 0) { const u = uz2(p, this.goz); return !this.takimim.some((q) => { if (haric?.has?.(q.no) || q.no === haric) return false; const v = uz2(p, q); return v < u - 0.01 || (Math.abs(v - u) <= 0.01 && q.no < this.no); }); }
   kalkanYeri(l, k) { return l[(this.sira + k) % l.length]; }
 
   saldiriGorevi(g) {
@@ -154,7 +161,10 @@ export class Bot {
       if (sp.kalan != null && sp.kalan < 4 && uz2(s, this.goz) < 18) return { tur: 'kac', yer: this.uzaklas(s), bak: null, acil: true };
       return { tur: 'koru', alan: b, yer: k.yer, bak: this.tutusBakisi(b, s) };
     }
-    if (sp.durum === 'yerde' && this.enYakinMi(sp)) return { tur: 'al', yer: [sp.x, sp.y ?? 0, sp.z], acil: true };
+    // yerdeki Nova: insan takım arkadaşına 4 sn öncelik; almazsa en yakın bot alır (yerde unutulup raunt kilitlenmesin)
+    if (sp.durum !== 'yerde') { this.yerdeT = null; if (sp.durum === 'tasiniyor') this.novaAlindi = true; } else this.yerdeT ??= this.gecti;
+    const insan = g.raunt?.insan, bekle = !!insan?.size && this.gecti - this.yerdeT < 4;
+    if (sp.durum === 'yerde' && !(bekle && !this.novaAlindi) && this.enYakinMi(sp, bekle ? 0 : insan)) return { tur: 'al', yer: [sp.x, sp.y ?? 0, sp.z], acil: true };
     let ad = adlar[this.plan % adlar.length]; const tas = sp.durum === 'tasiniyor' && this.takimim.find((q) => q.no === sp.tasiyan);
     if (tas) ad = this.gez.bolgeAdi(tas.x, tas.z) || ad; // spike'ı taşıyan başka alana girdiyse ona uy
     const b = this.bolge(ad), gir = b.girisler?.length ? b.girisler : [{ yer: b.merkez, once: b.merkez }], ana = (this.plan >>> 4) % gir.length;
@@ -248,9 +258,10 @@ export class Bot {
   }
   salin(k, aci) { const t = this.t; if (t > this.bakT) { const goz = this.r() < 0.45; this.bakEk = goz ? (this.r() - 0.5) * 2 * aci * RAD : 0; this.bakT = t + (goz ? 0.45 : 0.7 + this.r() * 0.8); } k.ekYaw = this.bakEk; }
   nisanAl(g, e, k) {
-    const w = g.ben.silah, h = g.ben.h, z = this.z, u = Math.max(0.5, uz2(e, h)), t = this.t;
+    const w = g.ben.silah, h = g.ben.h, z = this.z, u = Math.max(0.5, uz2(e, h)), t = this.t, sersem = (g.ben.etkiler || []).some((q) => q.tur === 'sersem'); // sersemken hedefte duramaz
+    if (sersem !== !!this.sersemdi) { this.sersemdi = sersem; this.hataT = 0; }
     if (t > this.hataT) { // hata zamanla oturur; hedef hızlı kayıyorsa büyür
-      this.hataT = t + 0.22 + this.r() * 0.16; const yas = t - this.nisanHata.bas, yanal = Math.abs((e.vx * (e.z - h.z) - e.vz * (e.x - h.x)) / u), n = z.hata * (z.kalan + (1 - z.kalan) * Math.pow(0.5, yas / z.oturma)) * (0.6 + 6 / (u + 4)) * (1 + yanal * 0.3 * (1.05 - z.ongoru)), a = this.r() * 2 * Math.PI, q = n * Math.sqrt(this.r());
+      this.hataT = t + 0.22 + this.r() * 0.16; const yas = t - this.nisanHata.bas, yanal = Math.abs((e.vx * (e.z - h.z) - e.vz * (e.x - h.x)) / u), n = z.hata * (z.kalan + (1 - z.kalan) * Math.pow(0.5, yas / z.oturma)) * (0.6 + 6 / (u + 4)) * (1 + yanal * 0.3 * (1.05 - z.ongoru)) * (sersem ? 2 : 1) + (sersem ? 3.5 : 0), a = this.r() * 2 * Math.PI, q = n * Math.sqrt(this.r());
       this.nisanHata.y = Math.cos(a) * q * RAD; this.nisanHata.p = Math.sin(a) * q * 0.7 * RAD;
     }
     const on = (1.4 / z.donus) * z.ongoru, x = e.x + (e.vx - h.vx) * on, zz = e.z + (e.vz - h.vz) * on, y = e.y + (this.kafaya ? 1.66 - 0.52 * e.comel : 1.2 - 0.46 * e.comel);
@@ -439,7 +450,7 @@ export const KURALLAR = {
   agit: { an: (b, c) => { const p = c.son && !c.gor ? c.son : girisHedefi(c); return p && uz2(p, b.goz) < 22 && uz2(p, b.goz) > 4 ? { nokta: zemin(p), yay: true } : null; } },
   sonNefes: { an: (b, c) => (!c.gor && b.t - b.sonOlumT < 6 ? {} : null) },
   ruhIcme: { oncelik: 3, an: (b, c) => (c.can < 65 ? { savas: true } : null) },
-  mezarCagrisi: { an: (b, c) => (b.olu.size && (c.gor || c.son || c.giriyor) ? { savas: true } : null) },
+  mezarCagrisi: { an: (b, c) => { const p = c.gor || c.son || (c.giriyor && c.giris); return p ? { savas: true, nokta: { x: p.x, y: p.y, z: p.z } } : null; } },
   // omurgakiran
   tepeBakisi: { oncelik: 6, an: (b, c) => (c.guvenli && !c.kurulu && b.gecti < 15 ? {} : null) }, // raunt başı bilgisi
   kucukYoldas: { oncelik: 6, an: (b, c) => (!c.gor && !c.kurulu ? {} : null) },
@@ -471,9 +482,9 @@ export function alimListesi(bot, g) {
 
 // raunt.js Raunt.ozet(takim) çıktısını gorus.raunt + gorus.spike biçimine çevirir (o takımdan gizlenen spike gizli kalır)
 // cozmeSesi: son çözme başlangıç sesinin w.n adımı (null: duyulmadı); saldıran botun cozuluyor bilgisi yalnız bundan ve gözünden çıkar
-export function rauntGorusu(z, tohum = 0, { cozme = 7, serbest = false, son = false, cozmeSesi = null } = {}) {
+export function rauntGorusu(z, tohum = 0, { cozme = 7, serbest = false, son = false, cozmeSesi = null, insan = null } = {}) { // insan: takımın yaşayan insan oyuncuları (Set)
   const s = z.spike;
-  return { raunt: { no: z.raunt, evre: z.evre, kalan: z.kalan, saldiran: z.saldiran, tohum, serbest, son }, spike: { durum: s.durum, tasiyan: s.tasiyan, x: s.x, y: s.y, z: s.z, kalan: s.durum === 'kurulu' ? z.kalan : null, cozuluyor: s.islem?.tur === 'cozme', cozmeSuresi: cozme * (1 - (s.kayit || 0)), cozmeSesi } };
+  return { raunt: { no: z.raunt, evre: z.evre, kalan: z.kalan, saldiran: z.saldiran, tohum, serbest, son, insan }, spike: { durum: s.durum, tasiyan: s.tasiyan, x: s.x, y: s.y, z: s.z, kalan: s.durum === 'kurulu' ? z.kalan : null, cozuluyor: s.islem?.tur === 'cozme', cozmeSuresi: cozme * (1 - (s.kayit || 0)), cozmeSesi } };
 }
 
 // --- GÖZLER: YetenekDunyasi'ndan yalnız botun bilmeye hakkı olanı süzer. Görüş sorgusu botlara kademeli dağıtılır (SORGU adımda bir).

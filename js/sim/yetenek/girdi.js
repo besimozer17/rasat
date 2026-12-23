@@ -11,6 +11,16 @@ const SURERKEN_BASILAN = ['haritaIsinlanma', 'aynaKirigi', 'bicim']; // ETKİN i
 export function istekleriCikar(o, g) {
   const yeni = g.d & ~o.oncekiD, l = [];
   o.oncekiD = g.d;
+  { // kuşanma bitmeden basılan onay kaybolmaz: hazır olduğu adımda kullanılır (tık ise düğme hâlâ basılıysa)
+    const s = o.elde && o.yuva[o.elde], t = o.elde && o.set[o.elde];
+    if (s && !t.haritadan && s.durum === DURUM.KUSANIYOR) {
+      if (t.tekrar === 'onay') { if (yeni & YETENEK_DUGME[o.elde]) { s.erken = 'tus'; return l; } }
+      else if (yeni & D.ates) s.erken = 'sol'; else if (yeni & D.nisan && t.tekrar !== 'dondur') s.erken = 'sag';
+    } else if (s?.erken) {
+      const e = s.erken; s.erken = null;
+      if (s.durum === DURUM.NISAN && !yeni && (e === 'tus' || g.d & (e === 'sol' ? D.ates : D.nisan))) return [{ tur: 'kullan', yuva: o.elde, alt: e === 'sag' }];
+    }
+  }
   if (!yeni) return l;
   for (const y of YUVALAR) {
     const s = o.yuva[y], t = o.set[y];

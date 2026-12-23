@@ -82,15 +82,15 @@ export const KULLANIM = {
   perdeAlani: 'Sol tık: baktığın yere kur (30 m menzil, 8 m alan). İçinde ateş edip yetenek kullanamazsın.\n6–10 sn sürer, içerideki arkadaş sayısı kısaltır. Hasar alan 1 sn görünür.',
   agit: 'Sol tık: uzağa at. Sağ tık: kısa at. Bir ruh harcar; 5 m alan 4 sn sürer.\nİçindeki düşman yavaşlar, ayak sesi de duymaz.',
   sonNefes: 'Tuş: anında; son ölümün yerinde hayalet 3 sn bakar, 25 m içini işaretler.\nBir ruh harcar, önce bir ölüm olmalı.',
-  ruhIcme: 'Tuş: 3 sn’de 40 can; hasar alsan da sürer.\nDolu candaki fazlası kısa süreli kalkan olur.',
-  mezarCagrisi: 'Tuş: 12 sn sürer, 30 m içindeki ölümlere sütun diker; 4 m yanındaki düşman yavaşlar ve görünür.\nRuhların üstünden geçerek topla.',
+  ruhIcme: 'Tuş: 3 sn’de 50 can; hasar alsan da sürer.\nDolu candaki fazlası kısa süreli kalkan olur.',
+  mezarCagrisi: 'Yön: fareyle bak; sol tık basılı ileri iter, sağ tık geri çeker (3–30 m). Tuşa yeniden bas: mezarı dik.\n12 sn: 4 m içindeki düşman yavaşlar ve görünür; 30 m içindeki her ölümde yeni mezar.',
   kucukYoldas: 'Tuş: yanına çağır; en çok 6 m uzağında yürür, yön verilmez, sen ateş edince ateş eder.\nAynı anda bir yoldaş; 60 canı var.',
   tepeBakisi: 'Tuş: yüksel, 2,5 sn yukarıdan bak. Yukarıdayken vurulmazsın, silah kullanamazsın.',
   donma: 'Tuş: 2 sn don; hasar almaz, kıpırdamazsın. Nova patlaması yine öldürür.\nTakımın yetişene kadar hayatta kalmak için kullan.',
   omurgaKiran: 'Tuşu yoktur: puan doluyken yeterli öldürmede kendiliğinden çalışır.',
   kivilcimKosusu: 'Tuş: 0,5 sn’de dönüş, 5 sn koş. Yeniden bas: erken çık; silahın 0,6 sn sonra elinde.\nAteş ve yetenek yok, ayak sesin uzaktan duyulur; kaçarken ya da alana girerken kullan.',
   izSuren: 'Tuş: 0,5 sn’de dönüş, 6 sn boyunca çizgiyi izle; yarım saniyede bir yenilenir. Yeniden bas: erken çık.\nAteş edemezsin; izlenen rakip izlendiğini bilir, uzaklık yazmaz.',
-  gulle: 'Tuş: toplan, 3 sn yuvarlan. Yön: fareyle bak, yavaş döner. Yeniden bas: erken çık; duvara dik çarparsan açılırsın.\n3 m içi elektriklidir; çarptığın 1,2 sn sersemler, hemen çık ve vur.',
+  gulle: 'Tuş: toplan, 3 sn yuvarlan. Yön: fareyle bak, yavaş döner. Yeniden bas: erken çık; duvara dik çarparsan açılırsın.\n3 m içi elektriklidir; çarptığın 2,5 sn sersemler, hemen çık ve vur.',
   azman: 'Tuş: 0,8 sn’de dönüş; ölene ya da raunt bitene kadar geri dönemezsin. Yalnız pençe, yetenek yok; Nova kurup çözebilirsin.\n15 m içinde takımının silahı da susar; dışarıdakiler sana ateş edebilir.',
 };
 export const PASIF_ACIKLAMA = {

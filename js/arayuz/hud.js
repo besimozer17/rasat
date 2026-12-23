@@ -1,6 +1,7 @@
 // HUD: HTML/CSS katmanı. Değer değişmedikçe DOM'a yazılmaz.
 import { ayar, tusYaz } from './ayarlar.js';
 import { Harita2D } from './harita2d.js';
+import * as V from '../sim/harita-veri.js';
 import * as Nisan from './nisangah.js';
 import { SILAHLAR, yayilim } from '../sim/silah.js';
 import { skinBul } from '../veri/skinler.js';
@@ -29,11 +30,11 @@ export class Hud {
     <div class="silah"><div class="kredi" id="hKre"></div><div class="yuvalar" id="hYuv"></div><div class="mermi"><b id="hSar">25</b><span id="hYed">75</span></div><div class="sad" id="hSad"></div></div>
     <div class="cubuk" id="hCub"><span></span><div><i></i></div></div><div class="alma" id="hAl"></div><div class="ipucu" id="hIpu"></div><div class="uyari" id="hUya"></div>
     <div class="oldun" id="hOld"></div>
-    <div class="buyuk" id="hBuy"><div><h3>RASATHANE</h3><canvas id="hBuyC"></canvas></div></div>
+    <div class="buyuk" id="hBuy"><div><h3></h3><canvas id="hBuyC"></canvas></div></div>
     <div class="tablo" id="hTab"></div>`;
     this.e = {}; for (const k of ['Sure', 'Mini', 'Yer', 'Akis', 'Nis', 'Yon', 'Say', 'Roz', 'Kal', 'Can', 'CanC', 'KalC', 'Yet', 'Yuv', 'Sar', 'Yed', 'Sad', 'Cub', 'Uya', 'Old', 'Buy', 'BuyC', 'Tab', 'Dur', 'Sac', 'Kre', 'Al', 'Ipu']) this.e[k] = $('#h' + k); this.d = {}; this.say = []; this.sayI = 0; this.yonler = [];
     for (let i = 0; i < 12; i++) { const s = document.createElement('span'); this.e.Say.append(s); this.say.push({ e: s, t: 0 }); }
-    this.durbun = new Durbun(this.e.Dur); this.mini = new Harita2D(this.e.Mini, { px: 236 }); this.yenile();
+    this.durbun = new Durbun(this.e.Dur); this.mini = new Harita2D(this.e.Mini, { px: 236 }); this.haritaYenile(); this.yenile();
   }
   yaz(k, v) { if (this.d[k] !== v) { this.d[k] = v; this.e[k].textContent = v; } }
   stil(k, a, v) { const q = k + a; if (this.d[q] !== v) { this.d[q] = v; this.e[k].style[a] = v; } }
@@ -62,8 +63,11 @@ export class Hud {
   les({ olduren, olen, silah, kafa, duvar, ben, renk, dost = ben, yazi }) { const e = document.createElement('div'); e.className = ben ? 'ben' : ''; e.style.setProperty('--r', renk || '#ffb45c'); const s = (t) => { const b = document.createElement('b'); b.textContent = t; return b; }; const a = s(olduren), b = s(olen); a.className = dost ? 'dost' : 'dusman'; b.className = dost ? 'dusman' : 'dost'; const i = document.createElement('span'); i.innerHTML = (SILAHLAR[silah] ? silahSimge(silah) : '') + (duvar ? SIMGE.duvar : '') + (kafa ? SIMGE.kafa : ''); if (yazi) i.append(yazi); e.append(a, i, b); this.e.Akis.prepend(e); while (this.e.Akis.children.length > 6) this.e.Akis.lastChild.remove(); setTimeout(() => e.classList.add('git'), 5200); setTimeout(() => e.remove(), 5700); }
   rozet(n, { kafa, renk = '#ffb45c' }) { const k = Math.min(5, n), e = this.e.Roz; e.style.setProperty('--r', renk); let p = ''; for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * 0.42; p += '<path class="' + (i < k ? 'dolu' : '') + '" d="M0-5 4 0 0 5-4 0Z" transform="translate(' + (Math.cos(a) * 45).toFixed(1) + ',' + (Math.sin(a) * 45).toFixed(1) + ')"/>'; }
     let is = ''; for (let i = 0; i < 6 + k * 2; i++) is += '<path class="isin" d="M-1.6-25 0-38 1.6-25Z" transform="rotate(' + (i * 360 / (6 + k * 2)).toFixed(1) + ')"/>'; e.innerHTML = '<svg viewBox="-62 -62 124 124">' + is + '<circle class="z" r="25"/><circle class="c" r="21"/>' + (kafa ? '<g transform="translate(-13.5,-14) scale(1.13)"><path class="s" d="M12 2a8 8 0 0 0-8 8c0 4 2 5 3 7v3h10v-3c1-2 3-3 3-7a8 8 0 0 0-8-8zm-3 11a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm6 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></g>' : '<path class="s" d="M0-15 4-4 15 0 4 4 0 15-4 4-15 0-4-4Z"/>') + p + '</svg><span>' + SERI[k] + (kafa ? ' · KAFA' : '') + '</span>'; this.oynat(e, 'ac k' + k); }
-  oldun(o) { const e = this.e.Old; if (!o) { e.classList.remove('ac'); return; } e.innerHTML = '<small>SENİ DÜŞÜREN</small><h2></h2><div class="s">' + (o.yazi ? '' : silahSimge(o.silah)) + '<em></em></div><p></p><small class="g"></small>'; $('h2', e).textContent = o.kim; $('em', e).textContent = o.yazi || SILAHLAR[o.silah].ad; $('p', e).innerHTML = '<b>' + o.aldi + '</b> hasar aldın (' + o.vurus + ' isabet' + (o.kafa ? ', ' + o.kafa + ' kafa' : '') + ') · <b>' + o.verdi + '</b> hasar verdin'; $('.g', e).textContent = o.alt ?? 'Yeniden doğuyorsun…'; e.classList.add('ac'); }
+  oldun(o) { const e = this.e.Old; if (!o) { e.classList.remove('ac'); return; } e.innerHTML = '<small>SENİ DÜŞÜREN</small><h2></h2><div class="s">' + (o.yazi ? '' : silahSimge(o.silah)) + '<em></em></div><p></p><small class="g"></small>'; $('h2', e).textContent = o.kim; $('em', e).textContent = o.yazi || SILAHLAR[o.silah].ad; const p = $('p', e), sat = (l) => { const d = document.createElement('div'); for (const [t, kalin] of l) { const b = document.createElement(kalin ? 'b' : 'span'); b.textContent = t; d.append(b); } p.append(d); }; // toplam tek kişiye vurulmuş gibi okunmasın: düelloyla öteki rakipler ayrı
+    if (o.katilIsabet) sat([['Sana ', 0], [o.katilden, 1], [' hasar (' + o.katilIsabet + ' isabet)' + ' · sen ona ', 0], [o.katile, 1]]); else sat([[o.aldi, 1], [' hasar aldın', 0]]);
+    if (o.liste.length) sat([['Bu raunt verdiğin: ', 0], ...o.liste.flatMap((k, i) => [[(i ? ' · ' : '') + (o.adlar(k.no) || 'Rakip') + ' ', 0], [k.n, 1], [k.oldu ? ' ✕' : '', 0]])]); $('.g', e).textContent = o.alt ?? 'Yeniden doğuyorsun…'; e.classList.add('ac'); }
   uyari(t, sn = 4) { this.e.Uya.textContent = t; this.e.Uya.classList.toggle('ac', !!t); clearTimeout(this.uz); if (t && sn) this.uz = setTimeout(() => this.e.Uya.classList.remove('ac'), sn * 1000); }
+  haritaYenile() { this.mini.yenile(); this.buyuk?.yenile(); this.e.Buy.querySelector('h3').textContent = V.AD.toLocaleUpperCase('tr-TR'); } // harita değişti
   buyukHarita(a) { this.buyukAcik = a; if (a && !this.buyuk) this.buyuk = new Harita2D(this.e.BuyC, { px: Math.min(innerWidth * 0.8, innerHeight * 0.84 * 86 / 81), adlar: true }); this.e.Buy.classList.toggle('ac', a); }
   tablo(a, o) { this.e.Tab.classList.toggle('ac', a); if (a && o) this.e.Tab.innerHTML = '<h3>ANTRENMAN</h3><table><tr><th>Oyuncu</th><th>Öldürme</th><th>Kafa %</th><th>İsabet %</th><th>Hasar</th></tr><tr><td>Sen</td><td>' + o.oldurme + '</td><td>' + (o.isabet ? Math.round(o.kafa / o.isabet * 100) : 0) + '</td><td>' + (o.atis ? Math.round(o.isabet / o.atis * 100) : 0) + '</td><td>' + o.hasar + '</td></tr></table>'; }
 }

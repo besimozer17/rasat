@@ -14,7 +14,7 @@ const SINIF = {
   nisanci: { p: [0.118, -0.152, -0.34], r: [0, 0.035, 0], nz: -0.12, tepme: [0.07, 0.11, 0.04], alev: 1.35 },
   agir: { p: [0.148, -0.162, -0.41], r: [0.015, 0.075, -0.13], nz: -0.16, tepme: [0.024, 0.018, 0.03], alev: 1.2 },
   yakin: { p: [0.13, -0.125, -0.3], r: [0.5, 0.35, -0.35], nz: -0.3, tepme: [0, 0, 0], alev: 1 } };
-const OZEL = { sihap: { tepme: [0.05, 0.3, 0.05], alev: 1.3 }, simsek: { tepme: [0.018, 0.06, 0.035] }, suha: { tepme: [0.016, 0.085, 0.02], alev: 0.35 }, zuhal: { tepme: [0.042, 0.27, 0.05], alev: 1.1 }, gurup: { alev: 0.35 }, ufuk: { alev: 0.35, p: [0.12, -0.14, -0.3] }, saganak: { tepme: [0.045, 0.07, 0.04] }, sekstant: { tepme: [0.042, 0.05, 0.022], alev: 1.15 }, rasit: { tepme: [0.055, 0.09, 0.035], alev: 1 }, zenit: { p: [0.125, -0.165, -0.34], tepme: [0.09, 0.14, 0.05], alev: 1.7 }, kehkesan: { p: [0.155, -0.168, -0.43] } };
+const OZEL = { sihap: { tepme: [0.05, 0.3, 0.05], alev: 1.3 }, simsek: { tepme: [0.018, 0.06, 0.035] }, suha: { tepme: [0.016, 0.085, 0.02], alev: 0.35 }, zuhal: { tepme: [0.042, 0.27, 0.05], alev: 1.1 }, gurup: { alev: 0.35 }, ufuk: { alev: 0.35, p: [0.12, -0.14, -0.3] }, saganak: { tepme: [0.045, 0.07, 0.04] }, sekstant: { tepme: [0.042, 0.05, 0.022], alev: 1.15 }, rasit: { tepme: [0.055, 0.09, 0.035], alev: 1 }, zenit: { p: [0.125, -0.165, -0.34], tepme: [0.16, 0.25, 0.09], alev: 2.4, alevSn: 0.09 }, kehkesan: { p: [0.155, -0.168, -0.43] } };
 const DURUS = Object.fromEntries(Object.keys(SILAHLAR).map((a) => [a, { ...SINIF[SILAHLAR[a].sinif], ...OZEL[a] }]));
 const yum = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, tep = (a, b, c, d, x) => yum(a, b, x) * (1 - yum(c, d, x));
 const Y = new THREE.Vector3(0, 1, 0), _a = new THREE.Vector3(), _b = new THREE.Vector3();
@@ -33,7 +33,7 @@ export class Elde {
     this.sag.position.set(...m.sagEl); const uz = m.tut === 'uzun' && m.solTut !== 'kabza'; this.solE = !m.solEl ? null : uz ? this.solDayanak : this.solKabza; this.solDayanak.visible = this.solE === this.solDayanak; this.solKabza.visible = this.solE === this.solKabza; this.surgu = 0; this.y.z = 0; this.donH = this.donA = this.donHedef = 0; this.isi = 0; this.fisekA = 0; m.isi.emissiveIntensity = 0;
   }
   // olaylar
-  atis(nisan) { const D = this.D, t = D.tepme, k = 1 - nisan * 0.45, y = this.y, m = this.m; y.vz += t[0] * 34 * k; y.vrx += t[1] * 34 * k; y.vrz += (Math.random() - 0.5) * t[2] * 40 * k; this.alevT = 0.055; this.alevM.uniforms.t.value = Math.random() * 50; this.alev.rotation.z = Math.random() * 6; this.alev.scale.setScalar(D.alev * (0.85 + Math.random() * 0.35)); this.surgu = m.surguTur && m.surguTur !== 'horoz' ? 0 : 1; atisU.value = 1; this.ozelH = 16; this.donH = 30; if (m.donerAdim) this.donHedef += 6.2832 / m.donerAdim; this.isi = Math.min(1, this.isi + (SILAHLAR[this.ad].sinif === 'agir' ? 0.022 : 0.045)); }
+  atis(nisan) { const D = this.D, t = D.tepme, k = 1 - nisan * 0.45, y = this.y, m = this.m; y.vz += t[0] * 34 * k; y.vrx += t[1] * 34 * k; y.vrz += (Math.random() - 0.5) * t[2] * 40 * k; this.alevT = D.alevSn || 0.055; this.alevM.uniforms.t.value = Math.random() * 50; this.alev.rotation.z = Math.random() * 6; this.alev.scale.setScalar(D.alev * (0.85 + Math.random() * 0.35)); this.surgu = m.surguTur && m.surguTur !== 'horoz' ? 0 : 1; atisU.value = 1; this.ozelH = 16; this.donH = 30; if (m.donerAdim) this.donHedef += 6.2832 / m.donerAdim; this.isi = Math.min(1, this.isi + (SILAHLAR[this.ad].sinif === 'agir' ? 0.022 : 0.045)); }
   savur(agir, no) { this.savurT = 0; this.savurA = agir; this.savurN = no % 2; }
   inis(h) { this.y.vrx -= Math.min(1.1, h * 0.12); this.dusY = Math.min(0.05, h * 0.007); }
   namluDunya(kam, hedef) { // ışın çıkış noktası: silah görüşünden dünyaya
@@ -83,7 +83,7 @@ export class Elde {
     // skin'in hareketli parçası
     this.ozelH = (this.ozelH || 0) * Math.exp(-dt * 2.2); this.ozelD += dt * (1.1 + this.ozelH); if (m.ozel.userData.eksen === 'x') m.ozel.rotation.x = this.ozelD; else m.ozel.rotation.set(Math.sin(this.ozelD * 0.7) * 0.5, this.ozelD, 0);
     // alev
-    this.alevT -= dt; const o = Math.max(0, this.alevT / 0.055); this.alevM.uniforms.o.value = o * (1 - n * 0.35); this.alev.visible = o > 0;
+    this.alevT -= dt; const o = Math.max(0, Math.min(1, this.alevT / 0.055)); this.alevM.uniforms.o.value = o * (1 - n * 0.35); this.alev.visible = o > 0;
     // sol el: dayanakta, pompada ya da şarjörde · sağ el: kabzada ya da sürgü kolunda
     if (this.solE) { const h = this.solE, a = m.solEl, b = m.sarjorEl, q = fis && Array.isArray(ek) ? ek : [yol[0] * sk, yol[1] * sk, yol[2] * sk], az = a[2] + (m.solSurgu ? m.surguYol * pom : 0); h.position.set(a[0] + (b[0] + q[0] - a[0]) * sel, a[1] + (b[1] + q[1] - a[1]) * sel, az + (b[2] + q[2] - az) * sel); h.rotation.set(sel * 0.5, 0, sel * 0.25); }
     { const a = m.sagEl, my = m.surguMil?.[1] || 0; this.sag.position.set(a[0] + (0.03 + 0.014 * kal - a[0]) * sagE, a[1] + (my - 0.03 + 0.036 * kal - a[1]) * sagE, a[2] + (0.078 + (m.surguYol || 0) * bolt - a[2]) * sagE); this.sag.rotation.set(-0.5 * sagE, 0.25 * sagE, -0.7 * sagE); }

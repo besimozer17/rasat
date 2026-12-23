@@ -10,7 +10,7 @@ import { YETENEK_DUGME } from './girdi.js';
 import { AZAMI_CAN, perdeSuresi } from './kadro.js';
 import { mermiKur, hizVer, mermiAdim, yonlendir } from './mermi.js';
 import { atilmaBasla, capaBasla, dikeySicra, itme, govde } from './hareket-yetenek.js';
-import { guvenliYer, bakilanZemin, bakis, gecerliYer, goz, haritaHedefi, isinlanmaHedefi, koniHedef, sayiMi } from './hedefleme.js';
+import { golgeHedefi, guvenliYer, bakilanZemin, bakis, gecerliYer, goz, haritaHedefi, isinlanmaHedefi, koniHedef, mezarHedefi, sayiMi } from './hedefleme.js';
 import { alanKur, cekimPatlat, flasPatlat, kaldir, kristalKur, kristalParcalari, patlat, perdedeMi } from './alan.js';
 import { kopyaKur, robotKur } from './robot.js';
 import { kisit } from './durum-etkisi.js';
@@ -56,6 +56,11 @@ function firlat(w, o, s, t, hiz, { yon = bakis(o), ...ek } = {}) {
 const kendiMermim = (w, s) => w.mermiler.find((m) => m.kok === s.ornek && !m.bitti);
 // Hakkı harcayıp işi yapan sade 'at'
 const harcaVe = (is) => (w, o, s, t, i) => { const n = kullanimAc(w, o, s, t); if (!n) is(w, o, s, t, i); return n; };
+
+// Uzaklığı elle ayarlanan yetenek: sol tık basılı uzaklaştırır, sağ tık basılı yakınlaştırır
+function uzakAyar(o, s, t, g) { s.uzak = sinirla(s.uzak + ((g.d & D.ates ? 1 : 0) - (g.d & D.nisan ? 1 : 0)) * t.uzakHiz * ADIM, ...t.uzak); }
+// Basılı tutulan nişan ayarı (uzaklık, duvar açısı). Konuk istemci de kendi ekranı için çağırır.
+export function nisanAyari(o, s, t) { if (s.durum === DURUM.NISAN && o.canli && o.g) H[t.tur].tut?.(o, s, t, o.g); }
 
 // Haritadan nokta: menzil + geçerli zemin. hedef: [x,z] ya da [x,y,z]
 function haritaNoktasi(w, o, t, i) {
@@ -200,14 +205,13 @@ const H = {
     },
   },
   golgeDumani: {
-    tut(o, s, t, g) { s.uzak = sinirla(s.uzak + ((g.d & D.ates ? 1 : 0) - (g.d & D.nisan ? 1 : 0)) * t.uzakHiz * ADIM, ...t.uzak); }, // sol tık uzaklaştırır, sağ tık yakınlaştırır
+    tut: uzakAyar,
     denetle(w, o, s, t, i) {
-      const p = ileri(goz(o), bakis(o), s.uzak), k = w.sinir;
-      if (k && (p[0] < k.x0 || p[0] > k.x1 || p[2] < k.z0 || p[2] > k.z1)) return RET.konum;
-      i.nokta = p; return null;
+      const q = golgeHedefi(w, o, s.uzak); if (q.disarida) return RET.konum;
+      i.nokta = q.isaret; i.yer = q.yer; return null;
     },
     at: harcaVe((w, o, s, t, i) => { // çekirdek duvarlardan geçerek gider, altındaki yürünür zemine iner, varınca acilma kadar bekleyip açılır
-      const g = goz(o), [px, py, pz] = i.nokta, z0 = w.carp.zemin(px, pz, 0.1, py + 0.3), [x, y, z] = z0 ? guvenliYer(w, px, z0.y, pz) : [px, py - 1.2, pz];
+      const g = goz(o), [x, y, z] = i.yer;
       alanKur(w, o, s, 'duman', { x, y: y + 1.2, z, ...t.alan, gecikme: uzaklik(g, i.nokta) / t.ucusHiz + t.acilma, gecikmeli: true, baslangic: g });
     }),
   },
@@ -276,7 +280,11 @@ const H = {
     denetle: (w, o) => (o.etkiler.some((e) => e.tur === 'iyilesme' && e.anahtar === 'ruh') ? RET.hazir : null),
     at: harcaVe((w, o, s, t) => w.etkiVer(o, 'iyilesme', t.sure + 0.05, { anahtar: 'ruh', hiz: t.can / t.sure, kalanCan: t.can, tasma: t.tasma }, { sahip: o.no, ornek: s.ornek })),
   },
-  mezarCagrisi: { at: harcaVe((w, o, s, t) => { mezarBaslat(w, o, s, t); gec(s, DURUM.ETKIN); }) },
+  mezarCagrisi: { // Uzak Gölge ile aynı kullanım: sol tık iter, sağ tık çeker, bakış yön verir, tuş diker
+    tut: uzakAyar,
+    denetle(w, o, s, t, i) { const q = mezarHedefi(w, o, s.uzak); if (!q.olur) return RET.konum; i.yer = q.yer; return null; },
+    at: harcaVe((w, o, s, t, i) => { mezarBaslat(w, o, s, t, i.yer); gec(s, DURUM.ETKIN); }),
+  },
   kucukYoldas: { denetle: (w, o) => (yoldasBul(w, o.no) ? RET.hazir : null), at: harcaVe(yoldasKur) }, // aynı anda tek yoldaş
   tepeBakisi: { denetle: (w, o) => (kisit(o).askida ? RET.hazir : tepeYeri(w, o) ? null : RET.konum), at: harcaVe(tepeBaslat) },
   donma: { at: harcaVe(don) },
@@ -322,7 +330,7 @@ function yurut(w, o, i) {
 }
 
 const eldekiniBirak = (w, o) => (o.elde ? iptalEt(w, o, o.yuva[o.elde], o.set[o.elde]) : null);
-function eleAl(w, o, s, t, sure = t.kusanma) { o.elde = s.yuva; gec(s, DURUM.KUSANIYOR, sure); w.olay('kusanildi', { oyuncu: o.no, yuva: s.yuva, yetenek: t.id }); }
+function eleAl(w, o, s, t, sure = t.kusanma) { o.elde = s.yuva; s.erken = null; gec(s, DURUM.KUSANIYOR, sure); w.olay('kusanildi', { oyuncu: o.no, yuva: s.yuva, yetenek: t.id }); }
 
 function kusan(w, o, s, t, i) {
   if (mesgulMu(s) || !hazirMi(s, t)) return RET.hazir;
@@ -389,7 +397,7 @@ export function yuvalarAdim(w, o) {
   if (o.uzakEl > 0) o.uzakEl = Math.max(0, o.uzakEl - ADIM);
   for (const y of YUVALAR) {
     const s = o.yuva[y], t = o.set[y]; if (!s) continue;
-    if (s.durum === DURUM.NISAN && o.canli) H[t.tur].tut?.(o, s, t, o.g);
+    nisanAyari(o, s, t);
     const isaret = yuvaAdim(s, t, ADIM);
     if (s.yeniHak) { s.yeniHak = 0; w.olay('hakYenilendi', { oyuncu: o.no, yuva: y, hak: s.hak }); }
     if (isaret === 'doldu') H[t.tur].doldu(w, o, s, t);

@@ -13,6 +13,6 @@ export const KADRO = [
   { kimlik: 'perde', ad: 'PERDE', rol: 'Öncü', tanitim: 'Aynaların arkasındaki boyuttan. Baktığın yerde durduğundan hiçbir zaman emin olamazsın.', renk: '#b79cff', renk2: '#dfe4ee', tarz: { silik: 1, suzul: 0.4, hiz: 0.65, egil: 0.03, agirlik: 0.65 } },
   { kimlik: 'yas', ad: 'YAS', rol: 'Öncü', tanitim: 'Kimsenin yasını tutmadığı ölülerin evreninden. Düşenlerin ruhunu kafesine alır; her biri onu biraz daha ayakta tutar.', renk: '#ff5fa8', renk2: '#7fe8dc', kure: '#59e0d2', tarz: { hayalet: 1, suzul: 1.3, salin: 0.6, hiz: 0.7, egil: 0.0, agirlik: 0.6 } },
   { kimlik: 'omurgakiran', ad: 'OMURGAKIRAN', rol: 'Öncü', tanitim: 'Gökyüzü büyüklüğünde bir yaratığın son omurgasını sırtında taşır. O omurga hâlâ canlıdır; dimdik durabilen kimseyi de sevmez.', renk: '#b8f25a', renk2: '#e6dcc0', tarz: { omuz: 1, salin: 0.5, hiz: 0.75, egil: -0.09, agirlik: 1.15 } },
-  { kimlik: 'tebdil', ad: 'TEBDİL', rol: 'Öncü', tanitim: 'Kimsenin tek bir bedende doğmadığı bir evrenden. Dört biçimini üstünde taşır; hangisinin asıl olduğunu kendisi de unuttu.', renk: '#f04ae0', renk2: '#1c6a70', tarz: { kipir: 0.6, salin: 0.6, hiz: 0.9, egil: -0.06, agirlik: 0.85 } },
+  { kimlik: 'tebdil', ad: 'AZMAN', rol: 'Öncü', tanitim: 'Kimsenin tek bir bedende doğmadığı bir evrenden. Dört biçimini üstünde taşır; hangisinin asıl olduğunu kendisi de unuttu.', renk: '#f04ae0', renk2: '#1c6a70', tarz: { kipir: 0.6, salin: 0.6, hiz: 0.9, egil: -0.06, agirlik: 0.85 } },
 ];
 export const kadroBul = (k) => KADRO.find((x) => x.kimlik === k) || KADRO[0];

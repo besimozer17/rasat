@@ -34,7 +34,9 @@ export function rampaYuk(p, x, z) {
 }
 
 export class Dunya {
-  constructor(parcalar) {
+  constructor(parcalar) { this.yukle(parcalar); }
+  // Parçaları yerinde değiştirir: harita değişince dünyayı tutan herkes (yetenek katmanı, efektler, ses) yenisini görür
+  yukle(parcalar) {
     this.parcalar = parcalar;
     this.izgara = new Map();
     this.damga = new Uint32Array(parcalar.length);

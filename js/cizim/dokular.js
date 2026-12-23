@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 import { rastgele, karma } from '../sim/rastgele.js';
 
-export const KATMAN = { siva: 0, tas: 1, doseme: 2, karo: 3, kiremit: 4, ahsap: 5, metal: 6, cini: 7, yaprak: 8, cam: 9, kumas: 10, cakil: 11, duz: 12, kaya: 13 };
+export const KATMAN = { siva: 0, tas: 1, doseme: 2, karo: 3, kiremit: 4, ahsap: 5, metal: 6, cini: 7, yaprak: 8, cam: 9, kumas: 10, cakil: 11, duz: 12, kaya: 13, aytasi: 14, panel: 15, billur: 16 };
 // Bir tekrarın metre karşılığı
-export const OLCEK = [4, 2.4, 3.2, 2, 2, 2, 2, 1.2, 1.6, 1, 2, 3, 2, 7];
+export const OLCEK = [4, 2.4, 3.2, 2, 2, 2, 2, 1.2, 1.6, 1, 2, 3, 2, 7, 3.6, 3, 1.5];
 const N = 512, M = N - 1;
 const kis = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), kar = (a, b, t) => a + (b - a) * t;
 const yum = (a, b, x) => { const t = kis((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -140,6 +140,23 @@ export function dokuVerisi(ilerleme = () => {}) {
   { const h = hucre(26, 71, 0.95); katman(KATMAN.cakil, (x, y, i) => { const [d, q] = h((x + ince[i] * 6) % N, (y + orta[i] * 6) % N), k = (0.8 + q[2] * 0.26 + (iri[i] - 0.5) * 0.24 + gren[i] * 0.05) * kar(0.78, 1, yum(0, 6, d)); return renk(222 * k + q[3] * 6, 208 * k, 178 * k - q[3] * 8); }); }
   katman(KATMAN.duz, (x, y, i) => { const k = 0.95 + (iri[i] - 0.5) * 0.16 + (ince[i] - 0.5) * 0.08 + gren[i] * 0.04; return renk(248 * k, 246 * k, 240 * k); });
   katman(KATMAN.kaya, (x, y, i) => { const k = 0.5 + iri[i] * 0.5 + (oku(orta, x, y * 3) - 0.5) * 0.4 + gren[i] * 0.05; return renk(206 * k, 190 * k, 158 * k); });
+  // --- Kırıkay katmanları. aytasi: altıgen levhalar; panel: perçinli metal kaplama; billur: kristal damarı (kendinden ışır)
+  {
+    const n = 4, a = N / n, b = N / (n + 1); // altıgen: tek satırlar yarım kayık; iki eksende de döşenir
+    katman(KATMAN.aytasi, (x, y, i) => {
+      let e1 = 1e9, e2 = 1e9, cx = 0, cy = 0; const s0 = Math.floor(y / (b / 1.0));
+      for (let s = s0 - 1; s <= s0 + 1; s++) { const kay = (((s % 5) + 5) % 5 & 1) * 0.5, c0 = Math.round(x / a - 0.5 - kay); for (let c = c0 - 1; c <= c0 + 1; c++) { const dx = (c + 0.5 + kay) * a - x, dy = (s + 0.5) * b - y, d = Math.hypot(dx, dy); if (d < e1) { e2 = e1; e1 = d; cx = ((c % n) + n) % n; cy = ((s % 5) + 5) % 5; } else if (d < e2) e2 = d; } }
+      const d = e2 - e1, derz = yum(1.5, 5, d), kenar = yum(16, 6, d) * derz, t = karma(cx, cy, 41) / 4294967296, dm = Math.abs(iri2[i] - 0.5), pul = ince[i] > 0.72 ? 0.07 : 0;
+      const k = (0.86 + t * 0.12 + (iri[i] - 0.5) * 0.18 + (orta[i] - 0.5) * 0.1 + gren[i] * 0.06 + kenar * 0.07 + pul - (dm < 0.006 ? 0.09 : 0)) * kar(0.5, 1, derz);
+      return renk(226 * k, 224 * k, 244 * k);
+    });
+  }
+  katman(KATMAN.panel, (x, y, i) => {
+    const sat = (y / 128) | 0, kx = (x + (sat & 1) * 85) % N, su = (kx / 170.67) | 0, u = kx - su * 170.67, v = y % 128, d = Math.min(u, 170.67 - u, v, 128 - v), derz = yum(0.8, 2.6, d), t = karma(su, sat, 55) / 4294967296;
+    const pu = Math.min(u, 170.67 - u) - 11, pv = Math.min(v, 128 - v) - 11, per = Math.hypot(pu, pv); let k = (0.86 + t * 0.12 + (oku(orta, x * 2, y >> 2) - 0.5) * 0.14 + (iri[i] - 0.5) * 0.2 + gren[i] * 0.05) * kar(0.55, 1, derz) + yum(6, 3, d) * derz * 0.05;
+    if (per < 3.4) k *= per < 2 ? 1.12 : 0.72; return renk(236 * k, 236 * k, 246 * k);
+  });
+  { const h = hucre(7, 83, 0.95); katman(KATMAN.billur, (x, y, i) => { const [d, q] = h(x, y), k = 0.66 + q[2] * 0.26 + yum(9, 0, d) * 0.3 + (iri[i] - 0.5) * 0.3 + gren[i] * 0.04; return renk(236 * k, 240 * k, 250 * k); }); }
   ilerleme();
   return { veri, boyut: N, sayi: S };
 }
@@ -162,7 +179,8 @@ export function haritaMalzemesi(doku, ek = {}) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 dk; varying vec3 vDk, vWp; varying float vNy; uniform float uZ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDk = dk; if (fract(dk.z + .01) > .2) transformed += vec3(sin(uZ * 2.1 + position.x * 1.7 + position.z), sin(uZ * 3.3 + position.x * 2.3 + position.z * 2.) * .7, cos(uZ * 2.6 + position.z * 1.9)) * .035; vWp = position; vNy = normal.y;');
     s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `float yanar = smoothstep(1.9, 2.1, vColor.r); diffuseColor.rgb = mix(diffuseColor.rgb, min(diffuseColor.rgb, vec3(1.)), yanar);
         if (kt == 9.0) totalEmissiveRadiance += yanar * smoothstep(0.0, 0.05, t1.b - t1.r) * vec3(1.15, 0.50, 0.12) * (0.45 + t1.g * 1.6); else totalEmissiveRadiance += yanar * vec3(2.6, 1.55, 0.6);
-        if (kt == 12.0) { float dg = max(max(vColor.r, vColor.g), vColor.b), dk2 = min(min(vColor.r, vColor.g), vColor.b); totalEmissiveRadiance += (1. - yanar) * diffuseColor.rgb * smoothstep(0.55, 0.9, (dg - dk2) / max(dg, .01)) * 0.55; }`)
+        if (kt == 12.0) { float dg = max(max(vColor.r, vColor.g), vColor.b), dk2 = min(min(vColor.r, vColor.g), vColor.b); totalEmissiveRadiance += (1. - yanar) * diffuseColor.rgb * smoothstep(0.55, 0.9, (dg - dk2) / max(dg, .01)) * 0.55; }
+        if (kt == 16.0) totalEmissiveRadiance += diffuseColor.rgb * (0.62 + 0.10 * sin(uZ * 1.3 + vWp.x * .6 + vWp.z * .4));`)
       .replace('#include <opaque_fragment>', `if (isl > 0.) { vec3 bk = normalize(vWp - cameraPosition), rf = reflect(bk, normalize(vec3((t1.r - .5) * .05 * (1. - birik), 1., (t1.g - .5) * .05 * (1. - birik)))); float fr = 0.03 + 0.97 * pow(1. - max(-bk.y, 0.), 5.); vec3 gk = mix(vec3(.185, .225, .26), vec3(.06, .08, .11), smoothstep(.0, .5, rf.y)); float ap = smoothstep(.3, .85, vColor.g); float halka = birik * (sin(length(fract(vWp.xz * 1.7) - .5) * 60. - uZ * 9.) * .012); outgoingLight = mix(outgoingLight, gk + halka + max(0., vColor.r - 1.) * vec3(.34, .20, .08), clamp(fr * mix(.30, .95, birik) + birik * .12, 0., mix(.18, .62, birik)) * ap * mix(smoothstep(.12, .45, t1.g), 1., birik)); }
         #include <opaque_fragment>`).replace('#include <common>', '#include <common>\nuniform sampler2DArray uDoku; varying vec3 vDk, vWp; varying float vNy; uniform float uZ;')
       .replace('#include <map_fragment>', `float kt = floor(vDk.z + 0.5);

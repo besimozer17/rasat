@@ -1,6 +1,7 @@
 // Çizim kurulumu: dünya sahnesi, silah sahnesi, ışık, dinamik çözünürlük.
 import * as THREE from 'three';
 import { gokyuzu, deniz, GUNES, SIS } from './gokyuzu.js';
+import { TEMA } from './tema.js';
 
 export const AZAMI_EN = 2560, AZAMI_BOY = 1440;
 export class Sahne {
@@ -12,12 +13,20 @@ export class Sahne {
     this.kam = new THREE.PerspectiveCamera(74, 16 / 9, 0.08, 700); this.kam.rotation.order = 'YXZ';
     const g = this.gunes = new THREE.DirectionalLight('#f3e6d2', 3.7); g.position.copy(GUNES).multiplyScalar(90).add(new THREE.Vector3(1, 0, 0)); g.target.position.set(1, 0, 0);
     g.castShadow = true; g.shadow.mapSize.set(2048, 2048); Object.assign(g.shadow.camera, { left: -58, right: 58, top: 50, bottom: -50, near: 5, far: 190 }); g.shadow.bias = -0.0004; g.shadow.normalBias = 0.06; g.shadow.radius = 2.6;
-    this.dunya.add(g, g.target, new THREE.HemisphereLight('#a3bbdc', '#7f7976', 2.05));
-    const { kure, ortam } = gokyuzu(r); this.dunya.add(kure); this.ortam = ortam; this.kure = kure; this.deniz = deniz(); this.dunya.add(this.deniz);
+    this.dunya.add(g, g.target, this.yari = new THREE.HemisphereLight('#a3bbdc', '#7f7976', 2.05));
+    this.deniz = deniz(); this.dunya.add(this.deniz);
     // birinci şahıs silahı: ayrı sahne, kendi görüş açısı, derinlik temizlenerek çizilir
-    this.on = new THREE.Scene(); this.on.environment = ortam; this.onKam = new THREE.PerspectiveCamera(55, 16 / 9, 0.01, 5);
-    this.onIsik = new THREE.DirectionalLight('#f0e8dc', 2.3); this.on.add(this.onIsik, this.onIsik.target, new THREE.HemisphereLight('#b9cdec', '#7d7772', 1.0));
+    this.on = new THREE.Scene(); this.onKam = new THREE.PerspectiveCamera(55, 16 / 9, 0.01, 5);
+    this.onIsik = new THREE.DirectionalLight('#f0e8dc', 2.3); this.on.add(this.onIsik, this.onIsik.target, this.onYari = new THREE.HemisphereLight('#b9cdec', '#7d7772', 1.0)); this.temaUygula(TEMA.iskele);
     this.olcek = 1; this.sureler = []; this.onAcik = true; this.boyutla(); addEventListener('resize', () => this.boyutla());
+  }
+  // Harita görünüşü: gök, güneş, sis, ortam ışığı. GUNES ve SIS yerinde değişir (onları okuyan herkes yenisini görür).
+  temaUygula(t) {
+    if (this.tema === t) return; this.tema = t; GUNES.fromArray(t.gunes).normalize(); SIS.set(t.sis); const f = this.dunya.fog; f.color.copy(SIS); [f.near, f.far] = t.sisAra;
+    this.gunes.color.set(t.isik[0]); this.gunes.intensity = t.isik[1]; this.gunes.position.copy(GUNES).multiplyScalar(90).add(this.gunes.target.position);
+    for (const [l, q] of [[this.yari, t.yari], [this.onYari, t.onYari]]) { l.color.set(q[0]); l.groundColor.set(q[1]); l.intensity = q[2]; } this.onIsik.color.set(t.onIsik[0]); this.onIsik.intensity = t.onIsik[1];
+    if (this.gok) this.dunya.remove(this.gok.kure); this.gok = (this.gokler ||= {})[t.gok] ||= gokyuzu(this.r, t.gok); // önceki göğün ortam haritası vitrinlerde kullanılıyor: silinmez, saklanır
+    this.kure = this.gok.kure; this.dunya.add(this.kure); this.ortam = this.on.environment = this.gok.ortam; this.deniz.visible = t.deniz; this.golgeYenile();
   }
   golgeYenile() { this.r.shadowMap.needsUpdate = true; }
   boyutla() {

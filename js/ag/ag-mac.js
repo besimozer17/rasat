@@ -10,10 +10,16 @@ import { botOlustur } from '../sim/bot.js';
 import { varsayilanGezinme } from '../sim/gezinme.js';
 import { SILAH_LISTE } from './protokol.js';
 
-export const GERI_AZAMI = 18;          // gecikme telafisi en çok 18 tick = 300 ms geri sarar
-const TARIH = 32, SICRAMA = 1.5;       // m: iki tick arası bundan büyükse ışınlanmadır, araya değer konmaz
+export const GERI_AZAMI = 30;          // gecikme telafisi en çok 30 tick = 500 ms geri sarar: 100 ms tampon + ~350 ms'ye dek gidiş dönüş (18 iken 200 ms üstünde her mermi boşa gidiyordu)
+const TARIH = 48, SICRAMA = 1.5;       // m: iki tick arası bundan büyükse ışınlanmadır, araya değer konmaz
 const KUYRUK_AZAMI = 12, BOS_BIRAK = 15; // girdisi 15 tick gelmeyen oyuncu tuşları bırakmış sayılır
 const TAKIM = (t) => t === 'dost' || t === 'dusman';
+
+// Misafir ekranındaki modele nişan alır; model duruşundan gelen kapsüller (durus(no), ana.js verir; yoksa ortak kutular) sarılan ana taşınır.
+export function kutuTasi(l, h, [x, y, z, yaw]) {
+  const c = Math.cos(yaw - h.yaw), s = Math.sin(yaw - h.yaw), p = (q) => { const a = q[0] - h.x, b = q[2] - h.z; return [x + a * c + b * s, y + q[1] - h.y, z - a * s + b * c]; };
+  return l.map((k) => ({ ...k, a: p(k.a), b: p(k.b) }));
+}
 
 // Mac kurucusu 5'e 5 kurar. Kadrodaki kişiler dünyaya önceden (kendi takım ve karakteriyle) eklenir, fazlası sonra çıkarılır.
 export class KadroMac extends Mac {
@@ -32,7 +38,7 @@ export class AgMac extends KadroMac {
     for (const q of this.kadro) if (q.uye && q.no !== BEN) this.insanaVer(q.no); else this.botKur(q.no, q.zorluk); this.ozetle();
     const w = this.w, eski = w.nesneAl; this.nesneAlEski = eski; w.nesneAl = (o, n) => { if (!this.insan.has(o.no)) return eski?.(o, n); if (n.yer && this.yer.includes(n.yer)) yerdenAl(this.kayit(o.no).silah, this.yer, n.yer, o.h); }; // uzaktan alma pasifi uzak oyuncuda da çalışır
   }
-  botKur(no, zorluk) { const { takim } = this.kisi.get(no); this.botlar.set(no, botOlustur({ no, takim, zorluk: zorluk || this.zorluk, tohum: karma(this.tohum, no), gezinme: varsayilanGezinme() })); }
+  botKur(no, zorluk) { const { takim } = this.kisi.get(no); this.botlar.set(no, botOlustur({ no, takim, zorluk: zorluk || this.zorluk, tohum: karma(this.tohum, no), gezinme: varsayilanGezinme(null, this.V) })); }
   // Kopan oyuncunun yerine bot geçer; dönünce geri alır. Can, para, silah ve yetenekler aynen sürer.
   botaVer(no, zorluk = 'orta') { if (!this.insan.delete(no)) return false; this.botKur(no, zorluk); return true; }
   insanaVer(no) { this.botlar.delete(no); this.insan.set(no, { kuyruk: [], islenen: 0, izT: 0, sonD: 0, bosT: 0, enAz: 99, say: 0 }); }
@@ -58,7 +64,7 @@ export class AgMac extends KadroMac {
   // --- gecikme telafisi: atıcı uzaktaysa düşmanlar onun ekranında gördüğü ana sarılır (en çok GERI_AZAMI)
   dusmanlar(o) {
     const l = super.dusmanlar(o), q = this.insan.get(o.no); if (!q) return l; const t = Math.max(this.tik + 1 - GERI_AZAMI, Math.min(this.tik, q.izT));
-    for (const h of l) { const e = this.gecmis(h.no, t); if (e) [h.x, h.y, h.z, h.yaw, h.comel] = e; } return l;
+    for (const h of l) { const e = this.gecmis(h.no, t) || [h.x, h.y, h.z, h.yaw, h.comel]; if (Math.abs(e[4] - h.comel) < 0.3) { const d = this.durus?.(h.no); if (d) h.kutular = kutuTasi(d, h, e); } [h.x, h.y, h.z, h.yaw, h.comel] = e; } return l;
   }
   gecmis(no, t) {
     t = Math.max(t, this.gecerli.get(no) || 0); const a = this.tarih[Math.floor(t) % TARIH]?.get(no), b = this.tarih[Math.ceil(t) % TARIH]?.get(no), f = t - Math.floor(t); if (!a || !b) return null;

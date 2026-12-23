@@ -11,6 +11,7 @@ export const KARAKTER = {
   perde: { ad: 'Perde', koyu: '#4a3f6b', ana: '#a48fd8', parlak: '#f4f2ff', vurgu: '#d5cdf0', duman: ['#5a5470', '#a59fc0', '#f1eefc'], ton: 1.7 },
   yas: { ad: 'Yas', koyu: '#7a1048', ana: '#ff4fa0', parlak: '#ffe6f3', vurgu: '#ff8cc6', duman: ['#3a1030', '#a8407c', '#f2b5d6'], ruh: '#8fe9e2', ton: .7 },
   omurgakiran: { ad: 'Omurgakıran', koyu: '#1c3a2c', ana: '#9be33a', parlak: '#f4ffd8', vurgu: '#e6dcc0', duman: ['#24352b', '#6f7f56', '#ddd6b8'], buz: ['#1d5f86', '#8fd6f2', '#f2fcff'], ton: .75 },
+  tebdil: { ad: 'Azman', koyu: '#1c6a70', ana: '#f04ae0', parlak: '#ffe6fb', vurgu: '#45f0e0', duman: ['#123c42', '#7a3f86', '#e6b8e4'], kivilcim: ['#d9480f', '#ffb02e', '#fff3b0'], ton: 1.05 },
 };
 // tus: P pasif · bas: başlangıç, m: hedefe uzaklık, kam: galerideki kamera [konum, bakış]
 export const YETENEK = {
@@ -59,4 +60,10 @@ export const YETENEK = {
   omurgakiran_e: { ad: 'Donma', tus: 'E', ne: 'Olduğu yerde buz heykeline döner: hasar almaz, kıpırdayamaz', hazir: .12, sure: 2, r: .95, m: 0 },
   omurgakiran_c: { ad: 'Küçük yoldaş', tus: 'C', ne: 'Yerden kemik kemik toplanan küçük kopya; düşünce dağılır', hazir: .4, belir: .9, sure: 4, r: .7, olcek: .55, m: 1.8 },
   omurgakiran_x: { ad: 'Omurga kıran', tus: 'X', ne: 'Uyarıdan sonra kalan bütün düşmanların omurgası kırılır', hazir: 1, sure: 1.1, r: 1.1, menzil: 40, m: 5, ulti: 1 },
+  tebdil_c: { ad: 'Gülle', tus: 'C', ne: 'Zırhlı küreye dönüp yuvarlanır; 3 m çevresi elektriklidir, çarptığını savurur', hazir: .4, sure: 3, r: 3, m: 9 },
+  tebdil_q: { ad: 'Kıvılcım Koşusu', tus: 'Q', ne: 'İnce uzun koşucuya döner, kuyruğundan kıvılcım saçar', hazir: .5, sure: 5, r: 1, m: 11 },
+  tebdil_e: { ad: 'İz Süren', tus: 'E', ne: 'İz sürücüye döner; en yakın rakibe giden yolu yerde yalnız kendisi görür', hazir: .5, sure: 6, r: 1, m: 9 },
+  tebdil_x: { ad: 'Son Kılık', tus: 'X', ne: 'İri, boynuzlu dövüşçüye döner: 15 m içindeki herkesin ateşli silahı susar, yalnız bıçak', hazir: .8, sure: 6, r: 15, m: 5, ulti: 1 },
+  tebdil_donusum: { ad: 'İnsan hâline dönüş', tus: '•', ne: 'Biçim bitince kabuk dağılır, insan hâli belirir', hazir: .3, r: 1, m: 0 },
+  tebdil_carpma: { ad: 'Gülle çarpması', tus: '•', ne: 'Çarpılan rakipte elektrik kıvılcımı', r: 1.6, m: 4 },
 };

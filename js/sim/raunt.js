@@ -91,12 +91,20 @@ export class Raunt {
     for (const k of this.kayit.values()) rauntBasla(k.hesap, { sure });
     this.bariyerler = (this.V.bariyerParcalari?.() || []).map((p) => this.w.carp.ekle(p));
     this.kureler = (this.V.KURELER || []).map((q) => ({ ...q, alindi: false, islem: null }));
-    this.spike = this.bosSpike();
-    const s = this.takim(this.saldiran); if (s.length) this.spikeVer(s[Math.floor(rastgele(karma(this.tohum, this.no, 7))() * s.length)]);
+    this.spike = { ...this.bosSpike(), ...this.spikeYeri() }; // raunt başında kimseye verilmez: saldıranların doğma alanında yerde durur, üstünden geçen alır
     this.w.kilitli = true; this.evreGec(EVRE.ALIM, sure);
     this.olay('rauntBasladi', { raunt: this.no, saldiran: this.saldiran, savunan: this.savunan, uzatma, skor: { ...this.skor }, sure });
   }
-  silahSifirla(k) { const { tohum } = k.silah; Object.assign(k.silah, silahDurumu([VARSAYILAN_TABANCA, BICAK]), { gorunum: {}, tohum }); kalkanTak(k.o, null); }
+  spikeYeri() { // saldıran doğma noktalarının ortasına en yakın boş yer: kimsenin ayağının dibinde değil, en yakın doğma noktasından düz yürünür (bariyer içinde kalır)
+    const l = this.V.DOGMA.saldiran, c = this.w.carp, n = l.length, ort = (f) => l.reduce((a, p) => a + f(p), 0) / n, ox = ort((p) => p.x), oz = ort((p) => p.z), uzak = this.ayar.almaUzak + 0.5, ileri = Math.atan2(ort((p) => -Math.sin(p.yaw)), ort((p) => -Math.cos(p.yaw)));
+    const y0 = (x, z, y) => { const t = c.zemin(x, z, 0.35, y + 0.5); return t && Math.abs(t.y - y) < 0.6 && !c.dolu(x, z, 0.45, t.y + 0.1, t.y + 1.8) ? t.y : null; };
+    for (let r = 0; r <= 9; r += 0.3) for (let i = 0; i < (r ? 16 : 1); i++) {
+      const a = ileri + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 8, x = ox + Math.sin(a) * r, z = oz + Math.cos(a) * r, e = l.reduce((p, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(p.x - x, p.z - z) ? q : p)), u = Math.hypot(e.x - x, e.z - z); if (u < uzak) continue;
+      let y = e.y; for (let k = 1, m = Math.ceil(u / 0.3); k <= m && y !== null; k++) y = y0(e.x + (x - e.x) * k / m, e.z + (z - e.z) * k / m, y); if (y !== null) return { durum: 'yerde', ilk: true, x, y, z };
+    }
+    const e = l[n >> 1]; return { durum: 'yerde', ilk: true, x: e.x, y: e.y, z: e.z }; // ilk: bu raunt daha kimse almadı
+  }
+  silahSifirla(k) { const { tohum, atisNo } = k.silah; Object.assign(k.silah, silahDurumu([VARSAYILAN_TABANCA, BICAK]), { gorunum: {}, tohum, atisNo }); /* atış sırası sürer: her raunt aynı saçılım çıkmasın */ kalkanTak(k.o, null); }
   yerlestir(t) { // doğma noktaları tohumla karılır
     const taraf = t === this.saldiran ? 'saldiran' : 'savunan', n = [...this.V.DOGMA[taraf]], r = rastgele(karma(this.tohum, this.no, taraf === 'saldiran' ? 1 : 2));
     for (let i = n.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [n[i], n[j]] = [n[j], n[i]]; }
@@ -184,7 +192,7 @@ export class Raunt {
   }
 
   // --- spike
-  spikeVer(k) { Object.assign(this.spike, { durum: 'tasiniyor', tasiyan: k.no }); this.olay('spikeAlindi', { oyuncu: k.no }); }
+  spikeVer(k) { Object.assign(this.spike, { durum: 'tasiniyor', tasiyan: k.no, ilk: false }); this.olay('spikeAlindi', { oyuncu: k.no }); }
   spikeDusur(k, neden) { // son bastığı yere düşer: erişilmez yerde kalmaz
     const p = k.o.sonYer; Object.assign(this.spike, { durum: 'yerde', tasiyan: null, x: p.x, y: p.y, z: p.z }); this.olay('spikeDustu', { oyuncu: k.no, neden, x: p.x, y: p.y, z: p.z });
   }

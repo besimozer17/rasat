@@ -17,7 +17,7 @@ export const YETENEK = {
   // q: 'at' yükseliş, 'etkin' tepede asılı, 'topluAt' iniş (son: bitince silaha döner) · e: don = duruş kilitlenir + buz malzemesi, null ile çözülür · x: pasif tetiklenince 'at'
   omurgakiran: { c: { ad: 'Küçük yoldaş', k: 'ikiTasi', a: 'birak2', esya: 'yoldas', yer: 'iki', birak: 0.22, sure: 0.75 }, q: { ad: 'Tepe bakışı', k: 'tepeHazir', a: 'tepeCek', t: 'tepeIn', e: 'tepeAsili', son: 1, birak: 0.06, sure: 0.6 }, e: { ad: 'Donma', k: 'donHazir', a: 'don', e: 'don', don: 1, birak: 0, sure: 0.3 }, x: { ad: 'Omurga kıran', k: 'zaferHazir', a: 'zafer', esya: 'omur', yer: 'iki', birak: 0.45, sure: 1.5 } },
   // Dördü de dönüşüm: 'at' yalnız insan hâlinin toplanışı; beden ajan.bicim(ad) ile değişir (birak: ışığın patladığı an)
-  tebdil: { c: { ad: 'Gülle', k: 'tebKapan', a: 'tebKapan', birak: 0.2, sure: 0.4 }, q: { ad: 'Kıvılcım Koşusu', k: 'tebHazir', a: 'atil', birak: 0.25, sure: 0.5 }, e: { ad: 'İz Süren', k: 'tebHazir', a: 'yerBas', birak: 0.25, sure: 0.5 }, x: { ad: 'Azman', k: 'tebKapan', a: 'tebAc', birak: 0.4, sure: 0.8 } },
+  tebdil: { c: { ad: 'Gülle', k: 'tebKapan', a: 'tebKapan', birak: 0.2, sure: 0.4 }, q: { ad: 'Kıvılcım Koşusu', k: 'tebHazir', a: 'atil', birak: 0.25, sure: 0.5 }, e: { ad: 'İz Süren', k: 'tebHazir', a: 'yerBas', birak: 0.25, sure: 0.5 }, x: { ad: 'Son Kılık', k: 'tebKapan', a: 'tebAc', birak: 0.4, sure: 0.8 } },
 };
 export const yetenekBul = (kimlik, yuva) => YETENEK[kimlik]?.[yuva] || null;
 // Üçüncü şahıs: L / R = [x, y, z, yön, parmak] göğse göre; R yoksa sağ el silahı indirilmiş tutar. g: gövde eğimi [x,y,z], b: baş [x,y], c: çökme

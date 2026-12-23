@@ -6,7 +6,7 @@
 import { HAREKET as H } from './ayar.js';
 import { Dunya } from './carpisma.js';
 import { YolIzgarasi } from './yol.js';
-import * as V from './harita-veri.js';
+import * as ETKIN from './harita-veri.js';
 
 const KOK2 = Math.SQRT2;
 const YON8 = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, KOK2], [1, -1, KOK2], [-1, 1, KOK2], [-1, -1, KOK2]];
@@ -186,12 +186,12 @@ export class Gezinme {
   kurmada(x, z) { for (const [k, b] of Object.entries(this.bolgeler)) if (icinde(b.kurma, x, z)) return k; return null; }
 }
 
-let hazir = null;
-// Oyunun haritasından tek (paylaşılan) gezinme. İlk çağrıda kurulur; botlar aynı nesneyi kullanır.
-export function varsayilanGezinme(dunya = null) {
-  if (hazir) return hazir;
+const hazir = new Map();
+// Harita başına tek (paylaşılan) gezinme. İlk çağrıda kurulur; botlar aynı nesneyi kullanır. veri: harita (verilmezse etkin olan)
+export function varsayilanGezinme(dunya = null, V = ETKIN) {
+  const k = V.KIMLIK, var_ = hazir.get(k); if (var_) return var_;
   const d = V.DOGMA || {}, t = [...(d.saldiran || []), ...(d.savunan || [])].map((p) => [p.x, p.y ?? 0, p.z]);
-  return (hazir = new Gezinme(dunya || new Dunya(V.carpismaParcalari()), { tohumlar: t.length ? t : undefined, bolgeler: V.BOLGELER || V.SPIKE_ALANLARI || null, dogma: d }));
+  const g = new Gezinme(dunya || new Dunya(V.carpismaParcalari()), { tohumlar: t.length ? t : undefined, bolgeler: V.BOLGELER || V.SPIKE_ALANLARI || null, dogma: d }); hazir.set(k, g); return g;
 }
 
 // YOLCU: tek botun yol izleyicisi. git() hedef verir; adim() her karede yürünecek yönü döndürür. Yol en erken planAra'da bir yenilenir.

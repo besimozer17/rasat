@@ -53,6 +53,18 @@ export function haritaHedefi(w, x, z, sigma = true) {
   return null;
 }
 
+// Uzak Gölge'nin işaretçisi (bakış çizgisinde, duvarlardan geçer) ve altındaki açılma yeri. İşaretçi zeminin altına indiyse oradaki en alçak zemine çıkar.
+export function golgeHedefi(w, o, uzak) {
+  const p = ileri(goz(o), bakis(o), uzak), [px, py, pz] = p, k = w.sinir, z = w.carp.zemin(px, pz, 0.1, py + 0.3), y = z ? z.y : haritaHedefi(w, px, pz, false)?.[1];
+  return { isaret: p, disarida: !!k && (px < k.x0 || px > k.x1 || pz < k.z0 || pz > k.z1), yer: y === undefined ? [px, Math.max(py - 1.2, 0), pz] : guvenliYer(w, px, y, pz) };
+}
+
+// Mezar Çağrısı'nın ilk mezarı: yatay bakış yönünde 'uzak' kadar ileride, duvar arkası olur. {yer, olur}
+export function mezarHedefi(w, o, uzak) {
+  const q = golgeHedefi(w, { h: o.h, yaw: o.yaw, pitch: 0 }, uzak);
+  return { yer: q.yer, olur: !q.disarida && gecerliYer(w, ...q.yer) };
+}
+
 // Bakılan zemin. duvardanIn: duvara bakılıyorsa dibindeki zemine iner. {nokta} | {neden}
 export function bakilanZemin(w, o, menzil, duvardanIn = false) {
   const g = goz(o), v = bakis(o), c = w.carp.isin(...g, ...v, menzil);

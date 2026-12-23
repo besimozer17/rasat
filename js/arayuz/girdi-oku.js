@@ -2,6 +2,7 @@
 import { DUGME as D } from '../sim/girdi.js';
 import { YETENEK_DUGME as Y } from '../sim/yetenek/girdi.js';
 import { ayar } from './ayarlar.js';
+import { YAW } from './hassasiyet.js';
 import { SILAHLAR } from '../sim/silah-veri.js';
 const BIT = { ileri: D.ileri, geri: D.geri, sol: D.sol, sag: D.sag, yuru: D.yuru, comel: D.comel, zipla: D.zipla, ates: D.ates, nisan: D.nisan, doldur: D.doldur, silah1: D.silah1, silah2: D.silah2, silah3: D.silah3, silah4: D.silah4, kullan: D.kullan, incele: D.incele, yetC: Y.C, yetQ: Y.Q, yetE: Y.E, ulti: Y.X, yetIptal: Y.iptal };
 const YET = ['yetC', 'yetQ', 'yetE', 'ulti', 'yetIptal']; // bit 16-20; menü açıkken geçmez
@@ -18,7 +19,7 @@ export class Girdi {
     addEventListener('mousedown', (e) => bas('Fare' + e.button, e)); addEventListener('mouseup', (e) => { kes(e); birak('Fare' + e.button); }); addEventListener('auxclick', kes); addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('blur', () => this.temizle());
     // Tekerlek: her çentik bir 'bas-bırak' tetiği; sayfa kayması ve Ctrl+tekerlek yakınlaştırması kapalı
     addEventListener('wheel', (e) => { if (!this.acik || this.menude) return; kes(e); const n = this.centik(e), a = ad(n < 0 ? 'TekerYukari' : 'TekerAsagi'); if (n && a) for (let i = Math.abs(n); i > 0; i--) { this.tetik(a); if (!BIT[a] || YET.includes(a)) { olay(a, true); olay(a, false); } } }, { passive: false });
-    addEventListener('mousemove', (e) => { if (!this.acik || document.pointerLockElement !== tuval || Math.abs(e.movementX) > 700) return; const k = ayar.hassasiyet * 0.07 * Math.PI / 180 * this.zum, ters = ayar.tersFare ? -1 : 1; this.yaw -= e.movementX * k; this.pitch = Math.max(-1.55, Math.min(1.55, this.pitch - e.movementY * k * ters)); this.fx += e.movementX; this.fy += e.movementY * ters; });
+    addEventListener('mousemove', (e) => { if (!this.acik || document.pointerLockElement !== tuval || Math.abs(e.movementX) > 700) return; const k = ayar.hassasiyet * YAW * Math.PI / 180 * this.zum, ters = ayar.tersFare ? -1 : 1; this.yaw -= e.movementX * k; this.pitch = Math.max(-1.55, Math.min(1.55, this.pitch - e.movementY * k * ayar.dikeyHassas * ters)); this.fx += e.movementX; this.fy += e.movementY * ters; });
   }
   // Kaç çentik döndü (- yukarı). Fare: wheelDelta 120'nin katı; dokunmatik yüzeyde küçük parçalar birikir.
   centik(e) {

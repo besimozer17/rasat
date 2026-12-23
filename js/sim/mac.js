@@ -22,7 +22,7 @@ export class Mac {
     this.r = new Raunt({ w, V, tohum, ayar, takimlar: taraf === 'saldiran' ? [biz, on] : [on, biz], yer });
     const kalan = karakterler.filter((k) => k !== karakter), rs = rastgele(karma(tohum, 91)); for (let i = kalan.length - 1; i > 0; i--) { const j = Math.floor(rs() * (i + 1)); [kalan[i], kalan[j]] = [kalan[j], kalan[i]]; }
     const kadro = [karakter, ...kalan, karakter]; // 10 karakter, 10 kişi: herkes ayrı. Kadro 9 kişiyse oyuncunun karakteri karşı takımda bir kez daha çıkar
-    this.kisi = new Map(); this.botlar = new Map(); const gezinme = varsayilanGezinme();
+    this.kisi = new Map(); this.botlar = new Map(); const gezinme = varsayilanGezinme(null, V);
     for (let i = 0; i < 10; i++) {
       const no = i + 1, takim = i < 5 ? biz : on, kar = kadro[i % kadro.length], p = V.DOGMA.saldiran[i % 5];
       if (!w.oyuncu(no)) w.oyuncuEkle({ no, takim, karakter: kar, h: hareketDurumu(p.x, p.y, p.z) });
@@ -39,7 +39,9 @@ export class Mac {
   // Botlar düşünür, raunt girdileri süzer, yetenek dünyası adıma başlar. Dönen: 1 numaranın süzülmüş girdisi
   once(q) {
     const { w, r } = this, gor = {}, son = r.gelecekSabitKredi() !== null, g = new Map(), sesler = this.sesler; this.sesler = []; this.sure += ADIM;
-    for (const t of r.takimlar) gor[t] = rauntGorusu(this.ozetler[t], r.tohum, { cozme: r.ayar.cozme, son, cozmeSesi: this.cozmeSesi ?? null });
+    for (const t of r.takimlar) gor[t] = rauntGorusu(this.ozetler[t], r.tohum, { cozme: r.ayar.cozme, son, cozmeSesi: this.cozmeSesi ?? null, insan: new Set([...r.kayit.values()].filter((k) => k.o.takim === t && k.o.canli && (k.no === BEN && q ? true : !this.botlar.has(k.no))).map((k) => k.no)) });
+    // Nova'yı ilk alma önceliği insanda: alım evresi + 4 sn boyunca üstünden geçen bot almaz
+    if (r.spike.ilk && gor[r.saldiran].raunt.insan.size && (r.evre === 'alim' || r.kalan > (r.ayar.oyun - 4) / ADIM)) for (const no of this.botlar.keys()) if (no !== BEN || !q) { const k = r.kayit.get(no); if (k) k.almaz = Math.max(k.almaz, 2); }
     for (const [no, b] of this.botlar) {
       if (no === BEN && q) { g.set(no, q); continue; }
       const k = r.kayit.get(no), z = gor[k.o.takim]; g.set(no, b.adim(this.gozler.al(no, { silah: k.silah, hesap: k.hesap, raunt: z.raunt, spike: z.spike, olaylar: this.olaylar, sesler }), ADIM));
