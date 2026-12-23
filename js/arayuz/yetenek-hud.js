@@ -1,0 +1,60 @@
+// Yetenek HUD'u: dört yuva, ruh sayacı, geçici kalkan, etki rozetleri. Yalnız değişen değer DOM'a yazılır.
+import { ayar, tusYaz } from './ayarlar.js';
+import { yetenekSimge } from './yetenek-simge.js';
+import { kimlikBul, YUVA_TUS } from './yetenek-metin.js';
+import { YETENEKLER } from '../sim/yetenek/kadro.js';
+import { DURUM, YUVALAR, hazirMi, mesgulMu } from '../sim/yetenek/durum.js';
+import { ETKI } from '../sim/yetenek/durum-etkisi.js';
+
+const KILIT = '<path d="M4 9h12v9H4zM7 9V6a3 3 0 0 1 6 0v3"/>', GOZ = '<path d="M2 10c4-6 12-6 16 0-4 6-12 6-16 0z"/>';
+// etki -> [sınıf, çizim]; burada olmayan etki sade rozetle görünür
+const ETKI_CIZ = {
+  kor: ['kotu', GOZ + '<path d="M3 17L17 3"/>'], yakinGorus: ['kotu', GOZ + '<circle cx="10" cy="10" r="1.500"/>'], sersem: ['kotu', '<path d="M10 10c0-2 3-2 3 1s-5 4-7 0 2-8 7-7 6 8 2 12"/>'], yavas: ['kotu', '<path d="M4 4l6 5 6-5M4 11l6 5 6-5"/>'],
+  yanma: ['ates', '<path d="M10 18c-9-4-4-9-1-16 6 5 10 12 1 16z"/>'], iyilesme: ['iyi', '<path d="M10 3v14M3 10h14"/>'], guclu: ['iyi', '<path d="M4 10l6-6 6 6M4 16l6-6 6 6"/>'], gorunmez: ['iyi', '<circle cx="10" cy="10" r="7" stroke-dasharray="3 3"/>'],
+  sagir: ['kotu', '<path d="M3 8v4h3l5 4V4L6 8zM14 7l4 6M18 7l-4 6"/>'], isaretli: ['kotu', '<path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4M10 9v2"/>'],
+  askida: ['kilit', '<path d="M10 14V3M6 7l4-4 4 4M3 18h14"/>'], kilit: ['kilit', KILIT], birlesme: ['kilit', KILIT], gecis: ['kilit', KILIT], golgede: ['kilit', KILIT], aynada: ['kilit', KILIT],
+};
+const kucuk = (s) => String(s).toLocaleLowerCase('tr'), ADDAN = new Map(Object.entries(ETKI).map(([k, v]) => [kucuk(v.ad), k])); for (const [a, k] of [['kör', 'kor'], ['yavaş', 'yavas'], ['yanıyor', 'yanma'], ['iyileşme', 'iyilesme'], ['kilit', 'kilit']]) ADDAN.set(a, k);
+const etkiAnahtar = (e) => { const a = typeof e === 'string' ? e : e?.tur || e?.ad || ''; return ETKI[a] || ETKI_CIZ[a] ? a : ADDAN.get(kucuk(a)) || a; };
+const el = (sinif, icerik = '') => { const e = document.createElement('div'); e.className = sinif; e.innerHTML = icerik; return e; };
+const noktalar = (n, dolu) => Array.from({ length: n }, (_, i) => '<i class="' + (i < dolu ? 'd' : '') + '"></i>').join('');
+
+export function yetenekHudKur(kok = document.querySelector('#hud')) {
+  const alt = kok.querySelector('.alt') || kok, eski = kok.querySelector('.yet'), can = kok.querySelector('.can'), canCub = kok.querySelector('.canb .cub');
+  const y = el('yh', '<div class="yh-ruh" role="img"></div><div class="yh-sira">' + ['c', 'q', 'e', 'x'].map((k) => '<div class="yh-y" data-y="' + k + '"><u></u><span></span><b></b><kbd></kbd><em></em></div>').join('') + '</div>'), etk = el('yh-etki'), gec = el('yh-gec', '<svg viewBox="0 0 20 20"><path d="M10 1l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V4z"/></svg><b></b>'), gecCub = document.createElement('s');
+  if (eski) eski.style.display = 'none'; alt.append(y, etk); if (can) (kok.querySelector('.canb') || can).append(gec); else y.append(gec); canCub?.append(gecCub);
+  const ruhE = y.querySelector('.yh-ruh'), gecB = gec.querySelector('b'), son = {}, yuva = {};
+  for (const e of y.querySelectorAll('.yh-y')) yuva[e.dataset.y] = { e, halka: e.querySelector('u'), sim: e.querySelector('span'), sayi: e.querySelector('b'), tus: e.querySelector('kbd'), hak: e.querySelector('em') };
+  const degisti = (k, v) => son[k] !== v && ((son[k] = v), true);
+  function yuvaYaz(k, v, d) {
+    const u = yuva[k], x = k === 'x'; if (degisti(k + 'var', !!v)) u.e.style.display = v ? '' : 'none'; if (!v) return;
+    const id = kimlikBul(v, d.karakter, k), gerekli = v.gerekli || 0, dolu = x ? v.hazir ?? (gerekli > 0 && v.puan >= gerekli) : v.hak > 0 && v.hazir !== false, bek = v.bekleme > 0 ? v.bekleme : 0, tum = v.beklemeAzami || YETENEKLER[id]?.bekleme || bek || 1;
+    if (degisti(k + 'id', id)) u.sim.innerHTML = yetenekSimge(id);
+    const t = tusYaz(ayar.tus[YUVA_TUS[k]]); if (degisti(k + 'tus', t)) u.tus.textContent = t;
+    const s = 'yh-y' + (x ? ' ulti' : '') + (v.etkin ? ' etkin' : '') + (dolu || v.etkin ? '' : ' soluk') + (x && dolu ? ' hazir' : '') + (bek ? ' bekler' : '') + (x && d.omurga ? ' sayac' : ''); if (degisti(k + 'sinif', s)) u.e.className = s;
+    const oran = bek ? Math.round((1 - Math.min(1, bek / tum)) * 100) : -1; if (degisti(k + 'oran', oran)) u.halka.style.setProperty('--p', Math.max(0, oran) + '%');
+    // Etkinken kalan süre / kalan atış, yoksa bekleme saniyesi
+    const om = x && d.omurga, yazi = om ? (om.uyari > 0 ? '!' : om.esik ? Math.min(om.les, om.esik) + '/' + om.esik : '–') /* pasif ulti: bu rauntta öldürme / eşik */ : v.etkin ? (v.adet > 0 ? '×' + v.adet : v.kalan > 0 ? String(Math.ceil(v.kalan)) : '') : bek ? String(Math.ceil(bek)) : ''; if (degisti(k + 'yazi', yazi)) u.sayi.textContent = yazi;
+    const n = x ? gerekli : v.azami || 0, m = Math.min(n, (x ? v.puan : v.hak) || 0); if (degisti(k + 'hak', n + '/' + m)) u.hak.innerHTML = noktalar(n, m);
+  }
+  return {
+    guncelle(d) {
+      for (const k in yuva) yuvaYaz(k, d.yuvalar?.[k], d);
+      if (degisti('renk', d.renk || '')) y.style.setProperty('--yr', d.renk || 'var(--pirinc)');
+      const r = d.ruh ?? null; if (degisti('ruh', r)) { ruhE.style.display = r === null ? 'none' : ''; if (r !== null) { ruhE.innerHTML = Array.from({ length: 4 }, (_, i) => '<svg viewBox="0 0 20 24" class="' + (i < r ? 'd' : '') + '"><path d="M10 23c-11-4-8-12-1-22 0 5 4 6 6 10 3 6 1 10-5 12z"/></svg>').join(''); ruhE.classList.toggle('tam', r >= 4); ruhE.setAttribute('aria-label', r + ' ruh'); } }
+      const g = Math.ceil(d.gecici || 0); if (degisti('gec', g)) { gec.classList.toggle('ac', g > 0); gecB.textContent = '+' + g; gecCub.style.width = Math.min(100, g) + '%'; }
+      const l = [...new Set((d.etkiler || []).map(etkiAnahtar))].filter(Boolean); if (degisti('etki', l.join('|'))) { etk.replaceChildren(...l.map((a) => { const [s, c] = ETKI_CIZ[a] || ['', '<circle cx="10" cy="10" r="4"/>'], e = document.createElement('div'); e.className = s; e.innerHTML = '<svg viewBox="0 0 20 20">' + c + '</svg><span></span>'; e.lastChild.textContent = ETKI[a]?.ad || (a === 'kilit' ? 'Kilitli' : a); return e; })); }
+    },
+    kaldir() { y.remove(); etk.remove(); gec.remove(); gecCub.remove(); if (eski) eski.style.display = ''; },
+  };
+}
+
+// Sim oyuncusundan (YetenekDunyasi.oyuncu(no)) HUD verisi üretir
+export function yetenekVerisi(karakter, o, renk) {
+  const yuvalar = {}, ruhlu = o.set.pasif?.id === 'ruhHasadi';
+  for (const Y of YUVALAR) {
+    const s = o.yuva[Y], t = o.set[Y]; if (!s || !t) continue; const y = Y.toLowerCase(), kaynak = [o.geri, o.mezar, o.ayna].find((q) => q?.yuva === Y);
+    yuvalar[y] = { kimlik: t.id, ad: t.ad, hak: s.hak, azami: t.hak || 0, bekleme: Math.max(0, s.bekleme), beklemeAzami: t.bekleme || 0, etkin: mesgulMu(s) && s.durum !== DURUM.TOPARLANMA, fiyat: t.fiyat || 0, puan: s.puan, gerekli: t.ulti || 0, hazir: hazirMi(s, t) && (!t.ruh || !ruhlu || o.ruh >= t.ruh), kalan: kaynak?.kalan || s.pencere || 0, adet: t.adet && mesgulMu(s) ? s.kalan : 0 };
+  }
+  return { karakter, renk, yuvalar, ruh: ruhlu ? o.ruh : null, gecici: o.gecici || 0, etkiler: o.etkiler.map((e) => e.tur) };
+}

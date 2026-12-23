@@ -1,0 +1,182 @@
+// Hareket yetenekleri: atılma, dikey sıçrama, süzülme, patlama itmesi, çapa, çekilme, askıda kalma.
+// hareketliAdim(), hareketAdim'in yerine çağrılır; host ve istemci tahmini aynı fonksiyonu kullanır.
+import { ADIM, HAREKET as H } from '../ayar.js';
+import { DUGME as D } from '../girdi.js';
+import { hareketAdim, boy } from '../hareket.js';
+import { kisit, etkiBul } from './durum-etkisi.js';
+import { aciFark, birim, sinirla, uz } from './vektor.js';
+
+const PARCA_YOL = 0.1;   // yetenek hareketinde alt adım uzunluğu
+const TEK_ADIM_HIZ = 15; // bunun üstündeki yatay hız ayrıca alt adımlara bölünür (yarıçap 0,35 m, adım 1/60)
+export const CIKIS_HIZ = 5.4;   // atılma sonunda kalan yatay hız (koşu hızı)
+
+const HAVA_FREN = 25; // m/sn² (bizim: kaynak yalnız 'havadaki hız düşer' der)
+export const hareketYetenekKur = () => ({ atilma: null, capa: null, cekim: null, affi: 0, suzuluyor: false, silahT: 0 });
+export const govde = (d) => [d.x, d.y + boy(d) / 2, d.z]; // gövde merkezi
+
+// Yerçekimsiz, sürekli çarpışmalı taşıma. Dönen: yüzeylerde kaybedilen hızlar ve kalan hız.
+export function tasi(d, vx, vy, vz, dt, w) {
+  const n = Math.max(1, Math.ceil(Math.hypot(vx, vy, vz) * dt / PARCA_YOL)), s = dt / n, c = { duvar: 0, zemin: 0, tavan: 0 }, r = H.yaricap * 0.92;
+  for (let i = 0; i < n; i++) {
+    const x0 = d.x, z0 = d.z, adim = d.yerde ? H.basamak : 0, k = { x: d.x + vx * s, z: d.z + vz * s, vx, vz };
+    w.it(k, H.yaricap, d.y + adim + 0.001, d.y + boy(d));
+    c.duvar = Math.max(c.duvar, Math.hypot(vx - k.vx, vz - k.vz));
+    d.x = k.x; d.z = k.z; vx = k.vx; vz = k.vz;
+    if (vy > 0) {
+      d.yerde = false;
+      const t = w.tavan(d.x, d.z, r, d.y + boy(d));
+      if (d.y + vy * s + boy(d) > t) { d.y = Math.max(d.y, t - boy(d)); c.tavan = Math.max(c.tavan, vy); vy = 0; } else d.y += vy * s;
+      const e = w.zemin(d.x, d.z, r, d.y + 0.001); if (e && e.y > d.y) d.y = e.y; // alçaktan rampaya giriş: yüzeyin altında kalmaz
+      continue;
+    }
+    const z = w.zemin(d.x, d.z, r, d.y + adim + 0.001);
+    if (d.yerde) {
+      if (z && z.y >= d.y - H.basamak - 0.05) {
+        if (z.y > d.y + 1e-4 && w.tavan(d.x, d.z, r, z.y + boy(d) - 0.29) < z.y + boy(d)) { // basamağın üstünde yer yok
+          c.duvar = Math.max(c.duvar, Math.hypot(vx, vz)); d.x = x0; d.z = z0; vx = vz = 0;
+        } else { d.y = z.y; d.zemin = z.parca.m || 'tas'; }
+      } else d.yerde = false;
+    } else if (vy < 0 || (z && z.y > d.y + 1e-6)) {
+      const y = d.y + vy * s;
+      if (z && y <= z.y) { d.y = z.y; d.yerde = true; d.zemin = z.parca.m || 'tas'; c.zemin = Math.max(c.zemin, -vy); vy = 0; } else d.y = y;
+    }
+  }
+  c.vx = vx; c.vy = vy; c.vz = vz;
+  return c;
+}
+
+// Dışarıdan hız ekleme: mevcut hız SIFIRLANMAZ
+export function itme(o, ix, iy, iz) {
+  const d = o.h;
+  d.vx += ix; d.vz += iz;
+  if (d.yerde) { if (iy > 0.5) { d.yerde = false; d.vy = iy; d.tepeY = d.y; } } else d.vy += iy;
+}
+
+// Yön = oyuncu − patlama; kuvvet uzaklıkla doğrusal azalır
+export function patlamaItmesi(o, p, r, guc, azamiDikey = Infinity) {
+  const g = govde(o.h), v = [g[0] - p[0], g[1] - p[1], g[2] - p[2]], u = uz(v), f = sinirla(1 - u / r, 0, 1);
+  const b = u > 1e-6 ? birim(v) : [0, 1, 0];
+  itme(o, b[0] * guc * f, Math.min(b[1] * guc * f, Math.max(0, azamiDikey - o.h.vy)), b[2] * guc * f);
+  return f;
+}
+
+// Tuşlara göre yatay dünya yönü; tuş yoksa bakış yönü
+export function tusYonu(d, yaw) {
+  const i = (d & D.ileri ? 1 : 0) - (d & D.geri ? 1 : 0), y = (d & D.sag ? 1 : 0) - (d & D.sol ? 1 : 0), s = Math.sin(yaw), c = Math.cos(yaw);
+  if (!i && !y) return [-s, -c];
+  const u = Math.hypot(i, y);
+  return [(-s * i + c * y) / u, (-c * i - s * y) / u];
+}
+
+export function atilmaBasla(o, dugme, t) { o.hy.atilma = { yon: tusYonu(dugme, o.yaw), kalan: t.sure, hiz: t.mesafe / t.sure }; o.hy.capa = null; }
+
+export function dikeySicra(o, yukseklik) {
+  const d = o.h;
+  d.vy = Math.sqrt(2 * H.yercekimi * yukseklik); d.yerde = false; d.tepeY = Math.min(d.tepeY, d.y); o.hy.affi = yukseklik; // yatay hız korunur
+}
+
+export function capaBasla(o, hedef, t) {
+  const havada = !o.h.yerde;
+  o.hy.capa = { hedef, havada, bekle: havada ? t.askiSure : t.yerGecikme, ucus: t.ucusSure, hiz: 0, t };
+  o.hy.atilma = null;
+}
+
+function capaAdim(o, g, w, hiz, olaylar) {
+  const d = o.h, c = o.hy.capa, t = c.t;
+  const hedefe = () => { const m = govde(d); return [c.hedef[0] - m[0], c.hedef[1] - m[1], c.hedef[2] - m[2]]; };
+  if (c.bekle > 0) {
+    if (c.havada) { const k = tasi(d, d.vx * 0.85, 0, d.vz * 0.85, ADIM, w); d.vx = k.vx; d.vz = k.vz; d.vy = 0; d.tepeY = d.y; } // havada asılı
+    else hareketAdim(d, g, w, hiz, olaylar);
+    c.bekle -= ADIM;
+    if (c.bekle <= 1e-9) { c.bekle = 0; const b = birim(hedefe()); c.hiz = Math.max(0, d.vx * b[0] + d.vy * b[1] + d.vz * b[2]); } // o yöndeki hız başlangıç hızıdır
+    return;
+  }
+  const f = hedefe(), u = uz(f), b = birim(f), yan = ((g.d & D.sag ? 1 : 0) - (g.d & D.sol ? 1 : 0)) * t.yanPay;
+  const v = birim([b[0] + Math.cos(o.yaw) * yan, b[1], b[2] - Math.sin(o.yaw) * yan]);
+  c.hiz = Math.min(t.azamiHiz, c.hiz + t.ivme * ADIM); c.ucus -= ADIM;
+  const k = tasi(d, v[0] * c.hiz, v[1] * c.hiz, v[2] * c.hiz, ADIM, w), carpti = Math.max(k.duvar, k.tavan, k.zemin) > c.hiz * 0.6;
+  d.vx = k.vx; d.vy = d.yerde ? 0 : k.vy; d.vz = k.vz; d.tepeY = d.y;
+  if (u < 0.7 || c.ucus <= 1e-9 || carpti) {
+    d.vx *= t.cikisCarpan; d.vy *= t.cikisCarpan; d.vz *= t.cikisCarpan; o.hy.capa = null;
+    olaylar.push({ tip: 'hareketBitti', tur: 'capa', carpti });
+  }
+}
+
+function atilmaAdim(o, w, olaylar, carpan) { // carpan: sersem ya da ağır kristaldeyken yarı hız
+  const d = o.h, a = o.hy.atilma, hiz = a.hiz * carpan, c = tasi(d, a.yon[0] * hiz, 0, a.yon[1] * hiz, Math.min(ADIM, a.kalan), w), carpti = c.duvar > hiz * 0.5;
+  a.kalan -= ADIM; d.vx = d.vy = d.vz = 0; d.tepeY = d.y;
+  if (carpti || a.kalan <= 1e-6) {
+    if (!carpti) { d.vx = a.yon[0] * CIKIS_HIZ; d.vz = a.yon[1] * CIKIS_HIZ; }
+    o.hy.atilma = null; olaylar.push({ tip: 'hareketBitti', tur: 'atilma', carpti });
+  }
+}
+
+function cekimAdim(o, w, olaylar) {
+  const d = o.h, c = o.hy.cekim, m = govde(d), f = [c.x - m[0], c.y - m[1], c.z - m[2]], u = uz(f), b = birim(f);
+  c.kalan -= ADIM;
+  const k = tasi(d, b[0] * c.hiz, b[1] * c.hiz, b[2] * c.hiz, ADIM, w), carpti = Math.max(k.duvar, k.tavan, k.zemin) > c.carpmaHiz;
+  d.vx = k.vx; d.vy = d.yerde ? 0 : k.vy; d.vz = k.vz; d.tepeY = d.y;
+  if (carpti || c.kalan <= 1e-9 || u < 0.3) cekimBitir(o, carpti, olaylar);
+}
+export function cekimBitir(o, carpti, olaylar) {
+  const d = o.h, c = o.hy.cekim;
+  d.vx *= 0.2; d.vy *= 0.2; d.vz *= 0.2; o.hy.cekim = null;
+  olaylar.push({ tip: 'cekimBitti', carpti, cekim: c }); // yalnız çekilmek sersemletmez; carpti ise dünya sersemletir
+}
+
+function askiAdim(o, w) {
+  const d = o.h, e = etkiBul(o, 'askida'), k = tasi(d, d.vx * 0.9, sinirla((e.hedefY - d.y) * 5, -1, 4.5), d.vz * 0.9, ADIM, w);
+  d.vx = k.vx; d.vz = k.vz; d.vy = 0; d.tepeY = d.y;
+}
+
+// Tebdil'in Gülle biçimi: kendi yuvarlanır, yönü bakışa sınırlı döner. e: 'gulle' etkisi {hiz, donus, dik, yon}. Dik duvarda durur, eğik duvarda kayar.
+function gulleAdim(o, e, w, olaylar, carpan) {
+  const d = o.h, hiz = e.hiz * carpan, azami = e.donus * Math.PI / 180 * ADIM, yerdeydi = d.yerde;
+  e.yon ??= o.yaw; e.yon += sinirla(aciFark(o.yaw, e.yon), -azami, azami);
+  const vy = yerdeydi ? 0 : Math.max(-H.azamiDusme, d.vy - H.yercekimi * ADIM), k = tasi(d, -Math.sin(e.yon) * hiz, vy, -Math.cos(e.yon) * hiz, ADIM, w), carpti = k.duvar > hiz * e.dik;
+  d.vx = carpti ? 0 : k.vx; d.vz = carpti ? 0 : k.vz; d.vy = d.yerde ? 0 : k.vy;
+  if (yerdeydi) d.tepeY = d.y;
+  else if (!d.yerde) d.tepeY = Math.max(d.tepeY, d.y);
+  else { olaylar.push({ tip: 'inis', hiz: k.zemin, hasar: Math.max(0, Math.round((d.tepeY - d.y - H.dusmeGuvenli) * H.dusmeHasar)) }); d.tepeY = d.y; }
+  if (carpti) olaylar.push({ tip: 'hareketBitti', tur: 'gulle', carpti });
+}
+
+// o: {h, hy, yaw, etkiler, set, canli, ...}. Olaylar: hareketAdim'inkiler + hareketBitti, cekimBitti.
+export function hareketliAdim(o, g, w, silahHiz = 5.4, olaylar = [], nisan = false) {
+  if (!o.canli) return olaylar;
+  const d = o.h, hy = o.hy, k = kisit(o);
+  hy.suzuluyor = false;
+  if (hy.silahT > 0) hy.silahT = Math.max(0, hy.silahT - ADIM);
+  if (k.sabit) { hy.atilma = hy.capa = hy.cekim = null; d.vx = d.vy = d.vz = 0; d.tepeY = d.y; return olaylar; } // donmuş (havada da asılı) ya da tepede
+  if (k.kilit) { hy.atilma = hy.capa = hy.cekim = null; d.vx = d.vz = 0; return hareketAdim(d, { ...g, d: 0 }, w, silahHiz, olaylar); }
+  if (k.askida) { hy.atilma = hy.capa = hy.cekim = null; askiAdim(o, w); return olaylar; }
+  if (hy.cekim) { hy.atilma = hy.capa = null; cekimAdim(o, w, olaylar); return olaylar; }
+  if (hy.atilma) { atilmaAdim(o, w, olaylar, k.atilma); return olaylar; }
+  const gl = etkiBul(o, 'gulle'); if (gl) { hy.capa = null; gulleAdim(o, gl, w, olaylar, k.atilma); return olaylar; }
+  const hiz = silahHiz * k.hiz;
+  if (hy.capa) { capaAdim(o, g, w, hiz, olaylar); return olaylar; }
+
+  // süzülme: yalnız düşerken ve zıplama tuşu basılıyken; yükselirken etkisiz. Yatay hava denetimi hareketAdim'de sürer.
+  const suz = o.set.pasif?.azamiDusus, pay = H.yercekimi * ADIM / 2;
+  if (suz && !d.yerde && d.vy < 0 && g.d & D.zipla) { hy.suzuluyor = true; d.vy = Math.max(d.vy, -suz + pay); d.tepeY = d.y; }
+
+  // yüksek yatay hız: fazlası önce alt adımlarla taşınır, kalan bölüm olağan hareket adımına bırakılır
+  let v = Math.hypot(d.vx, d.vz), kat = 1;
+  if (v > TEK_ADIM_HIZ) {
+    const pf = 1 - TEK_ADIM_HIZ / v, c = tasi(d, d.vx * pf, 0, d.vz * pf, ADIM, w);
+    if (d.vy > 0) d.yerde = false; // yükselirken rampaya değmek yere indirmez
+    d.vx = c.vx / pf; d.vz = c.vz / pf; v = Math.hypot(d.vx, d.vz);
+    if (v > TEK_ADIM_HIZ) { kat = v / TEK_ADIM_HIZ; d.vx /= kat; d.vz /= kat; }
+  }
+  const bas = olaylar.length, yerdeydi = d.yerde;
+  hareketAdim(d, g, w, hiz, olaylar, nisan);
+  if (kat > 1) { d.vx *= kat; d.vz *= kat; }
+  if (k.agir < 1 && !d.yerde) { // ağır kristal: zıplama yüksekliği çarpanla azalır, havadaki fazla hız erir
+    if (yerdeydi && d.vy > 0) d.vy *= Math.sqrt(k.agir);
+    const u = Math.hypot(d.vx, d.vz), f = u > hiz ? Math.max(hiz, u - HAVA_FREN * ADIM) / u : 1; d.vx *= f; d.vz *= f;
+  }
+  if (hy.suzuluyor && !d.yerde) d.vy = Math.max(d.vy, -suz);
+  for (let i = bas; i < olaylar.length; i++) if (olaylar[i].tip === 'inis') olaylar[i].hasar = Math.max(0, olaylar[i].hasar - Math.round(hy.affi * H.dusmeHasar)); // kendi sıçramasının yüksekliği düşme hasarına sayılmaz
+  if (d.yerde) hy.affi = 0;
+  return olaylar;
+}

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rasat</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 24a13 13 0 0 1 26 0z' fill='%236fae9a'/%3E%3Cpath d='M15 12l9-9 4 4-9 9z' fill='%23d6a552'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="stil.css">
+<link rel="stylesheet" href="lobi.css">
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body class="yukleniyor">
+<canvas id="tuval"></canvas>
+<div id="efektler"></div>
+<div id="hud"></div>
+<div id="alim"></div>
+<div id="menu"></div>
+<div id="hata" hidden></div>
+<div id="yukle"><h1></h1><div class="cub"><i></i></div><p>Hazırlanıyor</p></div>
+<noscript>Bu oyun JavaScript gerektirir.</noscript>
+<script>
+// Yükleme sırasında hata olursa sessiz kalma: ekrana yaz
+addEventListener('error', (e) => { if (e.target?.tagName === 'SCRIPT' && document.body.className === 'yukleniyor') { const n = +(sessionStorage.dene || 0); if (n < 3) { sessionStorage.dene = n + 1; return setTimeout(() => location.reload(), 400 + n * 600); } sessionStorage.dene = 0; }
+  const p = document.querySelector('.yukleniyor #yukle p'); if (p) p.textContent = 'Oyun açılamadı: ' + (e.message || 'bir dosya yüklenemedi (internet bağlantısını denetle)') + (e.filename ? ' [' + e.filename.split('/').pop() + ':' + e.lineno + ']' : ''); }, true);
+addEventListener('unhandledrejection', (e) => { const p = document.querySelector('.yukleniyor #yukle p'); if (p) p.textContent = 'Oyun açılamadı: ' + e.reason; });
+</script>
+<script type="module" src="js/ana.js"></script>
+</body>
+</html>

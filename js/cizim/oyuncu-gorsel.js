@@ -1,0 +1,80 @@
+// Karakter modellerini (js/ajan) sim oyuncusuna bağlar: dünyadaki gövde (kukla, yankı) ve birinci şahıs elleri.
+import * as THREE from 'three';
+import { ajanOlustur, yoldasOlustur, KADRO as MODEL_KADRO } from '../ajan/ajan.js';
+import { KARAKTERLER as SIM_KADRO } from '../sim/yetenek/kadro.js';
+import { elOlustur } from '../ajan/eller.js';
+import { dunyaSilahi } from './silah-model.js';
+import { elRengi } from './eller.js';
+import { etkiBul, gorunmezMi } from '../sim/yetenek/durum-etkisi.js';
+import { DURUM } from '../sim/yetenek/durum.js';
+
+// Oyuna yalnız kural tarafı (sim kadrosu) yazılmış karakterler girer; modeli hazır olan ötekiler galeride görünür
+const KADRO = MODEL_KADRO.filter((k) => SIM_KADRO[k.kimlik]);
+const golgeGeo = new THREE.CircleGeometry(0.4, 20).rotateX(-Math.PI / 2), golgeMal = new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.34, depthWrite: false });
+const dondur = (x, z, yaw) => { const c = Math.cos(yaw), s = Math.sin(yaw); return [x * c - z * s, x * s + z * c]; }; // dünya yönü -> model uzayı
+
+// Dost işareti: ad + aşağı ok. Ekranda hep aynı boyda, duvar arkasından da görünür; düşmana hiç kurulmaz.
+function dostIsareti(ad) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 80; const x = c.getContext('2d'); x.font = '600 30px "Segoe UI", system-ui, sans-serif'; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = 6; x.strokeStyle = '#06202acc'; x.fillStyle = '#9fe9f2'; x.strokeText(ad, 128, 36, 240); x.fillText(ad, 128, 36, 240);
+  x.beginPath(); x.moveTo(114, 50); x.lineTo(142, 50); x.lineTo(128, 68); x.closePath(); x.stroke(); x.fillStyle = '#4fe3e8'; x.fill(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, opacity: 0.85, depthTest: false, depthWrite: false, sizeAttenuation: false, fog: false, toneMapped: false })); s.scale.set(0.186, 0.058, 1); s.center.set(0.5, 0.1); s.renderOrder = 40; return s;
+}
+
+// k: {x,y,z,yaw,comel,can}; o: sim oyuncusu (yankıda null)
+export class OyuncuGorseli {
+  constructor(kimlik, takim, { silah = 'tufek', skin = 'nobetci', ad = '' } = {}) {
+    this.kimlik = kimlik; this.a = ajanOlustur(kimlik, { takim, lod: 2, golge: false }); const s = dunyaSilahi(silah, skin); this.a.silahKoy(s.ag, { dayanak: s.dayanak }); this.silahAdi = silah;
+    this.kok = new THREE.Group(); this.golge = new THREE.Mesh(golgeGeo, golgeMal); this.golge.renderOrder = 1; this.kok.add(this.a.kok, this.golge); this.gorunur = true; this.olu = false; this.olumT = 0; this.kip = null; this.vx = this.vz = 0; this.kutuL = null;
+    this.isaret = takim === 'dost' && ad ? dostIsareti(ad) : null; this.isaretAcik = true; if (this.isaret) this.kok.add(this.isaret);
+  }
+  silahSec(ad, skin = 'nobetci') { if (ad === this.silahAdi) return; this.silahAdi = ad; const s = dunyaSilahi(ad, skin); this.a.silahKoy(s.ag, { dayanak: s.dayanak }); this.a.oynat('cek'); }
+  yerlestir(k) { this.a.kok.position.set(k.x, k.y, k.z); this.a.kok.rotation.y = k.yaw; this.golge.position.set(k.x, k.y + 0.025, k.z); }
+  // Gerçek duruştan vuruş kapsülleri (dizi biçiminde)
+  kutular(k) { this.yerlestir(k); this.kutuL = this.a.kutular(this.kutuL || []); return this.kutuL.map((q) => ({ bolge: q.bolge, a: q.a.toArray(), b: q.b.toArray(), r: q.r })); }
+  vuruldu(k, v, guc = 1) { const [x, z] = dondur(-v[0], -v[2], k.yaw); this.a.vuruldu(x, z, guc); }
+  ol(k, v, ceset = true) { const z = v ? dondur(-v[0], -v[2], k.yaw)[1] : -1; this.olu = true; this.olumT = 0; this.ceset = ceset; this.a.gorunmez(null); this.kip = null; this.a.ol(z < 0 ? 'arka' : 'on'); }
+  dirilt() { this.olu = false; this.a.cozul(0); this.a.dirilt(0); this.ox = undefined; }
+  guncelle(dt, k, o, uzak, nisan = 0) {
+    this.yerlestir(k); if (this.ox === undefined) { this.ox = k.x; this.oy = k.y; this.oz = k.z; }
+    if (dt > 0) { const x = (k.x - this.ox) / dt, y = (k.y - this.oy) / dt, z = (k.z - this.oz) / dt, h = 1 - Math.exp(-dt * 16), at = Math.hypot(x, z) > 40; this.vx += ((at ? 0 : x) - this.vx) * h; this.vz += ((at ? 0 : z) - this.vz) * h; this.vy = at ? 0 : y; this.ox = k.x; this.oy = k.y; this.oz = k.z; }
+    if (this.olu) { this.olumT += dt; const son = this.ceset ? 2.7 : 0.7, c = Math.max(0, Math.min(1, (this.olumT - son) / 0.6)); if (c > 0) this.a.cozul(c); }
+    const gor = this.gorunur && !o?.tepe && !(this.olu && this.olumT > (this.ceset ? 3.35 : 1.35)); this.a.donmus(!!o?.donma); this.a.kok.visible = gor; if (this.isaret) { this.isaret.visible = this.isaretAcik && !this.olu && !o?.tepe; /* gövde duvar arkasında çizilmese de işaret görünür */ this.isaret.position.set(k.x, k.y + 2.02 - 0.55 * (k.comel || 0), k.z); } this.golge.visible = gor && !this.olu && (!o || o.h.yerde) && !this.kip; if (!gor) return;
+    this.a.mesafeyeGore(uzak); const [sag, geri] = dondur(this.vx, this.vz, k.yaw), v = { vx: sag, vz: -geri, vy: this.vy || 0, comel: k.comel || 0, yerde: o ? o.h.yerde : true, nisan };
+    if (o) {
+      const kip = o.canli && gorunmezMi(o) ? (o.takim === 1 || o.takim === 'dost' ? 'dost' : 'dusman') : null; if (kip !== this.kip) { this.kip = kip; this.a.gorunmez(kip); }
+      Object.assign(v, { suzulme: o.hy.suzuluyor, atilma: !!o.hy.atilma, savrulma: !!o.hy.cekim, ruhSayisi: o.ruh, kilit: !!etkiBul(o, 'askida'), korluk: o.etkiler.some((e) => e.tur === 'kor') ? 1 : 0, sersem: o.etkiler.some((e) => e.tur === 'sersem'), yavas: o.etkiler.some((e) => e.tur === 'yavas'), yaniyor: o.etkiler.some((e) => e.tur === 'yanma'), iyilesme: o.etkiler.some((e) => e.tur === 'iyilesme') });
+    }
+    this.a.animasyonGuncelle(v, dt);
+  }
+  yokEt() { this.a.yokEt(); if (this.isaret) { this.isaret.material.map.dispose(); this.isaret.material.dispose(); } this.kok.removeFromParent(); }
+}
+
+// Küçük Yoldaş: sahibinin silahını taşıyan 0,55 ölçekli gövde. n: w.yoldaslar kaydı
+export class YoldasGorseli {
+  constructor(kimlik, takim) { this.a = yoldasOlustur(kimlik, { takim, silah: false }); this.kok = new THREE.Group(); this.golge = new THREE.Mesh(golgeGeo, golgeMal); this.golge.scale.setScalar(0.55); this.golge.renderOrder = 1; this.kok.add(this.a.kok, this.golge); this.vx = this.vz = 0; this.silahSec('tabanca'); }
+  silahSec(ad) { if (ad === this.silahAdi) return; this.silahAdi = ad; const s = dunyaSilahi(ad, 'nobetci'); this.a.silahKoy(s.ag, { dayanak: s.dayanak }); }
+  ates() { this.a.oynat('ates'); }
+  guncelle(dt, n, silah = 'tabanca', uzak = 0) { // yer kare kare yumuşatılır (sim ve ağ basamakları görünmesin)
+    if (!this.y || Math.hypot(n.x - this.y.x, n.y - this.y.y, n.z - this.y.z) > 2) this.y = { x: n.x, y: n.y, z: n.z, yaw: n.yaw }; const y = this.y, h = 1 - Math.exp(-dt * 22), x0 = y.x, z0 = y.z, d = Math.atan2(Math.sin(n.yaw - y.yaw), Math.cos(n.yaw - y.yaw)); y.x += (n.x - y.x) * h; y.y += (n.y - y.y) * h; y.z += (n.z - y.z) * h; y.yaw += d * h;
+    if (dt > 0) { this.vx += ((y.x - x0) / dt - this.vx) * h; this.vz += ((y.z - z0) / dt - this.vz) * h; } this.silahSec(silah); this.a.kok.position.set(y.x, y.y, y.z); this.a.kok.rotation.y = y.yaw; this.golge.position.set(y.x, y.y + 0.025, y.z);
+    this.a.mesafeyeGore(uzak); const [sag, geri] = dondur(this.vx, this.vz, y.yaw); this.a.animasyonGuncelle({ vx: sag, vz: -geri, vy: 0, comel: 0, yerde: n.yerde !== false, nisan: n.pitch || 0 }, dt);
+  }
+  yokEt() { this.a.yokEt(); this.kok.removeFromParent(); }
+}
+
+// Birinci şahıs: silah elde.js'te, yetenek kullanırken karakterin kendi elleri görünür
+export class BirinciSahis {
+  constructor(sahneOn, elde) { this.sahne = sahneOn; this.elde = elde; this.m = null; this.kimlik = null; this.onceki = null; }
+  sec(kimlik) { if (this.kimlik === kimlik) return; this.m?.yokEt(); this.kimlik = kimlik; this.m = elOlustur(kimlik, { takim: 'dost' }); this.m.silahKoy(null); this.m.kok.visible = false; this.sahne.add(this.m.kok); const b = KADRO.find((k) => k.kimlik === kimlik); if (b) elRengi(b.renk, b.renk2); this.onceki = null; }
+  durus(yuva, asama, alt = false) { this.m?.yetenekDurusu(yuva, asama); if (this.m) this.m.akis.alt = alt; } // alt: sağ tık atışı, alttan bırakma pozu
+  birak() { this.m?.yetenekDurusu(null); }
+  // elde.guncelle'den SONRA çağrılır; true: yetenek elleri görünüyor (silah gizli)
+  guncelle(dt, o, sallanti) {
+    if (!this.m) return false; const s = o.elde && o.yuva[o.elde], a = this.m.akis.asama;
+    if (s) { const y = o.elde.toLowerCase(), n = s.durum === DURUM.NISAN ? 'nisan' : s.durum === DURUM.KUSANIYOR ? 'kusan' : null; if (n && this.onceki !== y + n) { if (n === 'nisan' || a !== 'kusan') this.durus(y, n); this.onceki = y + n; } this.m.bicakSayisi = o.set[o.elde].tur === 'enerjiBicaklari' ? s.kalan : null; }
+    else if (o.donma) { this.m.bicakSayisi = null; if (!a) this.durus('e', 'at'); this.onceki = null; } // donma: poz süre boyunca tutulur
+    else { this.m.bicakSayisi = null; if (a && a !== 'at' && a !== 'topluAt' && !o.hy.atilma && !o.hy.capa) this.birak(); this.onceki = null; }
+    const g = !!s || !!this.m.akis.asama; this.m.guncelle({ poz: g ? 'tut' : 'bos', sallanti, yogunluk: 0.3 }, dt); this.m.kok.visible = g; if (g) this.elde.kok.visible = false; return g;
+  }
+}
+export { KADRO };

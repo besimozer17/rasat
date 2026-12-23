@@ -1,0 +1,44 @@
+import { Yuzey, M, TAKIM_MAL, yum, can, ara, renk, karis } from './govde-orgu.js';
+import { govdeAg, kolAg, bacakAg, etekAg, dalga, govdeYuzey, kolYuzey, bacakYuzey, basYuzey, KOL_Y, BACAK_Y, BACAK_TAM, GOVDE_Y, basKoy, boyunKoy, sacKep, tutam, elKoy, botKoy, giysi, isaretKoy, kolY } from './ortak.js';
+import { yuzCiz } from './doku.js';
+// PERDE: yanılsama ustası. Yer yer saydamlaşan ince uzun gövde, ayna kırıklarından yüksek yaka, kırık ayna maske, gümüş tel eldiven.
+const kz = kolYuzey(0.82, 0.88), bz = bacakYuzey(0.86), gz = govdeYuzey({ omuz: 0.9, gogus: 0.88, bel: 0.78, kalca: 0.9, der: 0.93 }), hz = basYuzey({ duz: 1, en: 0.92 });
+const say = (r, s, k = 'kumas', p = 0.6) => M(r, k, p, 0, 0, -s), govde = say('#8d88a8', 0.5), govdeT = M('#77728f', 'kumas', 0.6), koyu = M('#3c3850', 'kumas', 0.7), ayna = M('#d3d9e8', 'seramik', 0.05, 1), aynaK = M('#9f9cc4', 'seramik', 0.08, 1), mene = M('#b79cff', 'seramik', 0.4, 0, 0.95), tel = M('#e8ecf4', 'metal', 0.12, 1, 0.1), ipek = say('#b9b2d6', 0.45, 'kumas', 0.4), ipekA = say('#6a5c96', 0.45, 'kumas', 0.5);
+const yaka = new Yuzey([[1.40, 0.185, 0.115, 0.125, 0, 0.004], [1.5, 0.125, 0.1, 0.125, 0, 0.016], [1.64, 0.165, 0.12, 0.165, 0, 0.03], [1.8, 0.225, 0.13, 0.205, 0, 0.05]]);
+const etek = new Yuzey([[0.05, 0.31, 0.24, 0.42, 0, 0.06], [0.35, 0.26, 0.2, 0.3, 0, 0.03], [0.7, 0.2, 0.15, 0.19], [0.93, 0.155, 0.115, 0.13], [1.05, 0.12, 0.098, 0.098]]);
+const maske = new Yuzey([[1.515, 0.01, 0.03, 0.02, 0, -0.055], [1.56, 0.036, 0.062, 0.03, 0, -0.035], [1.61, 0.056, 0.082, 0.05, 0, -0.016], [1.67, 0.069, 0.092, 0.06, 0, -0.006], [1.73, 0.07, 0.086, 0.07, 0, -0.004], [1.785, 0.05, 0.06, 0.05, 0, -0.002], [1.81, 0.02, 0.025, 0.02]], (u, y) => 0.01 * can(u, 0.02) * yum(1.7, 1.63, y) - 0.006 * can(Math.abs(u) - 0.067, 0.03) * can(y - 1.675, 0.014));
+export default {
+  kimlik: 'perde', kz, efekt: 'cam', catlak: '#b79cff', kenar: 0.7, susler: { ek: { ust: 'gogus', p: [0, 1.35, 0.14] }, hale1: { ust: 'gogus', p: [0, 1.4, 0] }, hale2: { ust: 'kok', p: [0, 1.0, 0] }, hale3: { ust: 'bas', p: [0, 1.7, 0] } }, yuz: null,
+  eldiven: () => ({ mal: govdeT, parmakMal: tel, ust: ayna, kalin: 0.84, sivri: 0.7 }),
+  kolGiydir(o, yan) {
+    o.loft(kz, { y: kolY(o), dil: 11, off: 0.002, mal: yan === 'R' ? (o.birinci ? say('#8d88a8', 0.32) : govde) : govdeT, ag: kolAg });
+    // gümüş tel sarmalı: dirsekten bileğe
+    for (const f of [0, 0.5]) o.serit(kz, Array.from({ length: 5 }, (_, i) => [f + i * 0.42, -0.54 + i * 0.062]), { en: 0.0045, off: 0.0045, mal: tel, ag: 'onkol', n: o.birinci ? 34 : 18, enCok: 1 });
+    [[0.08, 0.3, -0.5, -0.42], [0.22, 0.46, -0.41, -0.33]].forEach(([a, b, c, d], i) => o.oynak([0.016, 0.006, 0, 0.21 + i * 0.4], () => o.yama(kz, { u: [a, b], y: [c, d], nu: 2, nv: 1, off: 0.007, kal: 0.007, mal: i ? aynaK : ayna, ag: 'onkol', kose: 0, sekil: (s, t) => [s + (t - 0.5) * 0.4 * (i ? 1 : -1), t + (s - 0.5) * 0.4] })));
+    if (!o.birinci) { o.serit(kz, [[0.25, -0.24], [0.25, -0.05]], { en: 0.004, off: 0.004, mal: mene, ag: kolAg, enCok: 1 }); isaretKoy(o, kz, 0.007, -0.14); }
+  },
+  beden(o, kat) {
+    giysi(o, gz, govde, { off: (u, y) => 0.002 - 0.035 * yum(0.99, 0.93, y) }); for (const s of [-1, 1]) o.serit(gz, [[s * 0.02, 0.98], [s * 0.09, 1.12], [s * 0.05, 1.26], [s * 0.16, 1.42]], { en: 0.005, off: 0.004, mal: mene, ag: govdeAg, n: 8, enCok: 1 });
+    // gövdede çapraz ayna kırıkları
+    [[0.12, 1.37, 0.12, 0.09, 0.4], [0.03, 1.3, 0.1, 0.1, -0.3], [-0.07, 1.22, 0.09, 0.1, 0.5], [-0.15, 1.13, 0.08, 0.09, 0.1], [-0.2, 1.04, 0.08, 0.08, -0.5], [0.5, 1.34, 0.12, 0.12, 0.2], [0.55, 1.22, 0.1, 0.12, -0.3], [0.46, 1.12, 0.07, 0.1, 0.4]].forEach(([u, y, w, h, d], i) => o.oynak((x, Y, z) => [x * 0.1, 0.01, z > 0 ? 0.03 : -0.03, 0.06 + i * 0.117], () => o.otur(gz, u, y, 0.011, () => o.levha([[-w * 0.5, -h * 0.2], [w * 0.05, -h * 0.5], [w * 0.5, h * 0.05], [w * 0.1, h * 0.5]], 0.009, { mal: i % 3 === 1 ? aynaK : ayna, ag: y > 1.2 ? 'gogus' : 'bel', pah: 0.003, enCok: i < 6 ? 2 : 1 }), d)));
+    // asimetrik uzun etek ve kuyruk
+    o.oynak(dalga(0.9, 0.1, [0.022, 0.004, 0.05]), () => { o.loft(etek, { y: [0.06, 0.2, 0.36, 0.52, 0.68, 0.84, 1.0], dil: 12, u: [0.3, 0.93], off: (u, y) => 0.012 * Math.sin(u * 60) * yum(1, 0.4, y), mal: ipek, arkaMal: ipekA, ag: etekAg(0.42), cift: true }); o.loft(etek, { y: [0.55, 0.7, 0.85, 1.0], dil: 5, u: [0.02, 0.27], off: 0.022, mal: ipekA, arkaMal: ipek, ag: etekAg(0.6), cift: true }); o.serit(etek, [[0.31, 0.08], [0.45, 0.066], [0.62, 0.066], [0.78, 0.066], [0.92, 0.08]], { en: 0.012, off: 0.012, mal: mene, ag: etekAg(0.42), n: 14, enCok: 1 }); });
+    o.loft(gz, { y: [1.0, 1.008, 1.03, 1.038], dil: 14, off: (u, y) => (y > 1.004 && y < 1.034 ? 0.014 : 0.008), mal: ayna, ag: govdeAg });
+    // YAKA: başın arkasında yükselen ayna kırıkları (düzensiz boy)
+    const BY = [0.13, 0.2, 0.3, 0.24, 0.36, 0.27, 0.4, 0.3, 0.25, 0.33, 0.19, 0.15], n = BY.length; for (let i = 0; i < n; i++) { const u = 0.14 + i / (n - 1) * 0.72, a = 0.034; o.oynak([0.0, 0.012, 0.012, 0.08 * i + 0.03], () => o.izgara((s, t) => { const U = u + (s - 0.5) * 2 * a * (1 - 0.55 * t ** 2) + (i % 2 ? 0.012 : -0.01) * t, Y = 1.42 + BY[i] * t * (1 - 0.25 * Math.abs(s - (i % 2 ? 0.3 : 0.7))); return yaka.nokta(U, Y, (i % 2) * 0.012); }, 2, 2, { mal: i % 3 === 1 ? aynaK : ayna, arkaMal: i % 3 === 1 ? ayna : aynaK, ag: 'gogus', cift: true, sert: true })); }
+    o.serit(yaka, [[0.12, 1.425], [0.3, 1.425], [0.5, 1.425], [0.7, 1.425], [0.88, 1.425]], { en: 0.016, off: 0.012, mal: tel, ag: 'gogus', n: 12, enCok: 1 });
+    // omuz: tek yanda büyük kırık
+    [[0.19, 1.46, -0.6, 0.12, 0.2], [0.235, 1.41, -1.15, 0.1, 0.16], [-0.18, 1.45, 0.75, 0.09, 0.12]].forEach(([x, y, a, w, h], i) => o.oynak([Math.sign(x) * 0.025, 0.02, 0, 0.15 + i * 0.3], () => o.yer({ p: [x, y, 0], r: [0, 0.5 * Math.sign(x), 0] }, () => o.yer({ r: [0, 0, a] }, () => o.levha([[-w * 0.6, -0.03], [w * 0.4, -0.04], [w * 0.62, h * 0.3], [w * 0.02, h], [-w * 0.4, h * 0.45]], 0.009, { mal: i === 1 ? aynaK : ayna, ag: x > 0 ? (i ? 'ustkolR' : 'kopruR') : 'kopruL', pah: 0.003 })))));
+    // süzülen cam kırıkları
+    [[0.33, 1.5, -0.08, 0], [-0.34, 1.42, 0.06, 0], [0.26, 1.75, 0.16, 0], [-0.3, 1.68, 0.12, 0], [0.4, 1.2, 0.1, 1], [-0.37, 1.12, -0.06, 1], [0.05, 1.93, 0.1, 0]].forEach(([x, y, z, e], i) => o.yer({ p: [x, y, z], r: [i, i * 1.7, i * 0.9] }, () => o.levha([[-0.02, -0.03], [0.022, -0.012], [0.008, 0.045], [-0.014, 0.02]].map(([a, b]) => [a * (1 + (i % 3) * 0.35), b * (1 + (i % 3) * 0.35)]), 0.006, { mal: i % 3 === 2 ? mene : ayna, ag: e ? 'hale2' : 'hale1', pah: 0.002, enCok: 1 })));
+    for (const yan of ['L', 'R']) {
+      o.kol(yan, () => { this.kolGiydir(o, yan); elKoy(o, govdeT, { ust: ayna, parmakMal: tel, sivri: 0.7, kalin: 0.86 }); });
+      o.bacak(yan, () => { o.loft(bz, { y: BACAK_TAM, dil: 11, off: 0.001, mal: yan === 'L' ? govde : koyu, ag: bacakAg }); o.serit(bz, [[0.2, 0.86], [0.3, 0.6], [0.1, 0.4], [0.2, 0.16]], { en: 0.005, off: 0.003, mal: mene, ag: bacakAg, n: 9, enCok: 1 }); [[-0.15, 0.1, 0.44, 0.58], [-0.08, 0.17, 0.2, 0.36]].forEach(([a, b, c, d], i) => o.yama(bz, { u: [a, b], y: [c, d], nu: 2, nv: 2, off: 0.004, kal: 0.009, mal: i ? aynaK : ayna, ag: 'baldir', kose: 0, sekil: (s, t) => [0.5 + (s - 0.5) * (1 - 0.8 * Math.abs(t - 0.4) * 1.4), t + (s - 0.5) * 0.3] })); o.loft(bz, { y: [0.09, 0.14, 0.2], dil: 10, off: 0.006, mal: aynaK, ag: bacakAg }); botKoy(o, { mal: koyu, taban: ayna, uc: ayna, en: 0.82, topuk: 0.045, sivri: 1.2, tabanY: 0.01 }); });
+    }
+    // baş: örtülü siluet + kırık ayna maske
+    boyunKoy(o, gz, koyu, 1.46); o.loft(hz, { y: [1.541, 1.57, 1.62, 1.68, 1.73, 1.765, 1.7925], dil: 12, off: 0.005, mal: koyu, ag: 'bas' });
+    const K = [[-0.02, 1.80], [0.085, 1.775], [-0.115, 1.765], [0.02, 1.722], [0.125, 1.71], [-0.06, 1.7], [-0.145, 1.695], [0.055, 1.67], [-0.02, 1.655], [-0.1, 1.64], [0.13, 1.635], [0.045, 1.615], [-0.045, 1.6], [0.0, 1.525]], U = [[0, 1, 3], [0, 3, 5], [0, 5, 2], [2, 5, 6], [1, 4, 3], [3, 4, 7], [3, 7, 8], [3, 8, 5], [5, 8, 9], [5, 9, 6], [4, 10, 7], [7, 10, 11], [7, 11, 8], [8, 11, 12], [8, 12, 9], [11, 13, 12], [10, 13, 11], [9, 12, 13]];
+    U.forEach((T, i) => { const p = T.map((k) => K[k]), mu = (p[0][0] + p[1][0] + p[2][0]) / 3, my = (p[0][1] + p[1][1] + p[2][1]) / 3, e = i === 6 || i === 9 ? 0.6 : 0.9, q = p.map(([u, y], k) => maske.nokta(ara(mu, u, e), ara(my, y, e), 0.007 + ((i * 7 + k * 5) % 4) * 0.0022)); o.oynak([0, 0, -0.012 - (i % 4) * 0.004, 0.02 + i * 0.054], () => o.izgara((s, t, a, b) => (b ? q[0] : a ? q[1] : q[2]), 1, 1, { mal: i === 6 || i === 9 ? mene : i % 3 ? ayna : aynaK, arkaMal: koyu, ag: 'bas', cift: true, sert: true })); });
+    o.loft(hz, { y: [1.70, 1.73, 1.76, 1.78, 1.7925], dil: 12, u: [0.2, 0.8], off: (u, y) => 0.012 + 0.03 * can(u - 0.5, 0.16) * yum(1.7, 1.78, y), mal: aynaK, ag: 'bas', enaz: 6 });
+  },
+};

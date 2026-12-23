@@ -1,0 +1,97 @@
+// Oyunun kullanacağı arayüz: ajanOlustur(kimlik, {takim, lod}) -> ajan; ajan.animasyonGuncelle(durum, dt)
+import * as THREE from 'three';
+import { iskeletKur } from './iskelet.js';
+import { Orucu } from './govde-orgu.js';
+import { dokuDizisi, DETAY } from './doku.js';
+import { karakterMalzemesi, camMalzemesi, derinlikMalzemesi, hatMalzemesi, dusmanRengi, DUSMAN_RENKLERI, TAKIM } from './malzeme.js';
+import { Canlandirici } from './animasyon.js';
+import { VucutEfekti } from './efekt.js';
+import { kutuGorseli, dunyaKapsulleri } from './vurus-kutusu.js';
+import { ornekSilah } from './tutulan.js';
+import { bicimAdi, BicimModeli, BICIMLER, BICIM_KUTU, DONUSUM_SURE } from './bicim.js';
+import { Esya, yetenekBul, YETENEK, YUVALAR, ASAMALAR } from './yetenek.js';
+export { YETENEK, YUVALAR, ASAMALAR, yetenekBul, BICIMLER };
+// Işınlanma biçimleri: v = [dışa itme, yükselme, parça büyüklüğü (küçük sayı iri parça), süpürme (+ baştan, - ayaktan)]
+export const ISIN = { golge: { v: [0.05, -0.12, 1, 0.7], renk: '#ff3a34', sure: 0.7 }, kristal: { v: [0.16, 0.05, 0.42, 0.15], renk: '#ffb23c', sure: 0.3 }, koz: { v: [0.03, 0.22, 1.5, -0.8], renk: '#ff6a1c', sure: 0.9 } };
+// Etki ışımaları: [renk, güç, akış hızı]
+const DURUM = { iyilesme: ['#4dffa0', 0.32, 5], yaniyor: ['#ff5a14', 0.65, 13], yavas: ['#5f8cff', 0.36, 2], kilit: ['#8fb8ff', 0.4, 3], sersem: ['#ffe08a', 0.14, 8] }, _renk = new THREE.Color();
+import { KADRO, MODEL, kadroBul } from './kadro.js';
+export { KADRO, kadroBul, TAKIM, dusmanRengi, DUSMAN_RENKLERI };
+const GEO = {};
+export const ortakDoku = () => dokuDizisi(KADRO.map((k) => MODEL[k.kimlik].yuz));
+export const yuzKati = (kimlik) => DETAY + KADRO.findIndex((k) => k.kimlik === kimlik);
+export function ajanGeometrisi(kimlik, lod) { const a = kimlik + lod; if (!GEO[a]) { const kis = MODEL[kimlik].kis?.[lod], o = new Orucu(lod, kis); MODEL[kimlik].beden(o, yuzKati(kimlik)); GEO[a] = o.bitir(); GEO[a].boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.45); } return GEO[a]; }
+export const LOD_UZAK = [15, 35]; // metre: oyunda <15 m -> 1, <35 m -> 2, ötesi 3 (0 yalnız vitrin / seçim ekranı)
+
+const _ters = new THREE.Matrix4(), BK = ['uylukL', 'baldirL', 'ayakL', null, 'uylukR', 'baldirR', 'ayakR', null];
+class Ajan {
+  constructor(kimlik, { takim = 'dost', lod = 1, silah = true, efekt = true, golge = true, ruhSayisi = 3 } = {}) {
+    const K = MODEL[kimlik], bil = kadroBul(kimlik); this.kimlik = kimlik; this.bilgi = bil; this.kok = new THREE.Group(); this.kok.name = 'ajan-' + kimlik; this.isk = iskeletKur(K.susler); this.kemik = this.isk.b; this.kok.add(this.kemik.kok); this.mal = karakterMalzemesi(ortakDoku(), { takim, catlak: K.catlak }); this.u = this.mal.userData.u; this.kenarGuc = K.kenar || 0.55; this.aglar = [null, null, null, null]; this.lod = -1;
+    this.can = new Canlandirici(this.isk, kimlik, bil.tarz); this.yogunluk = 0; this._yog = 0; this._gor = 0; this.gorunmezlik = null; this._golge = golge; this.saat = Math.random() * 10; this.olumT = -1;
+    if (efekt) { this.efekt = new VucutEfekti(K.efekt, this.isk); this.kok.add(this.efekt.ag); } if (silah) { this.silah = new THREE.Group(); this.silahAg = new THREE.Mesh(ornekSilah(0), this.mal); this.silah.add(this.silahAg); this.kok.add(this.silah); } this.esya = new Esya(this.mal, this.u.uZ, lod >= 2 ? 2 : 1); this.kok.add(this.esya.kok); this.bicakSayisi = null; this.isin = null; this.baglanti = {}; for (const k of ['govde', 'avucL', 'avucR']) { const g = this.baglanti[k] = new THREE.Object3D(); g.name = 'bag-' + k; this.kok.add(g); } this.ruhSayisi = ruhSayisi; this.takimAyarla(takim); this.lodSec(lod);
+  }
+  lodSec(l) { if (l === this.lod) return; this.lod = l; if (!this.aglar[l]) { const m = new THREE.SkinnedMesh(ajanGeometrisi(this.kimlik, l), this.mal); m.bind(this.isk.iskelet, new THREE.Matrix4()); m.computeBoundingSphere = () => {}; m.boundingSphere = m.geometry.boundingSphere; m.castShadow = this._golge; m.receiveShadow = true; this.aglar[l] = m; this.kok.add(m); } this.aglar.forEach((m, i) => { if (m) m.visible = i === l; }); if (this.silahAg && this.ornek !== false) this.silahAg.geometry = ornekSilah(Math.max(0, l - 1)); if (this.gorunmezlik) this._camla(); }
+  mesafeyeGore(m) { this.lodSec(m < LOD_UZAK[0] ? 1 : m < LOD_UZAK[1] ? 2 : 3); }
+  takimAyarla(t) { this.takim = t; const e = t === 'dusman'; this.u.uT.value = TAKIM[t] || TAKIM.dost; this.u.uKenar.value = this.kenarGuc * (e ? 1 : 0.3); if (e && !this.hat) { this.hatMal = hatMalzemesi(this.u); this.hat = new THREE.SkinnedMesh(ajanGeometrisi(this.kimlik, Math.max(1, this.lod)), this.hatMal); this.hat.bind(this.isk.iskelet, new THREE.Matrix4()); this.hat.computeBoundingSphere = () => {}; this.kok.add(this.hat); } if (this.hat) { this.hatMal.uniforms.uT.value = this.u.uT.value; this._hatSec(); } }
+  // Vurgu yalnız düşmanda: ceset, görünmezlik ve ışınlanmada kapanır
+  _hatSec() { const h = this.hat, e = this.takim === 'dusman' && !this.can.olu, g = this.u; g.uDus.value = e ? 1 : 0; if (!h) return; const G = this.aglar[Math.max(0, this.lod)]?.geometry; if (G && h.geometry !== G) h.geometry = G; h.boundingSphere = h.geometry.boundingSphere; h.visible = e && !!G && g.uSolu.value < 0.02 && g.uEr.value < 0.02; }
+  // Oyunun kendi silahı: nesne orijini kabza, namlu -z; dayanak sol elin tuttuğu nokta
+  silahKoy(nesne, { dayanak } = {}) { if (!this.silah) { this.silah = new THREE.Group(); this.kok.add(this.silah); } this.silah.clear(); this.ornek = false; if (nesne) this.silah.add(nesne); if (dayanak) this.can.dayanak.fromArray(dayanak); }
+  oynat(ad) { if (this.bicimGor) { if (!/^(cek|sarjor|zipla)$/.test(ad)) this.bm[this.bicimGor].oynat(); return; } this.can.oynat(ad); }                 // 'cek' | 'ates' | 'sarjor' | 'at' | 'ulti' | 'zipla'
+  vuruldu(x, z, guc = 1) { this.can.vuruldu(x, z, guc); if (this.bicimGor) this.bm[this.bicimGor].vuruldu(x, z, guc); this.u.uFlas.value = 0.55; } // darbenin geldiği yön (model uzayı)
+  ol(yon = 'arka') { if (this.bicimAd || this.bicimGor) this.bicim(null, { aninda: true }); this.can.ol(yon); this.olumT = 0; } dirilt(sure = 1.5) { this.can.dirilt(sure); this.isin = null; this.olumT = -1; this.u.uEr.value = 0; this.kok.visible = true; }
+  // Yetenek duruşu: yuva 'c'|'q'|'e'|'x'|'pasif' (null: bırak), asama 'kusan'|'nisan'|'at'|'topluAt'|'etkin'. Döner {sure, birak} (sn).
+  // 'at' bitince kendiliğinden: araç ve bıçaklar kuşanmaya, kalıcı ultiler 'etkin'e, ötekiler silaha döner.
+  yetenekDurusu(yuva, asama = 'kusan') { const o = this.can.akis.baslat(yuva, asama), T = yuva && yetenekBul(this.kimlik, yuva); if (T?.isin && asama === 'etkin') this.isinlan('cik', T.isin); return o; }
+  // Buz heykeli (Omurgakıran E): true dondurur, false çözer. Donukken animasyonGuncelle çağrılmaya devam eder, beden kıpırdamaz.
+  donmus(ac = true) { if (ac === !!this.can.akis.donuk) return; this.yetenekDurusu(ac ? 'e' : null, 'at'); }
+  // Işınlanma: 'cik' çözülür, 'gir' toplanır, 'iptal' bulunduğu yerden geri sarar. bicim: 'golge'|'kristal'|'koz' ya da {v, renk, sure}
+  isinlan(yon = 'cik', bicim) { const I = (typeof bicim === 'object' ? bicim : ISIN[bicim]) || this.isin?.I || ISIN.golge; this.isin = { I, hedef: yon === 'cik' ? 1 : 0, hiz: (yon === 'iptal' ? 1.6 : 1) / I.sure, k: this.isin ? this.isin.k : yon === 'gir' ? 1 : 0 }; if (yon === 'gir') this.isin.k = 1; this.u.uErV.value.fromArray(I.v); this.u.uErR.value.set(I.renk); return I.sure; }
+  cozul(k) { this.isin = null; this.u.uErV.value.set(0, 0, 1, 0); this.u.uErR.value.set('#ffd9a0'); this.u.uEr.value = k; }                // 0-1 çözülerek yok olma
+  // Görünmezlik (ortak): null | 'dost' (camsı siluet) | 'dusman' (görünmez, yakında hafif titreme)
+  gorunmez(kip) { this.gorunmezlik = kip; if (!kip) { this._cam?.forEach((m) => (m.visible = false)); return; } this._camla(); }
+  _camla() { if (!this.camMal) { this.camMal = camMalzemesi({ renk: this.bilgi.renk2 }); this.camMal.uniforms.uBk = this.u.uBk; this.camMal.uniforms.uEtek = this.u.uEtek; this.derMal = derinlikMalzemesi(this.camMal); this._cam = [this.derMal, this.camMal].map((mal, i) => { const m = new THREE.SkinnedMesh(this.aglar[this.lod].geometry, mal); m.bind(this.isk.iskelet, new THREE.Matrix4()); m.computeBoundingSphere = () => {}; m.boundingSphere = this.aglar[this.lod].geometry.boundingSphere; m.renderOrder = 4 + i; this.kok.add(m); return m; }); } this._cam.forEach((m) => { m.geometry = this.aglar[this.lod].geometry; m.boundingSphere = m.geometry.boundingSphere; m.visible = true; }); this.camMal.uniforms.uDusman.value = this.gorunmezlik === 'dusman' ? 1 : 0; }
+  // Biçim değiştirme (Tebdil): 'kosucu' | 'izsuren' | 'gulle' | 'azman' | null (insan hâli); sim kimlikleri de olur ('kivilcim', 'izSuren'). Döner: dönüşüm süresi (sn).
+  // Yarı yolda beden değişir (parlama + pul pul çözülüp toplanma + ölçek). aninda: geçişsiz. Biçimdeyken oynat('ates' ya da 'pence') o biçimin saldırısıdır; silah, eşya ve insan efekti gizlenir; ol() insan hâline döndürür.
+  bicim(ad, { sure, aninda = false } = {}) {
+    const h = bicimAdi(ad); if ((ad && !h) || h === (this.bicimAd || null)) return 0; const s = aninda ? 0 : sure ?? DONUSUM_SURE[h || this.bicimAd]; this.bicimAd = h; if (h) this.bicimHazirla(h); this.bd = { t: (this.bicimGor || null) === h ? s / 2 : 0, s }; if (!s) this._bicimDegis(); return s;
+  }
+  // Adsız çağrı dördünü önceden kurar (maç başında; ilk dönüşümde takılma olmasın)
+  bicimHazirla(ad) { for (const k of ad ? [bicimAdi(ad)] : BICIMLER) if (!(this.bm ||= {})[k]) { const m = this.bm[k] = new BicimModeli(k, { mal: this.mal, lod: Math.max(0, this.lod), golge: this._golge, efekt: !!this.efekt }); m.kok.visible = false; this.kok.add(m.kok); } }
+  _bicimDegis() { const y = this.bicimAd || null; if (y === (this.bicimGor || null)) return; this.bicimGor = y; for (const k in this.bm) this.bm[k].kok.visible = k === y; if (y) this.bm[y].s.sal = -1; else if (!this.can.olu) this.can.oynat('cek'); }
+  _bicimKare(durum, dt) {
+    const u = this.u, B = this.bd, kk = this.kemik.kok; let e = 0, ikinci = true;
+    if (B) {
+      B.t += dt; const k = B.s ? Math.min(1, B.t / B.s) : 1, son = k >= 1; ikinci = k >= 0.5; if (ikinci) this._bicimDegis(); e = 1 - Math.abs(2 * k - 1); e = e * e * (3 - 2 * e);
+      if (!this.isin && !this.can.olu) { if (son) { u.uEr.value = 0; u.uErV.value.set(0, 0, 1, 0); } else { u.uErV.value.set(0.05, 0.1, 0.8, -0.35); u.uErR.value.set('#ff6cf0'); u.uEr.value = 0.62 * e; } }
+      if (son) this.bd = null; else { u.uDur.value.set(1, 0.18, 0.85, 1.5 * e); u.uDurH.value = 16; u.uFlas.value = Math.max(u.uFlas.value, 0.9 * e * e); }
+    }
+    const a = this.bicimGor, sx = ikinci ? 1 - 0.45 * e : 1 - 0.3 * e, sy = ikinci ? 1 - 0.38 * e : 1 + 0.1 * e;
+    if (!a) { if (this.bd || this._bk) { kk.scale.set(sx, sy, sx); kk.position.y *= sy; this._bk = !!this.bd; } if (this.bd && !ikinci && this.silah) this.silah.visible = false; if (this.efekt) this.efekt.ag.visible = true; return; }
+    kk.scale.set(1, 1, 1); this._bk = true; const m = this.bm[a], C = this.baglanti; for (const g of this.aglar) if (g) g.visible = false; if (this.hat) this.hat.visible = false; if (this.silah) this.silah.visible = false; this.esya.kok.visible = false; if (this.efekt) this.efekt.ag.visible = false;
+    m.kok.scale.set(sx, sy, sx); m.lodSec(Math.max(0, this.lod)); m.guncelle(durum, dt); m.aglar[m.lod].visible = this._gor < 0.995; m.hatSec(this.hatMal, this.takim === 'dusman' && u.uSolu.value < 0.02 && u.uEr.value < 0.02);
+    C.govde.position.copy(m.R.P.govde); for (const y of ['L', 'R']) { const p = m.R.P['el' + y] ? 'el' + y : m.R.P['pati' + y] ? 'pati' + y : 'govde'; C['avuc' + y].position.copy(m.R.P[p]); C['avuc' + y].quaternion.copy(m.R.Q[p]); }
+  }
+  // durum: animasyon.js guncelle açıklaması + yogunluk (0-1: yetenek kuşanık / ulti hazır)
+  animasyonGuncelle(durum, dt) {
+    // Donma: duruş 0,25 sn'de oturur, sonra beden, kumaş ve parçacıklar durur; buz ayaktan başa kapanır, çözülünce hızla çekilir
+    const donuk = !this.can.olu && this.can.akis.donuk; this.buzT = donuk ? (this.buzT || 0) + dt : 0; const ub = this.u.uBuz; ub.value = donuk ? Math.min(1, ub.value + dt * 4.5) : Math.max(0, ub.value - dt * 6); const kati = this.buzT > 0.25;
+    if (!kati) this.can.guncelle(durum, dt); this.saat += kati ? 0 : dt; const u = this.u, z = this.saat, h = 1 - Math.exp(-dt * 5); this._yog += (Math.max(durum.yogunluk ?? this.yogunluk, durum.suzulme ? 1.4 : 0, durum.kusanik || durum.harita ? 0.6 : 0, this.can.akis.asama ? (this.can.akis.yuva === 'x' ? 1 : 0.7) : 0, this.can.ulti) - this._yog) * h; this._gor += ((this.gorunmezlik ? 1 : 0) - this._gor) * (1 - Math.exp(-dt * 4)); if (this.gorunmezlik && this._gor > 0.985) this._gor = 1; if (!this.gorunmezlik && this._gor < 0.01) this._gor = 0;
+    u.uZ.value = z; u.uY.value = this._yog; u.uRuz.value = Math.min(1.4, Math.hypot(durum.vx || 0, durum.vz || 0) / 5 + Math.abs(durum.vy || 0) * 0.1); u.uFlas.value = Math.max(0, u.uFlas.value - dt * 4); let s = this._gor; if (this.bilgi.tarz.silik && !this.can.olu && !this.can.akis.asama) { const p = (z * 0.13) % 1; s = Math.max(s, 0.62 * Math.max(0, 1 - Math.abs(p - 0.5) / 0.045)); } u.uSolu.value = s; u.uDagil.value = this.olumT >= 0 ? 0 : 0; if (this.olumT >= 0) this.olumT += dt;
+    if (this.isin) { const I = this.isin; I.k = Math.max(0, Math.min(1, I.k + Math.sign(I.hedef - I.k) * Math.min(Math.abs(I.hedef - I.k), dt * I.hiz))); u.uEr.value = I.k; if (!I.hedef && I.k <= 0) { this.isin = null; u.uErV.value.set(0, 0, 1, 0); } }
+    { let ad = null, m = 0; for (const k in DURUM) { const v = this.can.et[k] * DURUM[k][1]; if (v > m) { m = v; ad = k; } } if (ad && m > 0.01) { _renk.set(durum.durumRengi || DURUM[ad][0]); u.uDur.value.set(_renk.r, _renk.g, _renk.b, m); u.uDurH.value = DURUM[ad][2]; } else u.uDur.value.w = 0; }
+    const C = this.can; this.esya.goster(C.akis, C.esP, C.esQ, dt); const bs = C.olu ? 0 : this.bicakSayisi ?? (C.akis.asama && C.akis.T?.bicak ? 5 : 0); this.esya.bicaklar(C.el, bs, z, dt); this.esya.kok.visible = this._gor < 0.5 && u.uEr.value < 0.9; this.baglanti.govde.position.copy(this.kemik.kok.position); this.baglanti.govde.position.y += 0.12; for (const y of ['L', 'R']) { this.baglanti['avuc' + y].position.copy(C.el[y].p); this.baglanti['avuc' + y].quaternion.copy(C.el[y].q); }
+    const g = s < 0.995; this.aglar[this.lod].visible = g; this._hatSec(); if (this.silah) { const w = this.silah; w.position.copy(this.can.silahP); w.quaternion.copy(this.can.silahQ); const k = Math.max(0.0001, this.can.silahGor); w.scale.setScalar(k); w.visible = k > 0.02 && (g || this.gorunmezlik === 'dost'); }
+    if (this.bm || this.bd) this._bicimKare(durum, dt);
+    if (this.camMal) { const c = this.camMal.uniforms; c.uZ.value = z; c.uRuz.value = u.uRuz.value; c.uY.value = this._yog; c.uG.value = this._gor; } if (durum.ruhSayisi !== undefined) this.ruhSayisi = durum.ruhSayisi; this.kok.updateMatrixWorld(true); { _ters.copy(this.kok.matrixWorld).invert(); const K = u.uBk.value; for (let i = 0; i < 8; i++) if (BK[i]) K[i].setFromMatrixPosition(this.kemik[BK[i]].matrixWorld).applyMatrix4(_ters); else K[i].set(0, -0.045, -0.15).applyMatrix4(this.kemik[BK[i - 1]].matrixWorld).applyMatrix4(_ters); u.uEtek.value += ((this.can.olu ? 0 : 1) - u.uEtek.value) * (1 - Math.exp(-dt * 12)); }
+    if (this.bicimGor) this.bm[this.bicimGor].efektGuncelle(0.25, (1 - this._gor) * (1 - u.uEr.value));
+    if (this.efekt) { const e = this.efekt.u; e.uRuh.value += (Math.max(0, Math.min(4, this.ruhSayisi)) - e.uRuh.value) * (1 - Math.exp(-dt * 6)); e.uAv.value.set(this.can.avuc.p.x, this.can.avuc.p.y, this.can.avuc.p.z, this.can.avuc.w); this.efekt.guncelle(this.kok, z, this._yog, (1 - this._gor) * (1 - u.uEr.value) * (this.olumT >= 0 ? Math.max(0, 1 - this.olumT) : 1)); }
+  }
+  kutular(cikis) { this.kok.updateMatrixWorld(true); if (cikis && (cikis.bicim || null) !== (this.bicimGor || null)) { cikis.length = 0; cikis.bicim = this.bicimGor; } if (this.bicimGor) return this.bm[this.bicimGor].kutular(cikis); return dunyaKapsulleri(this.kemik, cikis); }
+  kutuGoster(ac) { const b = this.bicimGor || null; if (ac && (!this.kg || (this.kg.bicim || null) !== b)) { this.kg?.grup.removeFromParent(); this.kg = b ? kutuGorseli(this.bm[b].R.b, BICIM_KUTU[b], this.bm[b].R.bag) : kutuGorseli(this.kemik); this.kg.bicim = b; } return this.kg; }
+  yokEt() { for (const k in this.bm) this.bm[k].yokEt();this.esya.yokEt(); this.mal.dispose(); this.hatMal?.dispose(); this.camMal?.dispose(); this.derMal?.dispose(); this.efekt?.ag.material.dispose(); this.isk.iskelet.dispose(); this.kok.removeFromParent(); }
+}
+export const ajanOlustur = (kimlik, secenek) => new Ajan(kimlik, secenek);
+// Küçük Yoldaş: aynı modelin 0,55 ölçekli sade sürümü (düşük ayrıntı, gölgesiz, vücut efektsiz). Arayüzü ajanla birebir aynı; silahı silahKoy ile verilir.
+export const YOLDAS_OLCEK = 0.55;
+export function yoldasOlustur(kimlik = 'omurgakiran', { takim = 'dost', silah = true, lod = 2 } = {}) { const a = new Ajan(kimlik, { takim, lod, silah, efekt: false, golge: false }); a.kok.name = 'yoldas-' + kimlik; a.kok.scale.setScalar(YOLDAS_OLCEK); a.yoldas = true; a.mesafeyeGore = (m) => a.lodSec(m < LOD_UZAK[0] ? 2 : 3); return a; }
