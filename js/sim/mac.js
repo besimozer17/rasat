@@ -6,7 +6,7 @@ import { ADIM } from './ayar.js';
 import { DUGME as D } from './girdi.js';
 import { gozY, hareketDurumu } from './hareket.js';
 import { rastgele, karma } from './rastgele.js';
-import { SILAHLAR, silahAdim, atisCoz, hasarBul, kalkanAdim, mermiYolu, yuruHizi } from './silah.js';
+import { SILAHLAR, silahAdim, atisCoz, hasarBul, kalkanAdim, mermiYolu, vurulmaYavasi, yuruHizi } from './silah.js';
 import { kendiligindenAl } from './envanter.js';
 import { Raunt, EVRE } from './raunt.js';
 import { BotGozleri, botOlustur, rauntGorusu } from './bot.js';
@@ -87,6 +87,7 @@ export class Mac {
   sonra() {
     const dunya = this.w.sonra(), raunt = this.r.sonra(dunya); this.olaylar = dunya;
     for (const e of dunya) {
+      if (e.tip === 'hasar' && e.tur === 'silah') { const s = this.sonVurus.get(e.oyuncu), h = this.w.oyuncu(e.oyuncu)?.h, k = this.w.oyuncu(e.kaynak)?.h; if (h && s) h.yavasT = Math.max(h.yavasT, vurulmaYavasi(s.silah, k ? Math.hypot(k.x - h.x, k.z - h.z) : 0, !!s.duvar)); } // vurulan HERKES yavaşlar: insan, bot, konuk
       if (e.tip === 'hasar' && e.kaynak && this.kisi.get(e.kaynak)?.takim !== this.kisi.get(e.oyuncu)?.takim) { let m = this.yara.get(e.oyuncu); if (!m) this.yara.set(e.oyuncu, (m = new Map())); m.set(e.kaynak, (m.get(e.kaynak) || 0) + e.miktar); }
       else if (e.tip === 'oldu') { for (const [no, n] of this.yara.get(e.oyuncu) || []) if (no !== e.kaynak && n >= 25) this.kisi.get(no).asist++; this.yara.delete(e.oyuncu); }
     }

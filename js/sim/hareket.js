@@ -71,6 +71,9 @@ export function hareketAdim(d, g, dunya, silahHiz, olaylar = [], nisan = false) 
     if (v > ust) { d.vx *= ust / v; d.vz *= ust / v; }
   }
 
+  // vurulunca yavaşlama hıza HEMEN yansır (sürtünmeyle erimesi beklenirse %72,5 yerine en çok ~%30 yavaşlıyordu). Savrulma hızlarına dokunmaz.
+  if (d.yerde && d.yavasT > 0) { const v = Math.hypot(d.vx, d.vz); if (v > hiz && v <= silahHiz * 1.05) { d.vx *= hiz / v; d.vz *= hiz / v; } }
+
   // --- yatay yol
   const eskiX = d.x, eskiZ = d.z, eskiY = d.y;
   const basamak = d.yerde ? H.basamak : H.comelZiplamaEk * d.comel;

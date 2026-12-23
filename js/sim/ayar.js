@@ -3,12 +3,12 @@
 export const ADIM = 1 / 60; // sabit simülasyon adımı
 
 // İkinci kaynağın başlangıç önerileri (recon.md ile çelişen yerde recon temel alındı): tabanca 5,7 · bıçak 6,7 ·
-// Shift 2,8-3,0 (bizde tüfekle 2,97) · çömelme 1,9-2,0 (bizde 2,43; comelCarpan 0,36 ile eşitlenir) · yerçekimi 21
+// Shift 2,8-3,0 (bizde tüfekle 2,97) · çömelme 1,9-2,0 (bizde 1,94) · yerçekimi 21
 // (bizde 14: havada 0,81 sn; 21 seçilirse 0,66 sn, daha sert iniş) · göz 1,65 · yarıçap 0,32.
 export const HAREKET = {
   yaricap: 0.35, boy: 1.80, boyComel: 1.25, goz: 1.62, gozComel: 1.10,
   yuruCarpan: 0.55,      // Shift: sessiz yürüyüş
-  comelCarpan: 0.45,     // Ctrl: çömelme
+  comelCarpan: 0.36,     // Ctrl: çömelme (tüfekle 1,94 m/sn; kaynak 1,9-2,0)
   nisanCarpan: 0.75,     // sağ tık nişan
   ivme: 11.7,            // ~0,12 sn'de azami hız
   karsiIvme: 9.3,        // ters tuş (ya da iki zıt tuş birden): tam hızdan sıfıra ~5 adım (0,08 sn), sonra öbür yöne hızlanır
@@ -33,7 +33,7 @@ export const ISABET = {
   comelCarpan: 0.85,     // çömelince yayılım ve tepme
   toparlanma: 0.375,     // silahın kendi `toparlanma`sı yoksa: beklemeden sonra desenin sıfırlanma süresi
   toparlanmaGecikme: 1.25, // atış aralığının bu katı kadar bekleyip toparlanır
-  kameraPay: 0.55,       // tepmenin kameraya yansıyan bölümü (gerisi nişangâhın üstüne gider)
+  kameraPay: 1,          // tepmenin kameraya yansıyan payı. 1: nişangâh hep bir sonraki merminin yönünü gösterir (0,55 iken seride mermi nişangâhın 3,6° üstüne gidiyordu). Yalnız görüntü: merminin yolu buna bağlı değil
 };
 
 export const CAN = { can: 100, kalkan: 50 };

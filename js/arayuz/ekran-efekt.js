@@ -1,6 +1,6 @@
 // Ekran üstü efekt katmanı: hasar kızarması, kör olma, sersemleme, yanma kenarı, ölüm kararması. Yetenekler de bunu kullanacak.
 export class EkranEfekt {
-  constructor(kok, tuval) { this.t = tuval; this.k = {}; this.s = {}; for (const a of ['hasar', 'yanma', 'sersem', 'kor', 'olum']) { const e = document.createElement('div'); e.className = 'ef ' + a; kok.append(e); this.k[a] = e; this.s[a] = { t: 0, sure: 1, guc: 0 }; } this.sars = 0; this.son = {}; }
+  constructor(kok, tuval) { this.t = tuval; this.k = {}; this.s = {}; for (const a of ['dusuk', 'hasar', 'yanma', 'sersem', 'kor', 'olum']) { const e = document.createElement('div'); e.className = 'ef ' + a; kok.append(e); this.k[a] = e; this.s[a] = { t: 0, sure: 1, guc: 0 }; } this.sars = 0; this.son = {}; }
   ac(ad, sure, guc = 1) { const s = this.s[ad]; s.t = s.sure = sure; s.guc = Math.min(1, Math.max(guc, ad === 'hasar' ? s.simdi * 0.7 + guc * 0.6 || guc : guc)); }
   kapa(ad) { this.s[ad].t = 0; }
   sarsinti(g) { this.sars = Math.min(1, this.sars + g); }

@@ -16,13 +16,13 @@ export class Onizleme {
     this.kutu = []; for (let i = 0; i < 4; i++) this.kutu.push(ekle(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), 0.3, 901));
     this.nokta = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), m(0.9), N); this.nokta.renderOrder = 903; this.nokta.frustumCulled = false; this.mat.push(this.nokta.material); this.kok.add(this.nokta); this.M = new THREE.Matrix4();
   }
-  gizle() { this.kok.visible = false; }
+  gizle() { this.kok.visible = false; this.son = null; } // son: küçük haritaya da çizilen hedef {x, z, r, iyi}
   yay(w, o, t, yon, hiz, ek = {}) { // sim'in kendi mermi adımı, kaba adımla
     const [x, y, z] = goz(o), m = mermiKur(0, { ...t.mermi, x, y, z, ...ek }), l = [[x, y, z]], dt = 1 / 40; hizVer(m, yon, hiz); const omur = Math.min(m.omur, 3.2);
     for (let i = 0; i < omur / dt; i++) { const s = mermiAdim(m, w.carp, dt); l.push([m.x, m.y, m.z]); if (s === 'temas' || s === 'yapisti' || s === 'sure' || s === 'kayip' || m.durdu) break; } return l;
   }
   yaz(p, r, iyi, { yol = null, direk = 0, kure = 0, kabuk = 0, kutu = null } = {}) {
-    this.kok.visible = true; const c = iyi ? IYI : KOTU; for (const m of this.mat) m.color.copy(c); const v = !!p;
+    this.son = p ? { x: p[0], z: p[2], r: Math.max(r || 0, 0.6), iyi } : null; this.kok.visible = true; const c = iyi ? IYI : KOTU; for (const m of this.mat) m.color.copy(c); const v = !!p;
     this.halka.visible = this.daire.visible = v && r > 0; if (v && r > 0) for (const a of [this.halka, this.daire]) { a.position.set(p[0], p[1] + 0.06, p[2]); a.scale.set(r, 1, r); }
     this.direk.visible = v && direk > 0; if (direk) { this.direk.position.set(...p); this.direk.scale.y = direk; }
     this.kure.visible = !!kure; if (kure) { this.kure.position.set(...kure.p); this.kure.scale.setScalar(kure.r); } this.kabuk.visible = !!kabuk; if (kabuk) { this.kabuk.position.set(p[0], p[1] + 1.2, p[2]); this.kabuk.scale.setScalar(kabuk); } this.cerceve.visible = !!kabuk; if (kabuk) { this.cerceve.position.copy(this.kabuk.position); this.cerceve.scale.setScalar(kabuk); if (this.kam) this.cerceve.quaternion.copy(this.kam.quaternion); }

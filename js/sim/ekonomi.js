@@ -4,7 +4,7 @@ import { silahKoy, silahCek, yuvadanCikar, enIyi, yereKoy, doluMermi } from './e
 import { kalkanTak } from './silah.js';
 
 export const KREDI = { baslangic: 800, uzatma: 5000, azami: 9000, kazan: 3000, kayip: [1900, 2400, 2900], sagKalanKayip: 1000, les: 200, kurma: 300, cozme: 300 };
-export const ALIM_SURESI = { normal: 15, ilk: 45 };
+export const ALIM_SURESI = { normal: 15, ilk: 45 }; // normal: kullanıcı kararı 23.12 (kaynakta 30); ilk raunt ve yarı başı 45
 
 // kancalar.bolge(oyuncu) -> bool: alım bölgesi sınırı (yoksa her yer) · yetenekler: [{yuva, ad, fiyat, hak, azami, simge}]
 export const hesapKur = (o = {}) => ({ kredi: KREDI.baslangic, sinirsiz: false, kayipSeri: 0, alinan: [], evre: { acik: true, kalan: Infinity }, atesKurali: true, yetenekler: [], kancalar: {}, ...o });

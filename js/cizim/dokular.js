@@ -171,18 +171,20 @@ export function katmanDokusu() {
 }
 
 export const HAVA_Z = { value: 0 }; // rüzgâr/ıslaklık zamanı
+export const NAMLU_ISIK = { value: new THREE.Vector4() }, NAMLU_RENK = { value: new THREE.Color('#ffc27a') }; // namlu parlaması: yer (xyz) + güç (w); w = 0 iken bedelsiz
 // Harita malzemesi: Lambert + doku dizisi. Büyük ölçekli ikinci örnekleme tekrarı kırar.
 export function haritaMalzemesi(doku, ek = {}) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...ek });
   m.onBeforeCompile = (s) => {
-    s.uniforms.uDoku = { value: doku }; s.uniforms.uZ = HAVA_Z;
+    s.uniforms.uDoku = { value: doku }; s.uniforms.uZ = HAVA_Z; s.uniforms.uNi = NAMLU_ISIK; s.uniforms.uNr = NAMLU_RENK;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 dk; varying vec3 vDk, vWp; varying float vNy; uniform float uZ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDk = dk; if (fract(dk.z + .01) > .2) transformed += vec3(sin(uZ * 2.1 + position.x * 1.7 + position.z), sin(uZ * 3.3 + position.x * 2.3 + position.z * 2.) * .7, cos(uZ * 2.6 + position.z * 1.9)) * .035; vWp = position; vNy = normal.y;');
     s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `float yanar = smoothstep(1.9, 2.1, vColor.r); diffuseColor.rgb = mix(diffuseColor.rgb, min(diffuseColor.rgb, vec3(1.)), yanar);
         if (kt == 9.0) totalEmissiveRadiance += yanar * smoothstep(0.0, 0.05, t1.b - t1.r) * vec3(1.15, 0.50, 0.12) * (0.45 + t1.g * 1.6); else totalEmissiveRadiance += yanar * vec3(2.6, 1.55, 0.6);
         if (kt == 12.0) { float dg = max(max(vColor.r, vColor.g), vColor.b), dk2 = min(min(vColor.r, vColor.g), vColor.b); totalEmissiveRadiance += (1. - yanar) * diffuseColor.rgb * smoothstep(0.55, 0.9, (dg - dk2) / max(dg, .01)) * 0.55; }
-        if (kt == 16.0) totalEmissiveRadiance += diffuseColor.rgb * (0.62 + 0.10 * sin(uZ * 1.3 + vWp.x * .6 + vWp.z * .4));`)
+        if (kt == 16.0) totalEmissiveRadiance += diffuseColor.rgb * (0.62 + 0.10 * sin(uZ * 1.3 + vWp.x * .6 + vWp.z * .4));
+        if (uNi.w > 0.) { float nq = max(0., 1. - distance(vWp, uNi.xyz) / 6.); totalEmissiveRadiance += diffuseColor.rgb * uNr * uNi.w * nq * nq; }`)
       .replace('#include <opaque_fragment>', `if (isl > 0.) { vec3 bk = normalize(vWp - cameraPosition), rf = reflect(bk, normalize(vec3((t1.r - .5) * .05 * (1. - birik), 1., (t1.g - .5) * .05 * (1. - birik)))); float fr = 0.03 + 0.97 * pow(1. - max(-bk.y, 0.), 5.); vec3 gk = mix(vec3(.185, .225, .26), vec3(.06, .08, .11), smoothstep(.0, .5, rf.y)); float ap = smoothstep(.3, .85, vColor.g); float halka = birik * (sin(length(fract(vWp.xz * 1.7) - .5) * 60. - uZ * 9.) * .012); outgoingLight = mix(outgoingLight, gk + halka + max(0., vColor.r - 1.) * vec3(.34, .20, .08), clamp(fr * mix(.30, .95, birik) + birik * .12, 0., mix(.18, .62, birik)) * ap * mix(smoothstep(.12, .45, t1.g), 1., birik)); }
-        #include <opaque_fragment>`).replace('#include <common>', '#include <common>\nuniform sampler2DArray uDoku; varying vec3 vDk, vWp; varying float vNy; uniform float uZ;')
+        #include <opaque_fragment>`).replace('#include <common>', '#include <common>\nuniform sampler2DArray uDoku; varying vec3 vDk, vWp; varying float vNy; uniform float uZ; uniform vec4 uNi; uniform vec3 uNr;')
       .replace('#include <map_fragment>', `float kt = floor(vDk.z + 0.5);
         vec3 t1 = texture(uDoku, vec3(vDk.xy, kt)).rgb;
         float buyuk = texture(uDoku, vec3(vDk.yx * 0.137 + 0.31, 12.0)).g;

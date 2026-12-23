@@ -6,7 +6,7 @@ import { YUVA_TUS } from '../arayuz/yetenek-metin.js';
 import * as V from '../sim/harita-veri.js';
 import { Esleme, farePikseli } from './harita-esleme.js';
 const BASLIK = { haritaDumani: 'Duman yerlerini seç', yorungeSaldirisi: 'Işının ineceği yeri seç', haritaIsinlanma: 'Varılacak yeri seç' };
-const SOL = { haritaDumani: 'yer seç / kaldır', yorungeSaldirisi: 'IŞINI İNDİR', haritaIsinlanma: 'BURAYA GEÇ' };
+const SOL = { haritaDumani: 'SEÇ', yorungeSaldirisi: 'İNDİR', haritaIsinlanma: 'GEÇ' };
 const T = Math.PI * 2;
 const HTML = '<style>.hh{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(8,14,18,.72);z-index:20;pointer-events:none;font-family:var(--yazi,sans-serif);color:#f6ecd8}.hh-u{display:flex;align-items:baseline;gap:18px;font-size:21px;font-weight:600}.hh-u b{font-size:27px;color:#ffe36b;font-variant-numeric:tabular-nums}.hh-k{position:relative;overflow:hidden;border-radius:6px;outline:1px solid #ffffff2e}.hh-k canvas{position:absolute;left:0;top:0;transform-origin:0 0}.hh-a{display:flex;gap:10px;font-size:18px;font-weight:600}.hh-a div{display:flex;align-items:center;gap:9px;padding:8px 16px;background:#12232be6;border-radius:5px}.hh-a kbd{font-size:16px;padding:3px 9px}.hh-a .gonder{background:#2f8f63;color:#fff;font-size:22px}.hh-a .gonder.bos{background:#12232be6;color:#8fa3aa}</style><div class="hh-u"><span></span><b></b></div><div class="hh-k"><canvas class="h"></canvas><canvas class="u"></canvas></div><div class="hh-a"></div>';
 export class HaritaHedef {
@@ -23,7 +23,7 @@ export class HaritaHedef {
   }
   ac(t, d) {
     this.kur(); this.acik = true; this.t = t; this.son = {}; this.es.kat = 1; this.es.kirp(); const y = this.bilgi.yaw || 0; [this.x, this.z] = this.es.sinirla(d.x - Math.sin(y) * 9, d.z - Math.cos(y) * 9); // imleç okun üstünü örtmesin
-    this.e.querySelector('.hh-u span').textContent = BASLIK[t.tur] || 'Yer seç'; this.e.style.display = 'flex';
+    this.e.querySelector('.hh-u span').textContent = ayar.yaziliBildirim ? BASLIK[t.tur] || 'Yer seç' : ''; this.e.style.display = 'flex';
   }
   yenile() { this.h?.yenile(); this.h?.ciz(null, []); }
   kapat() { this.acik = false; this.e.style.display = 'none'; }
@@ -47,9 +47,9 @@ export class HaritaHedef {
     // imleç: inecek alanın gerçek yarıçapı
     const x = X(this.x), z = Z(this.z), renk = neden ? '#ff4a3d' : '#5dffa6'; g.fillStyle = neden ? 'rgba(255,74,61,.24)' : 'rgba(93,255,166,.26)'; g.beginPath(); g.arc(x, z, Math.max(8, r), 0, T); g.fill();
     for (const [c, w] of [['#0c1418', 6], [renk, 2.5]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(x, z, Math.max(8, r), 0, T); g.moveTo(x - 17, z); g.lineTo(x - 5, z); g.moveTo(x + 5, z); g.lineTo(x + 17, z); g.moveTo(x, z - 17); g.lineTo(x, z - 5); g.moveTo(x, z + 5); g.lineTo(x, z + 17); g.stroke(); }
-    const yazi = neden || V.yerAdi(this.x, this.z) || ''; if (yazi) { g.font = '700 16px sans-serif'; const w = g.measureText(yazi).width / 2 + 8, yx = Math.max(w, Math.min(this.px - w, x)), yz = z + Math.max(20, r) + 18 > es.boy - 14 ? z - Math.max(20, r) - 18 : z + Math.max(20, r) + 18; g.fillStyle = neden ? '#b3261eee' : '#12232bdd'; g.beginPath(); g.roundRect(yx - w, yz - 13, w * 2, 26, 5); g.fill(); g.fillStyle = '#fff'; g.fillText(yazi, yx, yz + 1); }
+    const yazi = neden ? (ayar.yaziliBildirim ? neden : '✕') : V.yerAdi(this.x, this.z) || ''; if (yazi) { g.font = '700 16px sans-serif'; const w = g.measureText(yazi).width / 2 + 8, yx = Math.max(w, Math.min(this.px - w, x)), yz = z + Math.max(20, r) + 18 > es.boy - 14 ? z - Math.max(20, r) - 18 : z + Math.max(20, r) + 18; g.fillStyle = neden ? '#b3261eee' : '#12232bdd'; g.beginPath(); g.roundRect(yx - w, yz - 13, w * 2, 26, 5); g.fill(); g.fillStyle = '#fff'; g.fillText(yazi, yx, yz + 1); }
     // yazılar yalnız değişince
-    this.yaz('say', b.hazir === false ? 'Hazırlanıyor…' : coklu ? 'Seçilen ' + secim.length + ' / ' + (b.hak || t.hak) : '', (v) => { this.e.querySelector('.hh-u b').textContent = v; });
+    this.yaz('say', b.hazir === false ? '…' : coklu ? secim.length + ' / ' + (b.hak || t.hak) : '', (v) => { this.e.querySelector('.hh-u b').textContent = v; });
     this.yaz('alt', secim.length + '|' + b.yuva, () => { const tus = b.yuva ? tusYaz(ayar.tus[YUVA_TUS[b.yuva.toLowerCase()]]) : 'Tuş', n = secim.length; this.e.querySelector('.hh-a').innerHTML = (coklu ? '<div><kbd>SOL TIK</kbd>' + SOL.haritaDumani + '</div><div class="gonder' + (n ? '' : ' bos') + '"><kbd>SAĞ TIK</kbd>GÖNDER' + (n ? ' (' + n + ')' : '') + '</div>' : '<div class="gonder"><kbd>SOL TIK</kbd>' + (SOL[t.tur] || 'SEÇ') + '</div>') + '<div><kbd>TEKERLEK</kbd>yakınlaştır</div><div><kbd></kbd>vazgeç</div>'; this.e.querySelector('.hh-a div:last-child kbd').textContent = tus; });
   }
 }

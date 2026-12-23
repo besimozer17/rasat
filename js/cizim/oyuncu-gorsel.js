@@ -7,6 +7,7 @@ import { dunyaSilahi } from './silah-model.js';
 import { elRengi } from './eller.js';
 import { bicimi, etkiBul, gorunmezMi } from '../sim/yetenek/durum-etkisi.js';
 import { DURUM } from '../sim/yetenek/durum.js';
+import { DurumSimge } from './durum-simge.js';
 
 // Oyuna yalnız kural tarafı (sim kadrosu) yazılmış karakterler girer; modeli hazır olan ötekiler galeride görünür
 const KADRO = MODEL_KADRO.filter((k) => SIM_KADRO[k.kimlik]);
@@ -36,15 +37,19 @@ export class OyuncuGorseli {
   canliKutular(k) { return !this.olu && performance.now() - (this.canT || -1e9) < 250 ? this.kutular(k) : null; }
   // Gerçek duruştan vuruş kapsülleri (dizi biçiminde)
   kutular(k) { this.yerlestir(k); this.kutuL = this.a.kutular(this.kutuL || []); return this.kutuL.map((q) => ({ bolge: q.bolge, a: q.a.toArray(), b: q.b.toArray(), r: q.r })); }
-  vuruldu(k, v, guc = 1) { const [x, z] = dondur(-v[0], -v[2], k.yaw); this.a.vuruldu(x, z, guc); }
-  ol(k, v, ceset = true) { const z = v ? dondur(-v[0], -v[2], k.yaw)[1] : -1; this.olu = true; this.olumT = 0; this.ceset = ceset; this.a.gorunmez(null); this.kip = null; this.a.ol(z < 0 ? 'arka' : 'on'); }
-  dirilt() { this.olu = false; this.a.cozul(0); this.a.dirilt(0); this.ox = undefined; }
+  vuruldu(k, v, guc = 1, ek) { const [x, z] = dondur(-v[0], -v[2], k.yaw); this.a.vuruldu(x, z, guc, ek); }
+  // Beden merminin gittiği yöne yığılır: düşüş 'arka' / 'on' seçilir, gövde kalan açı kadar döner ve darbe kadar kayar
+  ol(k, v, ceset = true, { kafa = false, guc = 0.5 } = {}) {
+    const [x, z] = v ? dondur(-v[0], -v[2], k.yaw) : [0, -1], h = v ? Math.hypot(v[0], v[2]) : 0; this.dus = null; if (h > 0.05) { const s = z < 0 ? 1 : -1, y = Math.atan2(v[0] * s, v[2] * s) - k.yaw; this.dus = { don: Math.atan2(Math.sin(y), Math.cos(y)), x: v[0] / h * (0.12 + 0.2 * guc), z: v[2] / h * (0.12 + 0.2 * guc) }; } this.olu = true; this.olumT = 0; this.ceset = ceset; this.a.gorunmez(null); this.kip = null; this.a.ol(z < 0 ? 'arka' : 'on'); if (v) this.a.darbe(x, z, kafa ? 'kafa' : 'govde', kafa ? 1.7 : 1.3 + guc); }
+  // Nova başında: diz çöküp aygıta uzanır (is: 'kurma' | 'cozme' | null)
+  nova(is) { if (is === (this.novaIs || null)) return; this.novaIs = is; this.a.yetenekDurusu(is ? (is === 'kurma' ? 'nova' : 'novaCoz') : null, 'kusan'); }
+  dirilt() { this.olu = false; this.novaIs = null; this.dus = null; this.a.cozul(0); this.a.dirilt(0); this.ox = undefined; }
   guncelle(dt, k, o, uzak, nisan = 0) {
-    this.yerlestir(k); if (this.ox === undefined) { this.ox = k.x; this.oy = k.y; this.oz = k.z; }
+    this.yerlestir(k); if (this.olu && this.dus) { const f = Math.min(1, (this.olumT + dt) / 0.42), e = 1 - (1 - f) ** 3, K = this.a.kok; K.rotation.y += this.dus.don * e; K.position.x += this.dus.x * e; K.position.z += this.dus.z * e; } if (this.ox === undefined) { this.ox = k.x; this.oy = k.y; this.oz = k.z; }
     if (dt > 0) { const x = (k.x - this.ox) / dt, y = (k.y - this.oy) / dt, z = (k.z - this.oz) / dt, h = 1 - Math.exp(-dt * 16), at = Math.hypot(x, z) > 40; this.vx += ((at ? 0 : x) - this.vx) * h; this.vz += ((at ? 0 : z) - this.vz) * h; this.vy = at ? 0 : y; this.ox = k.x; this.oy = k.y; this.oz = k.z; }
     if (this.olu) { this.olumT += dt; const son = this.ceset ? 2.7 : 0.7, c = Math.max(0, Math.min(1, (this.olumT - son) / 0.6)); if (c > 0) this.a.cozul(c); }
     if (o && !this.olu && this.kimlik === 'tebdil') this.a.bicim(bicimi(o), { sure: donusumSn(o) });
-    const gor = this.gorunur && !o?.tepe && !(this.olu && this.olumT > (this.ceset ? 3.35 : 1.35)); this.a.donmus(!!o?.donma); this.a.kok.visible = gor; if (this.isaret) { this.isaret.visible = this.isaretAcik && !this.olu && !o?.tepe; /* gövde duvar arkasında çizilmese de işaret görünür */ this.isaret.position.set(k.x, k.y + 2.02 - 0.55 * (k.comel || 0), k.z); } this.golge.visible = gor && !this.olu && (!o || o.h.yerde) && !this.kip; if (!gor && !this.a.bd && !this.hep) return; this.canT = performance.now(); // görünmese de dönüşüm tamamlanır (vuruş kutuları biçimden gelir)
+    const gor = this.gorunur && !o?.tepe && !(this.olu && this.olumT > (this.ceset ? 3.35 : 1.35)); this.a.donmus(!!o?.donma); this.a.kok.visible = gor; if (this.isaret) { this.isaret.visible = this.isaretAcik && !this.olu && !o?.tepe; /* gövde duvar arkasında çizilmese de işaret görünür */ this.isaret.position.set(k.x, k.y + 2.02 - 0.55 * (k.comel || 0), k.z); } if (o) (this.simge ||= new DurumSimge(this.kok)).guncelle(dt, k, o, gor && !this.olu); this.golge.visible = gor && !this.olu && (!o || o.h.yerde) && !this.kip; if (!gor && !this.a.bd && !this.hep) return; this.canT = performance.now(); // görünmese de dönüşüm tamamlanır (vuruş kutuları biçimden gelir)
     this.a.mesafeyeGore(uzak); const [sag, geri] = dondur(this.vx, this.vz, k.yaw), v = { vx: sag, vz: -geri, vy: this.vy || 0, comel: k.comel || 0, yerde: o ? o.h.yerde : true, nisan };
     if (o) {
       const kip = o.canli && gorunmezMi(o) ? (o.takim === 1 || o.takim === 'dost' ? 'dost' : 'dusman') : null; if (kip !== this.kip) { this.kip = kip; this.a.gorunmez(kip); }
@@ -52,7 +57,7 @@ export class OyuncuGorseli {
     }
     this.a.animasyonGuncelle(v, dt);
   }
-  yokEt() { this.a.yokEt(); if (this.isaret) { this.isaret.material.map.dispose(); this.isaret.material.dispose(); } this.kok.removeFromParent(); }
+  yokEt() { this.simge?.yokEt(); this.a.yokEt(); if (this.isaret) { this.isaret.material.map.dispose(); this.isaret.material.dispose(); } this.kok.removeFromParent(); }
 }
 
 // Küçük Yoldaş: sahibinin silahını taşıyan 0,55 ölçekli gövde. n: w.yoldaslar kaydı
@@ -76,11 +81,11 @@ export class BirinciSahis {
   birak() { this.m?.yetenekDurusu(null); this.m?.bicim(null, { aninda: true }); }
   pence() { if (this.m?.bicimGor) this.m.pence(); }
   // elde.guncelle'den SONRA çağrılır; true: yetenek elleri görünüyor (silah gizli)
-  guncelle(dt, o, sallanti) {
-    if (!this.m) return false; const s = o.elde && o.yuva[o.elde], a = this.m.akis.asama;
+  guncelle(dt, o, sallanti, nova = null) { // nova: 'kurma' | 'cozme' sürerken eller aygıttadır
+    if (!this.m) return false; if (nova !== (this.nova || null)) { this.nova = nova; if (nova) this.durus(nova === 'kurma' ? 'nova' : 'novaCoz', 'kusan'); else this.m.yetenekDurusu(null); } const s = o.elde && o.yuva[o.elde], a = this.m.akis.asama;
     if (s) { const y = o.elde.toLowerCase(), n = s.durum === DURUM.NISAN ? 'nisan' : s.durum === DURUM.KUSANIYOR ? 'kusan' : null; if (n && this.onceki !== y + n) { if (n === 'nisan' || a !== 'kusan') this.durus(y, n); this.onceki = y + n; } this.m.bicakSayisi = o.set[o.elde].tur === 'enerjiBicaklari' ? s.kalan : null; }
     else if (o.donma) { this.m.bicakSayisi = null; if (!a) this.durus('e', 'at'); this.onceki = null; } // donma: poz süre boyunca tutulur
-    else { this.m.bicakSayisi = null; if (a && a !== 'at' && a !== 'topluAt' && !o.hy.atilma && !o.hy.capa) this.m.yetenekDurusu(null); this.onceki = null; }
+    else { this.m.bicakSayisi = null; if (a && !nova && a !== 'at' && a !== 'topluAt' && !o.hy.atilma && !o.hy.capa) this.m.yetenekDurusu(null); this.onceki = null; }
     if (this.kimlik === 'tebdil') this.m.bicim(bicimi(o), { sure: donusumSn(o) }); const g = !!s || !!this.m.akis.asama || !!this.m.bicimGor || !!this.m.bd; this.m.guncelle({ poz: g ? 'tut' : 'bos', sallanti, yogunluk: 0.3 }, dt); this.m.kok.visible = g; { const b = this.m.bicimGor, y = b === 'kosucu' ? 0.1 : b === 'izsuren' ? 0.05 : 0; this.m.kok.position.y += (y - this.m.kok.position.y) * (1 - Math.exp(-dt * 12)); } /* biçim elleri göstergelerin üstünde kalsın */ if (g) this.elde.kok.visible = false; return g;
   }
 }

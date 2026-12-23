@@ -9,7 +9,8 @@ import { SILAHLAR } from './sim/silah-veri.js';
 
 const VARSAYILAN = { ana: 0.8, efekt: 0.9, ayak: 1, konusma: 0.8, ortam: 0.6, vurus: 0.9, hrtf: true };
 const KAT = [[/^adim_|^inis$|^zipla$/, 'ayak'], [/^nova/, 'nova'], [/^olum/, 'olum'], [/^kovan/, 'ufak'], [/^(savur|bicak|silahDus)/, 'el']]; // adından kategori
-const GERI = /^(vur|kalkanKir|oldur|takimSil|hasar|olum$|tini_)/, ARA = /^(dugme|satin|geriSat|red|menuAc|kalkanTak|telsiz|raunt|evre|mac|sonSn|kureAl|imza_)/;
+const GERI = /^(vur|kalp|kalkanKir|oldur|takimSil|hasar|olum$|tini_)/, ARA = /^(dugme|satin|geriSat|red|menuAc|kalkanTak|telsiz|raunt|evre|mac|sonSn|kureAl|imza_)/;
+const VURUS_YOL = 2; // sıkıştırıcının kendi yükseltmesinin karşılığı
 const rast = (a) => 1 + (Math.random() * 2 - 1) * a, SAG = [];
 
 export class Ses {
@@ -22,14 +23,14 @@ export class Ses {
     if (this.c) { if (!this.cevrimdisi) this.c.resume(); return; } const C = globalThis.AudioContext; if (!c && !C) return; this.cevrimdisi = !!c; c = this.c = c || new C({ latencyHint: 'interactive', sampleRate: 44100 });
     const g = (v = 1) => { const q = c.createGain(); q.gain.value = v; return q; }, y = this.yol = { ana: g(), dunya: c.createBiquadFilter(), kisma: g(), yankiG: g(), yAcik: g(0.8), yKapali: g(0.2) };
     y.dunya.type = 'lowpass'; y.dunya.frequency.value = 20000; y.dunya.Q.value = 0.5; y.dunya.connect(y.kisma).connect(y.ana);
-    for (const k of ['silah', 'efekt', 'ayak', 'yetenek', 'ortam']) (y[k] = g()).connect(y.dunya); for (const k of ['vurus', 'arayuz', 'konusma']) (y[k] = g()).connect(y.ana);
+    for (const k of ['silah', 'efekt', 'ayak', 'yetenek', 'ortam']) (y[k] = g()).connect(y.dunya); for (const k of ['arayuz', 'konusma']) (y[k] = g()).connect(y.ana);
     const sk = c.createDynamicsCompressor(); sk.threshold.value = -15; sk.knee.value = 12; sk.ratio.value = 5; sk.attack.value = 0.005; sk.release.value = 0.13;
     const on = g(0.5), tavan = c.createWaveShaper(), e = new Float32Array(2049); for (let i = 0; i < e.length; i++) { const v = (i / 1024 - 1) * 2, a = Math.abs(v); e[i] = Math.sign(v) * (a < 0.65 ? a : 0.65 + 0.31 * Math.tanh((a - 0.65) / 0.31)); } tavan.curve = e; // çıkış hiçbir zaman 0,96'yı aşmaz
-    y.ana.connect(sk).connect(on).connect(tavan).connect(c.destination);
+    y.ana.connect(sk).connect(on).connect(tavan).connect(c.destination); y.vurus = g(); y.vAna = g(); y.vurus.connect(y.vAna).connect(on); // vuruş onayı sıkıştırıcıya girmez: kendi silahının gümbürtüsü onu aşağı çekemez
     for (const [tur, h] of [['acik', y.yAcik], ['kapali', y.yKapali]]) { const v = c.createConvolver(), [a, b] = durtu(tur), t = c.createBuffer(2, a.length, 44100); t.getChannelData(0).set(a); t.getChannelData(1).set(b); v.normalize = false; v.buffer = t; y.yankiG.connect(v).connect(h).connect(y.dunya); }
     this.ayarla({}); if (!this.cevrimdisi) { this.isciKur(); this.ortam(); document.addEventListener('visibilitychange', () => { if (document.hidden) c.suspend(); else c.resume(); }); } // arka plandaki sekme ses çıkarmaz
   }
-  ayarla(a) { for (const k in a) if (a[k] !== undefined) this.ayar[k] = a[k]; if (!this.c) return; const y = this.yol, q = this.ayar, k = (p, v) => { p.gain.value = v; }; k(y.ana, q.ana); k(y.silah, q.efekt * 1.7); k(y.efekt, q.efekt); k(y.yetenek, q.efekt); k(y.arayuz, q.efekt); k(y.ayak, q.ayak); k(y.ortam, q.ortam); k(y.konusma, q.konusma); k(y.vurus, q.vurus); }
+  ayarla(a) { for (const k in a) if (a[k] !== undefined) this.ayar[k] = a[k]; if (!this.c) return; const y = this.yol, q = this.ayar, k = (p, v) => { p.gain.value = v; }; k(y.ana, q.ana); k(y.vAna, q.ana * VURUS_YOL); k(y.silah, q.efekt * 1.7); k(y.efekt, q.efekt); k(y.yetenek, q.efekt); k(y.arayuz, q.efekt); k(y.ayak, q.ayak); k(y.ortam, q.ortam); k(y.konusma, q.konusma); k(y.vurus, q.vurus); }
   baglanti() { return this.c && { x: this.c, cikis: this.yol.yetenek, yanki: this.yol.yankiG }; } // yetenek sesleri aynı yoldan geçer (yefekt/ses.js)
 
   // --- üretim ve önbellek
@@ -75,10 +76,10 @@ export class Ses {
 
   // --- silahlar
   artciKes(kim) { const e = this.artci.get(kim); if (e) e.dur(0.09); } // seri atışta önceki kuyruk yerini yenisine bırakır: uğultu birikmez
-  atis(silah, sk = {}) { // kendi silahın: ortada, geniş kuyruklu
+  atis(silah, sk = {}, an = 0) { /* an: aynı karede işlenen atışlar arasındaki gerçek süre (sn) */ // kendi silahın: ortada, geniş kuyruklu
     if (!this.calisir) return; const s = this.al('silah:' + silah); if (!s) return; const p = (sk.perde || 1) * rast(0.022), g = rast(0.07), kanal = this.yol.silah, yan = s.sus ? 0.1 : 0.28;
-    this.oynat({ tampon: this.cesit('k' + silah, s.kuru), guc: 0.9 * g, perde: p, kanal, yanki: yan, onc: 9 }); if (s.mekanik.length) this.oynat({ tampon: this.cesit('m' + silah, s.mekanik), guc: 0.9 * s.mekGuc * rast(0.15), perde: rast(0.04), kanal, onc: 6, gecikme: s.mekAn * rast(0.12), pan: 0.12 });
-    this.artciKes('ben'); this.artci.set('ben', this.oynat({ tampon: s.kuyruk, guc: 0.9 * g, perde: p, kanal, onc: 7 })); if (sk.tini) this.cal('tini_' + sk.tini, { guc: 0.5, oyna: 0.05, kanal: 'silah' }); this.kis(this.yol.ortam, this.ayar.ortam * 0.5, this.ayar.ortam, 0.25);
+    this.oynat({ tampon: this.cesit('k' + silah, s.kuru), guc: 0.9 * g, perde: p, kanal, yanki: yan, onc: 9, gecikme: an }); if (s.mekanik.length) this.oynat({ tampon: this.cesit('m' + silah, s.mekanik), guc: 0.9 * s.mekGuc * rast(0.15), perde: rast(0.04), kanal, onc: 6, gecikme: an + s.mekAn * rast(0.12), pan: 0.12 });
+    this.artciKes('ben'); this.artci.set('ben', this.oynat({ tampon: s.kuyruk, guc: 0.9 * g, perde: p, kanal, onc: 7, gecikme: an })); if (sk.tini) this.cal('tini_' + sk.tini, { guc: 0.5, oyna: 0.05, kanal: 'silah' }); this.kis(this.yol.ortam, this.ayar.ortam * 0.5, this.ayar.ortam, 0.25);
   }
   atisYerde(silah, p, din, dunya, guc = 1) { // başkasının silahı: yakın sürüm uzaklaştıkça uzak sürüme döner, gümbürtü sesin yolu kadar gecikir
     if (!this.calisir) return; const s = this.al('silah:' + silah); if (!s) return; const kat = s.sus ? 'sessizSilah' : 'silah', q = this.yerBilgi(p, din, kat, dunya), m = yakinUzak(q.u), k = kategori(kat), or = { yer: q.yer, kanal: this.yol.silah, onc: k.onc }, z = 0.85 * guc * q.d * rast(0.08), per = rast(0.03);
@@ -93,12 +94,13 @@ export class Ses {
   // --- durumlar
   kis(dugum, v, taban, sn) { const t = this.c.currentTime, p = dugum.gain; p.cancelScheduledValues(t); p.setTargetAtTime(v, t, 0.012); p.setTargetAtTime(taban, t + sn, 0.12); }
   onemli(sn = 0.16, v = 0.62) { if (this.calisir) this.kis(this.yol.kisma, v, 1, sn); } // kafa vuruşu, öldürme, spiker: dünya kısa süre geri çekilir
+  sars(v) { this.darbe = Math.max(this.darbe || 0, v); } // ağır darbe: dünya bir an boğulur
   oldum() { this.cal('olum', { guc: 0.95, oyna: 0 }); this.olumT = 2.6; } // dünya boğulur, sonra izleme için yeniden açılır
   canlan() { this.olumT = 0; this.sagir = 0; }
   dinleyici(kam) { if (!this.c) return; const l = this.c.listener, e = kam.matrixWorld.elements, p = kam.position; if (l.positionX) { l.positionX.value = p.x; l.positionY.value = p.y; l.positionZ.value = p.z; l.forwardX.value = -e[8]; l.forwardY.value = -e[9]; l.forwardZ.value = -e[10]; l.upX.value = e[4]; l.upY.value = e[5]; l.upZ.value = e[6]; } else { l.setPosition(p.x, p.y, p.z); l.setOrientation(-e[8], -e[9], -e[10], e[4], e[5], e[6]); } }
   // Her karede: ölüm / sağırlık süzgeci, çevrenin yankısı. dunya.isin(x,y,z,dx,dy,dz,azami) -> {t} | null
   kare(dt, kam, dunya, sagir = 0) {
-    if (!this.calisir) return; const y = this.yol, t = this.c.currentTime; this.olumT = Math.max(0, this.olumT - dt); const o = Math.min(1, this.olumT / 1), f = Math.exp(Math.log(20000) * (1 - o) + Math.log(320) * o), hz = sagir > 0.02 ? Math.min(f, 500 + 15000 * (1 - Math.min(1, sagir)) ** 2) : f; if (Math.abs(hz - (this.hz ?? 0)) > 1) { this.hz = hz; y.dunya.frequency.setTargetAtTime(hz, t, 0.05); }
+    if (!this.calisir) return; this.darbe = Math.max(0, (this.darbe || 0) - dt / 0.6); sagir = Math.max(sagir, this.darbe); const y = this.yol, t = this.c.currentTime; this.olumT = Math.max(0, this.olumT - dt); const o = Math.min(1, this.olumT / 1), f = Math.exp(Math.log(20000) * (1 - o) + Math.log(320) * o), hz = sagir > 0.02 ? Math.min(f, 500 + 15000 * (1 - Math.min(1, sagir)) ** 2) : f; if (Math.abs(hz - (this.hz ?? 0)) > 1) { this.hz = hz; y.dunya.frequency.setTargetAtTime(hz, t, 0.05); }
     if (!dunya || !kam || (this.cevreT -= dt) > 0) return; this.cevreT = 0.35; const p = kam.position, l = []; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.2, q = dunya.isin(p.x, p.y, p.z, Math.cos(a), 0, Math.sin(a), 25); l.push(q ? q.t : 25); } const ust = dunya.isin(p.x, p.y, p.z, 0.02, 1, 0.02, 14); this.acik = aciklik(l, ust ? ust.t : Infinity); y.yAcik.gain.setTargetAtTime(0.95 * this.acik, t, 0.25); y.yKapali.gain.setTargetAtTime(1.15 * (1 - this.acik), t, 0.25);
   }
 

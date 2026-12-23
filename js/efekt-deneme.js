@@ -18,6 +18,6 @@ export function efektDenemesi(R, P) {
   ek('Kör olma', () => { ekran.ac('kor', 1.6); ses.cal('kor', { guc: 0.4 }); }, 2); ek('Sersemleme', () => ekran.ac('sersem', 2.2), 2.4); ek('Yanma', () => ekran.ac('yanma', 2), 2.3); ek('Beşli seri rozeti', () => { hud.rozet(5, { kafa: true, renk: '#ff7a3c' }); ses.cal('oldur5', { guc: 0.6 }); }, 2.2);
   ek('Gövde isabeti, kan kapalı (kıvılcım)', () => { const e = R.ayar.kan; R.ayar.kan = false; vur('govde', 40, 0); R.ayar.kan = e; }); ek('Öldürme, ceset kapalı (ışıklı işaret)', () => { const e = R.ayar.ceset; R.ayar.ceset = false; vur('govde', 155, 0); R.ayar.ceset = e; }, 3.6); ek('Kafa isabeti, ölmeden, kalkanlı', () => vur('kafa', 78, 50, 'tabanca'));
   const tek = P.has('adim') ? +P.get('adim') : null; let i = tek ?? 0, t = 0.8; R.denemeAdlari = A.map((a) => a[0]); R.denemeCal = (n) => A[n][1]();
-  return (dt) => { if (tek !== null && tek < 0) return; t -= dt; if (t > 0) return; const a = A[i]; hud.uyari((i + 1) + ' / ' + A.length + '  ' + a[0], 0); a[1](); t = a[2]; if (tek === null) i = (i + 1) % A.length; };
+  return (dt) => { if (tek !== null && tek < 0) return; t -= dt; if (t > 0) return; const a = A[i]; hud.uyari((i + 1) + ' / ' + A.length + '  ' + a[0], 0, true); a[1](); t = a[2]; if (tek === null) i = (i + 1) % A.length; };
 }
 export { SILAHLAR };

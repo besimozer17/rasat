@@ -45,7 +45,7 @@ export function vurusSesleri({ bolge = 'govde', kalkan = false, kirildi = false 
 // Öldürme onayı: seri 1..5 basamak, 5'ten sonrası 5'te kalır; kafadan ise metal katman; takım silme 5. basamağın üstüne
 export function oldurmeSesleri({ seri = 1, kafa = false, silindi = false }) { const n = kis(Math.round(seri), 1, 5), l = [['oldur' + n, 0.72, 0.05]]; if (kafa) l.push(['oldurKafa', 0.42, 0.06]); if (silindi) l.push(['takimSil', 0.62, 0.42]); return l; }
 // Vurulan kişinin duyduğu
-export function hasarSesleri({ kafa = false, kalkan = false, miktar = 20 }) { const g = kis(0.55 + miktar / 160, 0.55, 1); return kafa ? [['hasarKafa', g, 0]] : kalkan ? [['hasarKalkan', g * 0.85, 0]] : [['hasar', g, 0]]; }
+export function hasarSesleri({ kafa = false, kalkan = false, miktar = 20, kirildi = false }) { const g = kis(0.55 + miktar / 160, 0.55, 1), l = kafa ? [['hasarKafa', g, 0]] : kalkan ? [['hasarKalkan', g * 0.85, 0]] : [['hasar', g, 0]]; if (kirildi) l.push(['kalkanKir', 0.55, 0.02]); return l; }
 // Nova bibi: hızlandıkça tizleşir (saniyede 1, 2, 4, 8)
 export const bipPerde = (hiz) => 1 + 0.06 * Math.log2(Math.max(1, hiz)) * 2;
 

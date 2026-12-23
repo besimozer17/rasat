@@ -137,7 +137,7 @@ export class Raunt {
     const cikti = new Map();
     for (const k of this.kayit.values()) {
       const g = k.ham = girdiler.get(k.no) || k.ham; let d = g.d; // girdi gelmediyse süzülmemiş sonuncusu sürer
-      if (!(d & D.kullan)) { k.maske = false; k.tur = null; } else if ((k.tur = this.islemTuru(k))) { k.maske = true; d &= SERBEST; }
+      if (!(d & D.kullan)) { k.maske = false; k.tur = null; } else if ((k.tur = this.islemTuru(k))) { k.maske = true; d &= SERBEST; if (k.tur !== 'kure') d |= D.comel; /* kurarken ve çözerken kendiliğinden çömelir; bitince / bırakınca kendi Ctrl'si geçerlidir */ }
       if (k.maske) d &= ~D.kullan; // tuş bırakılana dek başka etkileşime gitmez
       cikti.set(k.no, d === g.d ? g : { ...g, d });
     }
