@@ -32,6 +32,8 @@ export class OyuncuGorseli {
   silahSec(ad, skin = 'nobetci') { if (ad === this.silahAdi) return; this.silahAdi = ad; const s = dunyaSilahi(ad, skin); this.a.silahKoy(s.ag, { dayanak: s.dayanak }); this.a.oynat('cek'); }
   pence() { if (this.a.bicimGor) this.a.oynat('pence'); } // biçimdeyken bıçak savurma
   yerlestir(k) { this.a.kok.position.set(k.x, k.y, k.z); this.a.kok.rotation.y = k.yaw; this.golge.position.set(k.x, k.y + 0.025, k.z); }
+  // Host: ekranda olmasa da duruş yürür (hep), çünkü misafirin mermisi bu duruşa göre sayılır. Bayat duruş (sekme gizli, yeni kurulmuş model) kutu vermez.
+  canliKutular(k) { return !this.olu && performance.now() - (this.canT || -1e9) < 250 ? this.kutular(k) : null; }
   // Gerçek duruştan vuruş kapsülleri (dizi biçiminde)
   kutular(k) { this.yerlestir(k); this.kutuL = this.a.kutular(this.kutuL || []); return this.kutuL.map((q) => ({ bolge: q.bolge, a: q.a.toArray(), b: q.b.toArray(), r: q.r })); }
   vuruldu(k, v, guc = 1) { const [x, z] = dondur(-v[0], -v[2], k.yaw); this.a.vuruldu(x, z, guc); }
@@ -42,7 +44,7 @@ export class OyuncuGorseli {
     if (dt > 0) { const x = (k.x - this.ox) / dt, y = (k.y - this.oy) / dt, z = (k.z - this.oz) / dt, h = 1 - Math.exp(-dt * 16), at = Math.hypot(x, z) > 40; this.vx += ((at ? 0 : x) - this.vx) * h; this.vz += ((at ? 0 : z) - this.vz) * h; this.vy = at ? 0 : y; this.ox = k.x; this.oy = k.y; this.oz = k.z; }
     if (this.olu) { this.olumT += dt; const son = this.ceset ? 2.7 : 0.7, c = Math.max(0, Math.min(1, (this.olumT - son) / 0.6)); if (c > 0) this.a.cozul(c); }
     if (o && !this.olu && this.kimlik === 'tebdil') this.a.bicim(bicimi(o), { sure: donusumSn(o) });
-    const gor = this.gorunur && !o?.tepe && !(this.olu && this.olumT > (this.ceset ? 3.35 : 1.35)); this.a.donmus(!!o?.donma); this.a.kok.visible = gor; if (this.isaret) { this.isaret.visible = this.isaretAcik && !this.olu && !o?.tepe; /* gövde duvar arkasında çizilmese de işaret görünür */ this.isaret.position.set(k.x, k.y + 2.02 - 0.55 * (k.comel || 0), k.z); } this.golge.visible = gor && !this.olu && (!o || o.h.yerde) && !this.kip; if (!gor && !this.a.bd) return; // görünmese de dönüşüm tamamlanır (vuruş kutuları biçimden gelir)
+    const gor = this.gorunur && !o?.tepe && !(this.olu && this.olumT > (this.ceset ? 3.35 : 1.35)); this.a.donmus(!!o?.donma); this.a.kok.visible = gor; if (this.isaret) { this.isaret.visible = this.isaretAcik && !this.olu && !o?.tepe; /* gövde duvar arkasında çizilmese de işaret görünür */ this.isaret.position.set(k.x, k.y + 2.02 - 0.55 * (k.comel || 0), k.z); } this.golge.visible = gor && !this.olu && (!o || o.h.yerde) && !this.kip; if (!gor && !this.a.bd && !this.hep) return; this.canT = performance.now(); // görünmese de dönüşüm tamamlanır (vuruş kutuları biçimden gelir)
     this.a.mesafeyeGore(uzak); const [sag, geri] = dondur(this.vx, this.vz, k.yaw), v = { vx: sag, vz: -geri, vy: this.vy || 0, comel: k.comel || 0, yerde: o ? o.h.yerde : true, nisan };
     if (o) {
       const kip = o.canli && gorunmezMi(o) ? (o.takim === 1 || o.takim === 'dost' ? 'dost' : 'dusman') : null; if (kip !== this.kip) { this.kip = kip; this.a.gorunmez(kip); }
