@@ -470,7 +470,7 @@ const SON = {
     const r = w.rast(m.no), f0 = r() * Math.PI * 2, a = t.alt, ara = ([k, u]) => k + (u - k) * r();
     for (let i = 0; i < a.adet; i++) {
       const f = f0 + (i + (r() - 0.5) * 0.4) * Math.PI * 2 / a.adet, h = ara(a.hiz);
-      mermiEkle(w, mermiKur(w.yeniNo(), { ...t.mermi, cekim: a.cekim ?? t.mermi.cekim, x: m.x, y: m.y, z: m.z, vx: Math.cos(f) * h, vy: ara(a.yukari), vz: Math.sin(f) * h, omur: a.omur[0] + a.omur[1] * i, kok: m.kok, sahip: m.sahip, takim: m.takim, yuva: m.yuva, son: 'altBomba', t }));
+      mermiEkle(w, mermiKur(w.yeniNo(), { ...t.mermi, cekim: a.cekim ?? t.mermi.cekim, x: m.x, y: m.y, z: m.z, vx: Math.cos(f) * h, vy: ara(a.yukari) + (a.yukariFark || 0) * i, vz: Math.sin(f) * h, yerPay: a.yerPay || 0, omur: a.omur[0] + a.omur[1] * i, kok: m.kok, sahip: m.sahip, takim: m.takim, yuva: m.yuva, son: 'altBomba', t }));
     }
   },
   curume: (w, m, p, t, b) => curut(w, p, t.curume, b),

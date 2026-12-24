@@ -18,7 +18,7 @@ export class Girdi {
     // yan düğmeler tarayıcıda geri/ileri gitmesin
     addEventListener('mousedown', (e) => bas('Fare' + e.button, e)); addEventListener('mouseup', (e) => { kes(e); birak('Fare' + e.button); }); addEventListener('auxclick', kes); addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('blur', () => this.temizle());
     // Tekerlek: her çentik bir 'bas-bırak' tetiği; sayfa kayması ve Ctrl+tekerlek yakınlaştırması kapalı
-    addEventListener('wheel', (e) => { if (!this.acik || this.menude) return; kes(e); const n = this.centik(e), a = (n > 0 && this.tekerOzel?.()) || ad(n < 0 ? 'TekerYukari' : 'TekerAsagi'); if (a === 'yut') return; if (n && YET.includes(a)) { this.tetik(a); olay(a, true); olay(a, false); } /* zincir: hızlı çevirmede bir çentik bir iş */ else if (n && a) for (let i = Math.abs(n); i > 0; i--) { this.tetik(a); if (!BIT[a] || YET.includes(a)) { olay(a, true); olay(a, false); } } }, { passive: false });
+    addEventListener('wheel', (e) => { if (!this.acik || this.menude) return; kes(e); const n = this.centik(e), a = (n > 0 && this.tekerOzel?.(e.timeStamp / 1000)) || ad(n < 0 ? 'TekerYukari' : 'TekerAsagi'); if (a === 'yut') return; if (n && YET.includes(a)) { this.tetik(a); olay(a, true); olay(a, false); } /* zincir: hızlı çevirmede bir çentik bir iş */ else if (n && a) for (let i = Math.abs(n); i > 0; i--) { this.tetik(a); if (!BIT[a] || YET.includes(a)) { olay(a, true); olay(a, false); } } }, { passive: false });
     addEventListener('mousemove', (e) => { if (!this.acik || document.pointerLockElement !== tuval || Math.abs(e.movementX) > 700) return; const k = ayar.hassasiyet * YAW * Math.PI / 180 * this.zum, ters = ayar.tersFare ? -1 : 1; this.yaw -= e.movementX * k; this.pitch = Math.max(-1.55, Math.min(1.55, this.pitch - e.movementY * k * ayar.dikeyHassas * ters)); this.fx += e.movementX; this.fy += e.movementY * ters; });
   }
   // Kaç çentik döndü (- yukarı). Fare: wheelDelta 120'nin katı; dokunmatik yüzeyde küçük parçalar birikir.
@@ -31,8 +31,9 @@ export class Girdi {
   // Bir sim adımının düğmeleri. Kuyruktaki tetikler arasına bir boş adım girer ki her biri ayrı basış sayılsın.
   bitler(elde, dolu = [1, 1, 1]) { // dolu: boş yuvalar tekerlekte atlanır
     let d = this.vur; for (const a of this.b) d |= BIT[a]; this.vur = 0;
-    if (this.ara) this.ara = false; else if (this.kuyruk.length) { const a = this.kuyruk.shift(), y = a === 'silahSonraki' ? 1 : a === 'silahOnceki' ? -1 : 0; let n = SILAHLAR[elde].yuva - 1; if (y) for (let i = 0; i < 3; i++) { n = (n + y + 3) % 3; if (dolu[n]) break; } d |= BIT[y ? SIRA[n] : a]; this.ara = true; }
-    return d;
+    const ku = this.kuyruk[0], kb = YET.includes(ku) ? BIT[ku] : 0, cak = kb && (d | this.sonD) & kb; // aynı tuş basılıyken gelen tekerlek: ayrı basış olsun diye araya bir boş adım girer
+    if (this.ara) this.ara = false; else if (cak) { if (this.sonD & kb) { if (d & kb) this.kuyruk.shift(); d &= ~kb; } } else if (this.kuyruk.length) { const a = this.kuyruk.shift(), y = a === 'silahSonraki' ? 1 : a === 'silahOnceki' ? -1 : 0; let n = SILAHLAR[elde].yuva - 1; if (y) for (let i = 0; i < 3; i++) { n = (n + y + 3) % 3; if (dolu[n]) break; } d |= BIT[y ? SIRA[n] : a]; this.ara = true; }
+    this.sonD = d; return d;
   }
-  temizle() { this.b.clear(); this.kod.clear(); this.kuyruk.length = 0; this.ara = false; this.teker = 0; this.vur = 0; }
+  temizle() { this.b.clear(); this.kod.clear(); this.kuyruk.length = 0; this.ara = false; this.teker = 0; this.vur = 0; this.sonD = 0; }
 }

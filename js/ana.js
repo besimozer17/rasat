@@ -285,10 +285,14 @@ let dolumO = 0; const DOLUM_SES = [[0.16, 'cikar'], [0.57, 'tak'], [0.73, 'kurma
 function dolumSesi() {
   const f = w.dolum > 0 ? 1 - w.dolum / SILAHLAR[w.elde].dolum : 0; if (SILAHLAR[w.elde].dolumTur !== 'fisek') for (const [t, s] of OZEL_DOLUM[w.elde] || DOLUM_SES) if (dolumO < t && f >= t) { ses.el(w.elde, s, { guc: 0.5 }); if (s === 'kir') for (let i = 0; i < (w.elde === 'sihap' ? 2 : 5); i++) bekle(0.05 + i * 0.03, kovanAt); } dolumO = f; zamanliAdim();
 }
-// Çanta: aşağı tekerlek Q ile aynı işi yapar (at, patlat, sıradakini at...). Çanta bitince tekerlek yine silah değiştirir. Tek çevirişin art arda çentikleri tek iş sayılır.
-let zincirT = -9, centikT = -9; g.tekerOzel = () => {
-  const t = performance.now() / 1000, ayni = t - centikT < 0.13 && t - zincirT < 0.35; centikT = t; if (!ben?.canli || oyuncu.can <= 0 || yd.kilitli) return null;
-  for (const y of ['C', 'Q', 'E']) { const s = ben.yuva?.[y]; if (ben.set?.[y]?.tur !== 'canta' || !s) continue; if (ayni || t - zincirT < 0.12) return 'yut'; if (s.durum === DURUM.YENIDEN || s.hak > 0) { zincirT = t; return 'yet' + y; } if (t - zincirT < 0.6) return 'yut'; }
+// Çanta: aşağı tekerlek Q ile aynı işi yapar. Tek çeviriş (arası 0,16 sn'den kısa çentikler) en çok "patlat + sıradakini at" yapar: yeni atılan çanta çeviriş sürerken patlamaz.
+let zincirT = -9, centikT = -9, zincirIs = null; g.tekerOzel = (t = performance.now() / 1000) => { // t: farenin kendi zamanı, oyun takılsa da çeviriş bölünmez
+  const ayni = t - centikT < 0.16; centikT = t; if (!ben?.canli || oyuncu.can <= 0 || yd.kilitli) return null; if (!ayni && t - zincirT >= 0.25) zincirIs = null;
+  for (const y of ['C', 'Q', 'E']) { const s = ben.yuva?.[y]; if (ben.set?.[y]?.tur !== 'canta' || !s) continue;
+    if ((ayni || t - zincirT < 0.25) && (zincirIs === 'at' || zincirIs === 'son')) return 'yut';
+    if (s.durum === DURUM.YENIDEN && zincirIs !== 'patlat') { zincirIs = s.hak > 0 ? 'patlat' : 'son'; zincirT = t; return 'yet' + y; }
+    if (s.hak > 0) { zincirIs = 'at'; zincirT = t; return 'yet' + y; }
+    if (t - zincirT < 0.6) return 'yut'; }
   return null;
 };
 function zamanliAdim() { for (let i = zamanli.length - 1; i >= 0; i--) if ((zamanli[i][0] -= ADIM) <= 0) zamanli.splice(i, 1)[0][1](); }

@@ -41,7 +41,7 @@ export const YETENEKLER = {
     ad: 'Patlayan Çanta', tur: 'canta', aninda: true, hak: 2, fiyat: 200, atma: 0.02, toparlanma: 0.35, ardisik: 0.1, omur: 5, kurulma: 1.5, can: 20, // ardisik: patlatınca ikinci çanta bu kadar sonra atılabilir (silaha dönüş yine toparlanma)
     mermi: { hiz: 16.5, cekim: 14.3, r: 0.12, temas: 'yapis' },
     // azamiDikey: patlamanın çıkarabileceği en yüksek yukarı hız (m/sn); yatay hız sınırsız birikir
-    patlama: { r: 5, ic: 2, hasar: [15, 50], kendine: 0, dosta: 0, itme: 8, itmeTam: 3.2, tusPay: 0.7, itmeBaskasi: 0.5, azamiDikey: 11 }, miras: 0.8, ultiyle: true, // ultiyle: ulti elden düşmeden atılır · itmeTam: bu uzaklığa dek tam kuvvet · miras: havada atılan çantanın aldığı oyuncu hızı payı
+    patlama: { r: 5, ic: 2, hasar: [15, 50], kendine: 0, dosta: 0, itme: 9, itmeR: 12, itmeTam: 7.5, dikeyPay: 0.8, tusPay: 0.7, itmeBaskasi: 0.5, azamiDikey: 13 }, miras: 0.8, ultiyle: true, sirala: true, // sirala: patlatmanın hemen ardından gelen basış kaybolmaz, sıradaki çantayı atar · itmeR: kendini itme alanı (hasar alanından geniş) · dikeyPay: itişin en az bu kadarı yukarı · ultiyle: ulti elden düşmeden atılır · itmeTam: bu uzaklığa dek tam kuvvet · miras: havada atılan çantanın aldığı oyuncu hızı payı
   },
   roketatar: {
     ad: 'Barut Topu', tur: 'roketatar', ulti: 8, kusanma: 0.55, atma: 0.05, toparlanma: 0.35, kusanincaHarca: true, pencere: 10, geriTepme: 8,
@@ -52,7 +52,7 @@ export const YETENEKLER = {
     ad: 'Parçalı Çekirdek', tur: 'firlat', son: 'parcali', hak: 1, oldurme: 2, fiyat: 250, kusanma: 0.45, atma: 0.04, toparlanma: 0.45,
     hiz: [18, 6.3], mermi: { cekim: 6.1, r: 0.12, temas: 'sek', sekme: 0.4, surtunme: 0.75, omur: 1 }, // 1 sn: havadayken patlar (24.12 kullanıcı isteği)
     patlama: { r: 5.5, ic: 2.5, hasar: [1, 55], kendine: 1, dosta: 0, itme: 0 },
-    alt: { adet: 4, r: 5.25, hiz: [3.5, 5.5], yukari: [8, 9], cekim: 20.4, omur: [0.66, 0.04] }, // önce saçılıp yükselir (tepe ~0,4 sn, ~1,8 m), düşerken art arda patlar. omur: ilki, sonrakiler arası fark
+    alt: { adet: 4, r: 5.25, hiz: [2.4, 3.8], yukari: [5.5, 6.3], yukariFark: 1.1, cekim: 14, yerPay: 0.7, omur: [3, 0] }, // saçılıp yükselir, aşağı düşer, yere yerPay kala patlar; yukariFark: her parça bir öncekinden bu kadar hızlı çıkar, sırayla patlarlar
   },
   takipRobotu: {
     ad: 'Sürgün', tur: 'takipRobotu', aninda: true, hak: 1, fiyat: 300, atma: 0.04, toparlanma: 0.35, // tek basış: robot hemen yere iner

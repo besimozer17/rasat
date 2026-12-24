@@ -55,7 +55,7 @@ export function itme(o, ix, iy, iz) {
 }
 
 // Yön = oyuncu − patlama; `tam` uzaklığına dek tam kuvvet, sonra r'ye doğru doğrusal azalır
-export function patlamaItmesi(o, p, r, guc, azamiDikey = Infinity, tam = 0, tusPay = 0) {
+export function patlamaItmesi(o, p, r, guc, azamiDikey = Infinity, tam = 0, tusPay = 0, dikeyPay = 0) {
   const g = govde(o.h), v = [g[0] - p[0], g[1] - p[1], g[2] - p[2]], u = uz(v), f = sinirla(1 - (u - tam) / (r - tam), 0, 1);
   let b = u > 1e-6 ? birim(v) : [0, 1, 0]; const tus = o.g?.d & (D.ileri | D.geri | D.sag | D.sol);
   if (tusPay) o.hy.kalkis ??= o.h.y; // kendi patlaması / çapasıyla kazandığı yükseklik düşme hasarına sayılmaz, yalnız kalktığı yerden aşağısı sayılır
@@ -63,6 +63,7 @@ export function patlamaItmesi(o, p, r, guc, azamiDikey = Infinity, tam = 0, tusP
     const y = tusYonu(o.g.d, o.yaw), h = Math.hypot(b[0], b[2]) || 1e-6, q = [b[0] / h * (1 - tusPay) + y[0] * tusPay, b[2] / h * (1 - tusPay) + y[1] * tusPay], n = Math.hypot(...q) || 1, H2 = Math.min(u < 1.6 ? 0.85 : 1, Math.max(h, 0.45)); // yeni bırakılan çanta daha göz hizasındayken de aşağı itmez
     b = [q[0] / n * H2, (u < 1.6 ? 1 : Math.sign(b[1] || 1)) * Math.sqrt(1 - Math.min(1, H2 * H2)), q[1] / n * H2];
   }
+  if (b[1] < dikeyPay && p[1] < o.h.y + boy(o.h)) { const h = Math.hypot(b[0], b[2]) || 1, k = Math.sqrt(1 - dikeyPay ** 2) / h; b = [b[0] * k, dikeyPay, b[2] * k]; } // yandaki ya da uzaktaki çanta da havaya kaldırır
   itme(o, b[0] * guc * f, Math.min(b[1] * guc * f, Math.max(0, azamiDikey - o.h.vy)), b[2] * guc * f);
   return f;
 }

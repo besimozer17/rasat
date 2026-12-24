@@ -41,10 +41,11 @@ export function patlat(w, p, t, b) {
   for (const o of [...w.oyuncular.values()]) {
     if (!o.canli) continue;
     const h = o.h, yk = sinirla(p[1], h.y + 0.1, h.y + boy(h)), u = Math.max(0, uzaklik(p, [h.x, yk, h.z]) - H.yaricap); // gövdenin en yakın yeri
-    if (u >= t.r || !gorulen(w, p, o)) continue;
-    const ben = o === sahip, pay = ben ? t.kendine : o.takim === sahip.takim ? t.dosta : 1;
-    if (t.itme && !sabitMi(o)) patlamaItmesi(o, p, t.r, t.itme * (ben ? 1 : t.itmeBaskasi ?? 0), t.azamiDikey, t.itmeTam, ben ? t.tusPay : 0);
-    if (!b.hasarsiz && pay > 0) w.hasarUygula(o.no, ben && t.oldurmez ? Math.min(Math.round(hasar(u) * pay), Math.ceil(o.can) - 1) : Math.round(hasar(u) * pay), { kaynak: b.sahip, ornek: b.ornek, tur: b.tur, tekSefer: true });
+    const ben = o === sahip, R = ben && t.itmeR || t.r;
+    if (u >= R || !gorulen(w, p, o)) continue;
+    const pay = ben ? t.kendine : o.takim === sahip.takim ? t.dosta : 1;
+    if (t.itme && !sabitMi(o)) patlamaItmesi(o, p, R, t.itme * (ben ? 1 : t.itmeBaskasi ?? 0), t.azamiDikey, t.itmeTam, ben ? t.tusPay : 0, ben ? t.dikeyPay : 0);
+    if (!b.hasarsiz && pay > 0 && u < t.r) w.hasarUygula(o.no, ben && t.oldurmez ? Math.min(Math.round(hasar(u) * pay), Math.ceil(o.can) - 1) : Math.round(hasar(u) * pay), { kaynak: b.sahip, ornek: b.ornek, tur: b.tur, tekSefer: true });
   }
   if (b.hasarsiz) return;
   for (const n of w.vurulabilirler()) {

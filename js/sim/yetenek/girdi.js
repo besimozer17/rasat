@@ -21,6 +21,10 @@ export function istekleriCikar(o, g) {
       if (s.durum === DURUM.NISAN && !yeni) return [{ tur: 'kullan', yuva: o.elde, alt: e === 'sag' }];
     }
   }
+  for (const y of YUVALAR) { // patlatmanın ardından gelen basış beklemeye alınır, yuva hazır olunca atar
+    const s = o.yuva[y], t = o.set[y]; if (!s || !t.sirala) continue;
+    if (s.durum === DURUM.TOPARLANMA && s.hak > 0 && yeni & YETENEK_DUGME[y]) s.sira = true; else if (s.sira && s.durum !== DURUM.TOPARLANMA) { s.sira = false; if (s.durum === DURUM.BOSTA && !(yeni & YETENEK_DUGME[y])) l.push({ tur: 'kusan', yuva: y }); }
+  }
   if (!yeni) return l;
   for (const y of YUVALAR) {
     const s = o.yuva[y], t = o.set[y];

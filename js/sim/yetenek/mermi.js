@@ -34,7 +34,8 @@ export function mermiAdim(m, dunya, dt, nisan = null, hedefBul = null) {
   if (m.yapisik) { if (!m.parca?.kalkti) return null; m.yapisik = false; m.parca = null; } // tutunduğu parça kırıldı: düşer
   if (m.bekleyen) return null;
   if (m.kavis) kavisAdim(m, dt, nisan);
-  if (m.durdu) return null;
+  if (m.durdu) return m.yerPay ? 'sure' : null;
+  if (m.yerPay && m.vy < 0 && dunya.isin(m.x, m.y, m.z, 0, -1, 0, m.yerPay)) return 'sure'; // düşerken yere yaklaşınca patlar
   let sonuc = null, kalan = dt;
   const cekim = m.birakildi ? m.serbestCekim : m.cekim;
   m.vy -= cekim * dt / 2;

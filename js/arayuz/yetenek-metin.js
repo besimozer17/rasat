@@ -56,7 +56,7 @@ export const ACIKLAMA = {
 };
 // Nasıl kullanılır: en çok iki kısa satır (\n ile ayrılır). 'Tuş' yeteneğin kendi tuşudur.
 export const KULLANIM = {
-  canta: 'Tuş ya da aşağı tekerlek: fırlat; yeniden: anında patlat. 5 sn yaşar, 1,5 sn sonra hasar da verir.\nErken patlat: yukarı; düşerken: uzağa. Havada aşağı bakıp ikinciyi bırak, hemen patlat: daha uzağa.',
+  canta: 'Tuş ya da aşağı tekerlek: fırlat; yeniden: anında patlat. 5 sn yaşar, 1,5 sn sonra hasar da verir.\nÇift uçuş: Q + tekerlek birlikte → ilki patlar, ikincisi atılır; istediğin an yeniden patlat.',
   cekimCekirdegi: 'Sol tık: at (3 sn uçar, seker). Sağ tık: yanında beklet (8 sn). Yön: tuşa yeniden bas, baktığın yere bir kez döner.\n0,8 sn sonra 6 m içini çeker; çarpan 1,4 sn sersemler, hemen ateş et.',
   atilma: 'Yön: tuşa bas, bastığın hareket tuşu yönüne anında 11 m atılırsın; dururken ileri. Zıplayıp havada da kullanılır.\nSersem ya da ağır kristaldeyken yarı yol gidersin.',
   enerjiBicaklari: 'Sol tık: tek kesici, öldürünce beşi de yenilenir. Sağ tık: kalanların hepsi, yenilenmez.\nKoşarken ve havada da tam isabet, 80 m menzil; süzülmeyle birleştir.',
