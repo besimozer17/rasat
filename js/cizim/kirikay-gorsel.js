@@ -4,9 +4,9 @@ import * as THREE from 'three';
 import { KATMAN as K } from './dokular.js';
 import { renk, carp, karis } from './orgu.js';
 import { dis, merdiven, yuzey, yuzeyCapraz } from './yapi.js';
-import * as V from '../sim/harita-veri.js';
+import * as V from '../sim/harita-ham.js';
 
-const TON = ['#d3d0ee', '#b7c1e4', '#dfcbe0'].map(renk), AYTASI = renk('#ddd8f0'), KOYU = renk('#4a4a78'), GECE = renk('#2c2b4e'), BAKIR = renk('#d08f63'), PIRINC = renk('#d9b36a'), KAYA = [0.78, 0.68, 1.15], KAYA2 = [0.42, 0.36, 0.66], GOVDE = renk('#a9a6cf');
+const TON = ['#efe6dc', '#cfdce6', '#f0d3c4'].map(renk), AYTASI = renk('#f1e9e2'), KOYU = renk('#5d6b93'), GECE = renk('#3d456e'), BAKIR = renk('#d08f63'), PIRINC = renk('#d9b36a'), KAYA = [0.92, 0.80, 1.0], KAYA2 = [0.55, 0.46, 0.64], GOVDE = renk('#c4c3d2');
 const KEHRIBAR = renk('#ffa04d'), TURKUAZ = renk('#35d8cb'), MOR = renk('#a57bff'), PEMBE = renk('#ff7fa8');
 const ISIK = { [KEHRIBAR]: [1.15, 0.52, 0.10], [TURKUAZ]: [0.10, 0.78, 0.72], [MOR]: [0.52, 0.30, 1.05], [PEMBE]: [1.0, 0.35, 0.5] };
 export const TABELA = { A: '#e8792c', B: '#0f9c94', yazi: '#fdf4ff', levha: '#34335f', kenar: '#d9b36a', font: '"Trebuchet MS",sans-serif', isik: ['#ffffff', 0.45] };

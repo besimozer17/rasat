@@ -68,11 +68,13 @@ export function robotlarAdim(w) {
     if (n.sicrama) { sicramaAdim(w, n); continue; }
     const r = n.t.robot;
     n.kalan -= ADIM;
+    if (n.kalan <= 1e-9 && n.kilit && n.hedef) { robotPatla(w, n); continue; } // kovalarken süresi bitti: olduğu yerde patlar
     if (n.kalan <= 1e-9 || n.y < -30) { robotKaldir(w, n, 'sure'); continue; }
     if (r.sure - n.kalan < r.kurulma - 1e-9 && !n.alarm) { yuru(w, n, 0, r.r, r.boy); continue; } // açılıyor: süreden sayılır
     const h = hedefAra(w, n);
     if (h) {
-      if (!n.alarm) { n.alarm = true; n.kalan = Math.max(n.kalan, r.kovalama); w.olay('robotAlarm', { robot: n.no, hedef: h.o.no }); }
+      if (!n.alarm) { n.alarm = true; w.olay('robotAlarm', { robot: n.no, hedef: h.o.no }); }
+      if (!n.kilit && n.kalan <= r.sonAn) { n.kilit = true; n.kalan += r.sonEk; } // ömür sabittir; yalnız son saniyede hedef görüyorsa bir kez uzar: ona gidip patlar
       n.hedef = h.o.no; n.yaw = Math.atan2(-(h.o.h.x - n.x), -(h.o.h.z - n.z));
       if (h.u <= r.sicramaUzak) { n.sicrama = { kalan: r.sicramaSure, son: govde(h.o.h) }; w.olay('robotSicradi', { robot: n.no, hedef: n.hedef }); continue; }
     } else n.hedef = 0;

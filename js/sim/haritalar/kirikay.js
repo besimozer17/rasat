@@ -88,7 +88,7 @@ export const KEMERLER = [
 // billur: kristal kümesi, sutun: ışıklı direk, yorunge: yörünge küresi, mercek: devrik dev mercek
 export const SIPERLER = [
   // A
-  { tur: 'mercek', x: 0.4, z: -26, r: 1.5, y: 3, h: 2.4, kapali: true },
+  { tur: 'mercek', x: -0.9, z: -26, r: 1.5, y: 3, h: 2.4, kapali: true },
   { tur: 'kasa', x0: 5.4, x1: 7, z0: -25.6, z1: -24, y: 3, h: 2.3 }, { tur: 'kasa', x0: 5.6, x1: 6.7, z0: -24, z1: -22.9, y: 3, h: 1.1 },
   { tur: 'blok', x0: -7.4, x1: -6.8, z0: -28, z1: -24.6, y: 3, h: 1.3 },
   { tur: 'blok', x0: -11.6, x1: -8.6, z0: -20.4, z1: -19.8, y: 3, h: 1.3 },
@@ -111,11 +111,12 @@ export const SIPERLER = [
   { tur: 'kasa', x0: 0.2, x1: 1.3, z0: 4.4, z1: 5.5, y: 0, h: 1.1 },
   // yollar
   { tur: 'kasa', x0: 31.2, x1: 32.8, z0: -26.4, z1: -24.6, y: 3, h: 2.3 }, { tur: 'perde', x0: 31, x1: 35.4, z0: -19.4, z1: -18.8, y: 3, h: 2.9 }, { tur: 'billur', x: 36, z: -32.8, r: 0.9, y: 3, h: 2.4, kapali: true },
-  { tur: 'kasa', x0: 22, x1: 23.6, z0: -34, z1: -32.2, y: 3, h: 2.3 }, { tur: 'perde', x0: 16.6, x1: 17.2, z0: -32.4, z1: -28.9, y: 3, h: 2.9 },
-  { tur: 'billur', x: 23.4, z: 15.6, r: 0.9, y: 0, h: 2.4, kapali: true }, { tur: 'perde', x0: 32.6, x1: 36, z0: 16.4, z1: 17, y: 0, h: 2.9 }, { tur: 'billur', x: 30.6, z: 20.4, r: 0.95, y: 0, h: 2.4, kapali: true }, { tur: 'blok', x0: 26, x1: 29, z0: 18.2, z1: 18.8, y: 0, h: 1.3 },
+  { tur: 'kasa', x0: 22, x1: 23.6, z0: -34, z1: -32.2, y: 3, h: 2.3 }, { tur: 'perde', x0: 16.6, x1: 17.2, z0: -32.4, z1: -28.5, y: 3, h: 2.9 },
+  { tur: 'billur', x: 23.4, z: 15.6, r: 0.9, y: 0, h: 2.4, kapali: true }, { tur: 'perde', x0: 32.6, x1: 36, z0: 15.2, z1: 15.8, y: 0, h: 2.9 }, { tur: 'billur', x: 30.6, z: 20.4, r: 0.95, y: 0, h: 2.4, kapali: true }, { tur: 'blok', x0: 26, x1: 29, z0: 18.2, z1: 18.8, y: 0, h: 1.3 },
   { tur: 'kasa', x0: 22.2, x1: 23.8, z0: 25, z1: 26.6, y: 0, h: 2.3 }, { tur: 'perde', x0: 15, x1: 15.6, z0: 28, z1: 31.5, y: 0, h: 2.9 }, { tur: 'blok', x0: 20, x1: 20.6, z0: 30.8, z1: 33, y: 0, h: 1.3 },
   { tur: 'perde', x0: 29.4, x1: 30, z0: -7.3, z1: -2.6, y: 2, h: 2.9 }, { tur: 'perde', x0: 29.4, x1: 30, z0: 2, z1: 9, y: 2, h: 2.9 },
-  { tur: 'kasa', x0: -31.8, x1: -30.2, z0: -23.6, z1: -22, y: 3, h: 2.3 }, { tur: 'perde', x0: -20.8, x1: -20.2, z0: -21.7, z1: -18.5, y: 3, h: 2.9 }, { tur: 'perde', x0: -29.9, x1: -26, z0: 17, z1: 17.6, y: 0, h: 2.9 },
+  { tur: 'kasa', x0: -31.8, x1: -30.2, z0: -23.6, z1: -22, y: 3, h: 2.3 }, { tur: 'perde', x0: -20.8, x1: -20.2, z0: -21.7, z1: -18.5, y: 3, h: 2.9 }, { tur: 'perde', x0: -32, x1: -28, z0: 17, z1: 17.6, y: 0, h: 2.9 },
+  { tur: 'perde', x0: -23.4, x1: -22.8, z0: 21.6, z1: 25.3, y: 0, h: 2.9 },
   { tur: 'billur', x: -31, z: 25.8, r: 0.9, y: 0, h: 2.4, kapali: true }, { tur: 'blok', x0: -35.6, x1: -35, z0: -3, z1: 3, y: 2, h: 1.3 },
 ];
 
@@ -189,7 +190,7 @@ export const KUKLALAR = [
   { x: -3, z: -29 }, { x: -8, z: -34.2 }, { x: 4, z: -20 }, { yol: [[-9, -22], [3, -22]], hiz: 2.6 },
   { x: -10, z: 24 }, { x: -14, z: 34 }, { yol: [[-6, 31], [1, 31]], hiz: 5.4 }, { x: 5, z: 25 },
   { x: -10, z: 5 }, { yol: [[9, -5], [9, 5]], hiz: 3 }, { x: 2, z: 6.6, comel: true }, { x: 0.5, z: 11 },
-  { yol: [[14, -32.6], [28, -32.6]], hiz: 2.6 }, { x: 26, z: 26 }, { x: 34, z: -20 }, { yol: [[24.5, 17], [34, 16]], hiz: 4 },
+  { yol: [[14, -32.6], [28, -32.6]], hiz: 2.6 }, { x: 26, z: 26 }, { x: 34, z: -20 }, { yol: [[24.5, 17], [34, 18]], hiz: 4 },
 ];
 
 // Küçük haritadaki yazı ayarları

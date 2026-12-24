@@ -1,6 +1,6 @@
 // Kadro veri tablosu: oyunun kullanacağı ad, rol, tanıtım ve renkler.
-import poyraz from './poyraz.js'; import kor from './kor.js'; import fitil from './fitil.js'; import vektor from './vektor.js'; import esik from './esik.js'; import maresal from './maresal.js'; import mercan from './mercan.js'; import perde from './perde.js'; import yas from './yas.js'; import omurgakiran from './omurgakiran.js'; import tebdil from './tebdil.js';
-export const MODEL = { poyraz, kor, fitil, vektor, esik, maresal, mercan, perde, yas, omurgakiran, tebdil };
+import poyraz from './poyraz.js'; import kor from './kor.js'; import fitil from './fitil.js'; import vektor from './vektor.js'; import esik from './esik.js'; import maresal from './maresal.js'; import mercan from './mercan.js'; import perde from './perde.js'; import yas from './yas.js'; import omurgakiran from './omurgakiran.js'; import tebdil from './tebdil.js'; import cakin from './cakin.js'; import tutsu from './tutsu.js';
+export const MODEL = { poyraz, kor, fitil, vektor, esik, maresal, mercan, perde, yas, omurgakiran, tebdil, cakin, tutsu };
 // tarz: bekleme ve hareket kişiliği (animasyon.js okur)
 export const KADRO = [
   { kimlik: 'poyraz', ad: 'POYRAZ', rol: 'Öncü', tanitim: 'Havanın yer değiştirebildiği bir dünyadan geldi. Basınç halkaları bileğinde, rüzgâr her zaman bir adım önünde.', renk: '#2a62ff', renk2: '#e08a4a', tarz: { zipZip: 1, hiz: 1.15, egil: -0.03, agirlik: 0.8 } },
@@ -14,5 +14,7 @@ export const KADRO = [
   { kimlik: 'yas', ad: 'YAS', rol: 'Öncü', tanitim: 'Kimsenin yasını tutmadığı ölülerin evreninden. Düşenlerin ruhunu kafesine alır; her biri onu biraz daha ayakta tutar.', renk: '#ff5fa8', renk2: '#7fe8dc', kure: '#59e0d2', tarz: { hayalet: 1, suzul: 1.3, salin: 0.6, hiz: 0.7, egil: 0.0, agirlik: 0.6 } },
   { kimlik: 'omurgakiran', ad: 'OMURGAKIRAN', rol: 'Öncü', tanitim: 'Gökyüzü büyüklüğünde bir yaratığın son omurgasını sırtında taşır. O omurga hâlâ canlıdır; dimdik durabilen kimseyi de sevmez.', renk: '#b8f25a', renk2: '#e6dcc0', tarz: { omuz: 1, salin: 0.5, hiz: 0.75, egil: -0.09, agirlik: 1.15 } },
   { kimlik: 'tebdil', ad: 'AZMAN', rol: 'Öncü', tanitim: 'Kimsenin tek bir bedende doğmadığı bir evrenden. Dört biçimini üstünde taşır; hangisinin asıl olduğunu kendisi de unuttu.', renk: '#f04ae0', renk2: '#1c6a70', tarz: { kipir: 0.6, salin: 0.6, hiz: 0.9, egil: -0.06, agirlik: 0.85 } },
+  { kimlik: 'cakin', ad: 'ÇAKIN', rol: 'Öncü', tanitim: 'Bütün hatları ölmüş bir tramvay şehrinin son bakımcısı. Sırtındaki pantograf havada kalan son akımı toplar; o akımı tüketmenin tek yolu durmamaktır.', renk: '#d9f216', renk2: '#6e3420', tarz: { kipir: 0.7, zipZip: 0.6, hiz: 1.3, egil: -0.07, agirlik: 0.95 } },
+  { kimlik: 'tutsu', ad: 'TÜTSÜ', rol: 'Perdeleyici', tanitim: 'Köy köy gezen bir buhurcu. Sırtındaki buhurdanın közü sönmedikçe kendisi de sönmez; ama köz her dönüşün bedelini ister.', renk: '#3fc08a', renk2: '#e6dcc2', tarz: { sakin: 1, salin: 0.7, hiz: 0.7, egil: -0.03, agirlik: 1.05 } },
 ];
 export const kadroBul = (k) => KADRO.find((x) => x.kimlik === k) || KADRO[0];

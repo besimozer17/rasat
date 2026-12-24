@@ -29,8 +29,9 @@ function gurultu3B() {
 const ON = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, transparent: true, depthWrite: false };
 const CIFT = { side: THREE.DoubleSide, forceSinglePass: true };
 // tür → [geometri, köşe, parça, malzeme ayarı, çizim sırası, ek]
-const TUR = {
+export const TUR = {
   duman: ['kure', G.V_DUMAN, G.F_DUMAN, CIFT, 0], patlama: ['kure', G.V_DUMAN, G.F_DUMAN, { ...CIFT, defines: { PATLAMA: 1 } }, 0], tul: ['kure', G.V_DUZ, G.F_TUL, ON, 6],
+  patlak: ['kare', G.V_PATLAK, G.F_PATLAK, { ...ON, ...CIFT }, 6],
   enerji: ['kure', G.V_DUZ, G.F_KURE, { ...ON, defines: { MOD: 0 } }, 7], kabuk: ['kure', G.V_DUZ, G.F_KURE, { ...ON, defines: { MOD: 1 } }, 8], cekim: ['kure', G.V_DUZ, G.F_KURE, { ...ON, defines: { MOD: 2 } }, 7],
   kirilma: ['kure', G.V_DUZ, G.F_KIRILMA, { ...ON, arka: 1 }, 3], ortu: ['kure', G.V_DUZ, G.F_ORTU, { ...ON, side: THREE.BackSide }, 40],
   alevduvar: ['serit2', G.V_DUVAR, G.F_DUVAR, { ...CIFT, defines: { MOD: 0 }, yol: 1 }, 0], isiduvar: ['serit2', G.V_DUVAR, G.F_DUVAR, { ...ON, ...CIFT, arka: 1, defines: { MOD: 2 }, yol: 1 }, 7], yanikiz: ['serit2', G.V_DUVAR, G.F_DUVAR, { ...ON, ...CIFT, defines: { MOD: 3 }, yol: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }, 1], dalga: ['serit2', G.V_DUVAR, G.F_DUVAR, { ...ON, ...CIFT, defines: { MOD: 1 }, duvar: 1 }, 5],
@@ -44,10 +45,10 @@ const TUR = {
 };
 ['alev', 'don', 'devre', 'tehlike', 'leke', 'basinc', 'isik', 'gecit', 'perdeyer', 'hale', 'mezar', 'feryat', 'hafif', 'bataklik', 'elektrik'].forEach((a, i) => { TUR['z_' + a] = ['kare', G.V_DUZ, G.F_ZEMIN, { ...ON, defines: { MOD: i }, polygonOffset: true, polygonOffsetFactor: -2 - i * .1, polygonOffsetUnits: -2 }, i === 4 ? 1 : 2]; });
 ['isin', 'ruzgar', 'sifa', 'perde', 'huzme', 'ruh', 'koni', 'hortum'].forEach((a, i) => { TUR['s_' + a] = [a === 'koni' ? 'koni' : a === 'hortum' ? 'huni' : 'silindir', G.V_DUZ, G.F_SUTUN, { ...ON, ...CIFT, defines: { MOD: i } }, 6]; });
-const NESNE_AD = ['canta', 'robot', 'bomba', 'mini', 'roket', 'yakici', 'cihaz', 'bicak', 'disk', 'ayna', 'cekirdek', 'kristal'];
+const NESNE_AD = ['canta', 'robot', 'bomba', 'mini', 'roket', 'yakici', 'cihaz', 'bicak', 'disk', 'ayna', 'cekirdek', 'kristal', 'sarj', 'buhurdan'];
 for (const a of NESNE_AD) TUR['n_' + a] = ['n_' + a, G.V_NESNE, G.F_NESNE, {}, 0];
-const COK = { ark: 2, icme: 2, ruh: 2, ip: 2, z_mezar: 2, duman: 3, tul: 3, z_hale: 3, patlama: 3, kabuk: 2, serit: 4, govde: 3, cam: 5, vurgu: 2, z_gecit: 2, s_isin: 2, z_isik: 2, dalga: 2, kati: 2, enerji: 2, yansima: 2, z_leke: 2, z_basinc: 2, s_ruzgar: 2, halka: 3 };
-const ORNEKLI = { halka: 8, kristal: 48, z_mezar: 8, s_ruh: 8, vurgucok: 8 };
+export const COK = { patlak: 3, ark: 2, icme: 2, ruh: 2, ip: 2, z_mezar: 2, duman: 3, tul: 3, z_hale: 3, patlama: 3, kabuk: 2, serit: 4, govde: 3, cam: 5, vurgu: 2, z_gecit: 2, s_isin: 2, z_isik: 2, dalga: 2, kati: 2, enerji: 2, yansima: 2, z_leke: 2, z_basinc: 2, s_ruzgar: 2, halka: 3 };
+export const ORNEKLI = { halka: 8, kristal: 48, z_mezar: 8, s_ruh: 8, vurgucok: 8 };
 
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(), _sf = new THREE.Vector2();
 const AD7 = ['a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6'], BOS = {};
@@ -84,7 +85,7 @@ export class EfektMotoru {
   geometri(ad) { return this.geo[ad] ??= ({ kure: () => new THREE.IcosahedronGeometry(1, 14), kare: () => { const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); return g; }, silindir: () => { const g = new THREE.CylinderGeometry(1, 1, 1, 40, 1, true); g.translate(0, .5, 0); return g; }, huni: () => { const L = []; for (let i = 0; i <= 14; i++) { const y = i / 14; L.push(new THREE.Vector2(.12 + .88 * Math.pow(y, 1.5), y)); } return new THREE.LatheGeometry(L, 40); }, koni: () => { const g = new THREE.CylinderGeometry(1, .02, 1, 40, 1, true); g.translate(0, .5, 0); g.rotateX(-Math.PI / 2); return g; }, serit2: () => new THREE.PlaneGeometry(1, 1, 56, 8), izserit: () => new THREE.PlaneGeometry(1, 1, 126, 1), halka: () => new THREE.PlaneGeometry(2, 2), kristal: kristalGeo, siluet: siluetGeo,
     serit: () => { const P = [], I = []; for (let i = 0; i < 24; i++) { P.push(i, 0, 0, i, 1, 0); if (i < 23) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); return g; } }[ad] || (() => nesneGeo(ad.slice(2))))(); }
   yeni(tur) { const [ga, v, f, ay, sira] = TUR[tur], m = this.malzeme(v, f, ay); let ag;
-    if (ga === 'dil' || ga === 'bag') { const n = 36, b = new THREE.PlaneGeometry(1, 1, 1, ga === 'bag' ? 28 : 1), g = new THREE.InstancedBufferGeometry(); g.index = b.index; g.setAttribute('position', b.attributes.position); g.setAttribute('uv', b.attributes.uv); for (const a of ['a0', 'a1']) g.setAttribute(a, new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4)); g.instanceCount = 0; ag = new THREE.Mesh(g, m); }
+    if (ga === 'dil' || ga === 'bag') { const n = 64, b = new THREE.PlaneGeometry(1, 1, 1, ga === 'bag' ? 28 : 1), g = new THREE.InstancedBufferGeometry(); g.index = b.index; g.setAttribute('position', b.attributes.position); g.setAttribute('uv', b.attributes.uv); for (const a of ['a0', 'a1']) g.setAttribute(a, new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4)); g.instanceCount = 0; ag = new THREE.Mesh(g, m); }
     else if (ORNEKLI[tur] || tur.startsWith('n_')) { const n = ORNEKLI[tur] || 8; let g = this.geometri(ga); if (tur === 'kristal') { g = g.clone(); g.setAttribute('aB', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4)); } ag = new THREE.InstancedMesh(g, m, n); }
     else ag = new THREE.Mesh(this.geometri(ga), m);
     ag.frustumCulled = false; ag.renderOrder = sira; ag.userData.tur = tur; ag.visible = false; ag.u = {}; for (const k in m.uniforms) ag.u[k] = m.uniforms[k]; if (ay.arka) ag.onBeforeRender = (r) => this.arkaKopya(r); this.kok.add(ag); return ag; }

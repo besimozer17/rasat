@@ -7,7 +7,13 @@ const gren = (g, r, n, a, k = 1.6) => { for (let i = 0; i < n; i++) { g.fillStyl
 const cizik = (g, r, n, renk) => { g.strokeStyle = renk; for (let i = 0; i < n; i++) { const x = r() * EN, y = r() * BOY, u = 8 + r() * 40; g.lineWidth = 0.5 + r() * 0.8; g.beginPath(); g.moveTo(x, y); g.lineTo(x + u, y + (r() - 0.5) * 12); g.stroke(); } };
 
 const DESEN = {
-  duz(g, r) { g.fillStyle = '#fff'; g.fillRect(0, 0, EN, BOY); gren(g, r, 9000, 0.05); cizik(g, r, 40, 'rgba(60,50,40,.16)'); g.fillStyle = 'rgba(40,42,44,.85)'; g.font = '700 17px "Trebuchet MS",sans-serif'; g.fillText('RSTH · 09', 392, 262); for (let i = 0; i < 4; i++) g.fillRect(500 + i * 9, 250, 4, 13); },
+  duz(g, r) { // gözlemevi donanımı: grafit gövde, fildişi hat, pirinç derece cetveli
+    const k = g.createLinearGradient(0, 0, 0, BOY); k.addColorStop(0, '#565d63'); k.addColorStop(0.5, '#3f464c'); k.addColorStop(1, '#2c3237'); g.fillStyle = k; g.fillRect(0, 0, EN, BOY);
+    g.strokeStyle = 'rgba(255,255,255,.035)'; g.lineWidth = 1; for (let y = 0; y < BOY; y += 3) { g.beginPath(); g.moveTo(0, y + r()); g.lineTo(EN, y + r()); g.stroke(); }
+    g.strokeStyle = 'rgba(12,15,18,.6)'; g.lineWidth = 2; for (const x of [150, 330, 560, 760, 900]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 26, BOY); g.stroke(); } g.strokeStyle = 'rgba(255,255,255,.10)'; g.lineWidth = 1; for (const x of [152, 332, 562, 762, 902]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 26, BOY); g.stroke(); }
+    g.fillStyle = '#d8cfb8'; g.fillRect(0, 226, EN, 7); g.fillStyle = '#c0914a'; for (let x = 0; x < EN; x += 8) g.fillRect(x, 236, 1.6, x % 40 ? 5 : 11);
+    gren(g, r, 7000, 0.045); cizik(g, r, 70, 'rgba(220,226,230,.10)'); g.fillStyle = 'rgba(224,216,196,.85)'; g.font = '700 15px "Trebuchet MS",sans-serif'; g.fillText('RSTH · 09', 392, 268); for (let i = 0; i < 4; i++) g.fillRect(490 + i * 9, 257, 4, 12);
+  },
   oksit(g, r) {
     g.fillStyle = '#a8683a'; g.fillRect(0, 0, EN, BOY);
     for (let i = 0; i < 420; i++) { const x = r() * EN, y = r() * BOY, q = 10 + r() * 56, k = g.createRadialGradient(x, y, 0, x, y, q), c = ['94,176,150', '64,140,126', '140,206,178', '196,122,66'][(r() * 4) | 0]; k.addColorStop(0, 'rgba(' + c + ',' + (0.35 + r() * 0.4) + ')'); k.addColorStop(1, 'rgba(' + c + ',0)'); g.fillStyle = k; g.fillRect(x - q, y - q, q * 2, q * 2); }

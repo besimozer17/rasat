@@ -11,27 +11,28 @@ const SURERKEN_BASILAN = ['haritaIsinlanma', 'aynaKirigi', 'bicim']; // ETKİN i
 export function istekleriCikar(o, g) {
   const yeni = g.d & ~o.oncekiD, l = [];
   o.oncekiD = g.d;
-  { // kuşanma bitmeden basılan onay kaybolmaz: hazır olduğu adımda kullanılır (tık ise düğme hâlâ basılıysa)
+  { // kuşanma bitmeden basılan onay kaybolmaz: hazır olduğu adımda kullanılır (kısa tık da sayılır)
     const s = o.elde && o.yuva[o.elde], t = o.elde && o.set[o.elde];
-    if (s && !t.haritadan && s.durum === DURUM.KUSANIYOR) {
+    if (s && !t.haritadan && !t.surekli && s.durum === DURUM.KUSANIYOR) {
       if (t.tekrar === 'onay') { if (yeni & YETENEK_DUGME[o.elde]) { s.erken = 'tus'; return l; } }
       else if (yeni & D.ates) s.erken = 'sol'; else if (yeni & D.nisan && t.tekrar !== 'dondur') s.erken = 'sag';
     } else if (s?.erken) {
       const e = s.erken; s.erken = null;
-      if (s.durum === DURUM.NISAN && !yeni && (e === 'tus' || g.d & (e === 'sol' ? D.ates : D.nisan))) return [{ tur: 'kullan', yuva: o.elde, alt: e === 'sag' }];
+      if (s.durum === DURUM.NISAN && !yeni) return [{ tur: 'kullan', yuva: o.elde, alt: e === 'sag' }];
     }
   }
   if (!yeni) return l;
   for (const y of YUVALAR) {
     const s = o.yuva[y], t = o.set[y];
-    if (!s || !(yeni & YETENEK_DUGME[y])) continue;
+    if (!s || !(yeni & YETENEK_DUGME[y]) || t.tur === 'simsekKosu') continue; // koşu hareket adımında yürür (cakin.js)
     let tur = 'kusan';
     if (s.durum === DURUM.YENIDEN || (s.durum === DURUM.ETKIN && SURERKEN_BASILAN.includes(t.tur))) tur = 'yeniden';
     else if (s.durum === DURUM.NISAN || s.durum === DURUM.KUSANIYOR) tur = t.tekrar === 'dondur' ? 'dondur' : t.tekrar === 'onay' ? 'kullan' : 'iptal';
     l.push({ tur, yuva: y });
   }
   const elde = o.elde && o.yuva[o.elde], t = o.elde && o.set[o.elde];
-  if (elde && elde.durum === DURUM.NISAN && t.tekrar !== 'onay') {
+  if (elde && t.surekli) { /* Canlı Hat: tuş basılı kaldıkça hatAdim yürütür */ }
+  else if (elde && elde.durum === DURUM.NISAN && t.tekrar !== 'onay') {
     if (yeni & D.ates && !t.haritadan) l.push({ tur: 'kullan', yuva: o.elde, alt: false });
     else if (yeni & D.nisan && t.tekrar !== 'dondur' && (!t.haritadan || t.tur === 'haritaDumani')) l.push({ tur: 'kullan', yuva: o.elde, alt: true });
   } else if (!elde && yeni & D.ates) {

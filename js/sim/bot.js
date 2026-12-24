@@ -24,7 +24,8 @@ import { varsayilanGezinme, Yolcu } from './gezinme.js';
 import { YETENEK_DUGME as YD } from './yetenek/girdi.js';
 import { DURUM, alinirMi, hazirMi } from './yetenek/durum.js';
 import { mermiAdim, mermiKur } from './yetenek/mermi.js';
-import { gorunmezMi, kisit } from './yetenek/durum-etkisi.js';
+import { gorunmezMi, kisit, korSonme } from './yetenek/durum-etkisi.js';
+import { oluyken } from './yetenek/tutsu.js';
 
 // --- BÜTÜN ZORLUK AYARLARI. tepki: [enAz, enÇok] sn · hata: nişan hatası (derece; zamanla oturur) · oturma: hatanın yarılanma süresi sn · kalan: oturunca hatanın kalan payı
 // donus: bakış yayının sertliği (rad/sn) · azamiDonus: derece/sn · sekme: tepme telafisi payı · kafa: kafaya nişan olasılığı · ongoru: hareketli hedefi izleme payı
@@ -70,7 +71,7 @@ export class Bot {
     if (this.yaw === null) { this.yaw = b.yaw ?? 0; this.pitch = b.pitch ?? 0; }
     const rn = g.raunt?.no ?? 0, evre = g.raunt?.evre || 'oyun';
     if (rn !== this.rauntNo) { this.rauntNo = rn; this.sifirla(); this.alindi = this.novaAlindi = false; this.yerdeT = null; this.yaw = b.yaw ?? this.yaw; this.pitch = 0; this.vy = this.vp = 0; }
-    if (!b.canli) { this.is = null; this.yolcu.dur(); this.d = 0; return girdi(this.seq, 0, this.yaw, this.pitch); }
+    if (!b.canli) { this.is = null; this.yolcu.dur(); this.d = this.oluKarar(b); return girdi(this.seq, this.d, this.yaw, this.pitch); } this.oluT = 0;
     this.goz = { x: h.x, y: gozY(h), z: h.z };
     if (evre === 'alim') {
       if (!this.alindi && this.t >= this.kararT) { this.alindi = true; this.alimlar = alimListesi(this, g); }
@@ -79,7 +80,7 @@ export class Bot {
     this.algi(g);
     if (this.t >= this.kararT) { this.kararT = this.t + KARAR; this.karar(g); }
     const k = { d: 0, dx: 0, dz: 0, dur: false, bak: null, donus: 6, azami: 260 };
-    if (b.susturma) this.susT = this.t + 0.5; this.hareketSec(g, k, dt); this.bakisSec(g, k); this.yetenekYurut(g, k); this.bicimYurut(g, k); this.silahKullan(g, k);
+    if (b.susturma) this.susT = this.t + 0.5; this.hareketSec(g, k, dt); this.bakisSec(g, k); this.yetenekYurut(g, k); this.bicimYurut(g, k); this.kosuYurut(g, k); this.silahKullan(g, k);
     this.dondur(k, dt); this.tuslar(b, k);
     this.d = k.d; return girdi(this.seq, k.d, this.yaw, this.pitch);
   }
@@ -205,7 +206,7 @@ export class Bot {
 
   // --- hareket
   hareketSec(g, k, dt) {
-    const b = g.ben, h = b.h, e = this.gor, gv = this.gorev, kor = (b.etkiler || []).find((q) => q.tur === 'kor' && (q.siddet ?? 1) > 0.4 && q.kalan > 0.25);
+    const b = g.ben, h = b.h, e = this.gor, gv = this.gorev, kor = (b.etkiler || []).find((q) => q.tur === 'kor' && (q.siddet ?? 1) > 0.4 && q.kalan > korSonme(q.sure) * 0.5);
     const git = (p, varis = 0.4) => { const x = p[0] - h.x, z = p[2] - h.z, u = Math.hypot(x, z); if (u > varis) { k.dx = x / u; k.dz = z / u; return true; } return false; };
     if (this.kacis) { git(this.kacis); this.yolcu.bekledi(h); return; } // yanan yerden çık: her şeyden önce
     if (gv.kur || gv.coz) { k.d |= D.kullan; k.dur = true; this.yolcu.bekledi(h); if (!e) return; }
@@ -267,6 +268,7 @@ export class Bot {
     const on = (1.4 / z.donus) * z.ongoru, x = e.x + (e.vx - h.vx) * on, zz = e.z + (e.vz - h.vz) * on, y = e.y + (this.kafaya ? 1.66 - 0.52 * e.comel : 1.2 - 0.46 * e.comel);
     let yaw = this.yonu({ x, z: zz }), pitch = this.egim({ x, y, z: zz });
     this.gercek = { yaw: this.yonu(e) + this.nisanHata.y, pitch: this.egim({ x: e.x, y, z: e.z }) + this.nisanHata.p, u };
+    if (w) w.dengesiz = true; // fareyle karşılama kolaylığı yalnız insanda
     if (w && !g.ben.elde) { yaw -= w.tepmeY * z.sekme * RAD; pitch -= w.tepmeP * z.sekme * RAD; }
     k.yaw = yaw + this.nisanHata.y; k.pitch = pitch + this.nisanHata.p;
   }
@@ -305,7 +307,7 @@ export class Bot {
   }
   dostVar(u) { const x = -Math.sin(this.yaw), z = -Math.cos(this.yaw); return (this.takimim || []).some((q) => { const a = q.x - this.goz.x, c = q.z - this.goz.z, i = a * x + c * z; return i > 0.3 && i < u && Math.abs(a * z - c * x) < 0.45 && Math.abs(q.y + 0.9 - this.goz.y - Math.tan(this.pitch) * i) < 1.1; }); }
   ultiSilahi(g, k) { // elde tutulan ulti silahı (kesiciler, kor topu)
-    const y = g.ben.elde, s = g.ben.yuva[y], e = this.gor, tur = g.ben.set[y].tur; if (tur !== 'enerjiBicaklari' && tur !== 'roketatar') { if (!(this.d & YD.iptal) && (s.durum === DURUM.NISAN || s.durum === DURUM.KUSANIYOR)) k.d |= YD.iptal; return; }
+    const y = g.ben.elde, s = g.ben.yuva[y], e = this.gor, tur = g.ben.set[y].tur; if (tur === 'canliHat') { if (e && this.gercek && s.durum === DURUM.NISAN && this.t >= e.ilk + e.tepki * 0.6 && this.gercek.u < g.ben.set[y].menzil && Math.hypot(sar(this.yaw - this.gercek.yaw), this.pitch - this.gercek.pitch) < Math.atan(0.9 / this.gercek.u)) k.d |= D.ates; return; } /* ışın basılı tutulur */ if (tur !== 'enerjiBicaklari' && tur !== 'roketatar') { if (!(this.d & YD.iptal) && (s.durum === DURUM.NISAN || s.durum === DURUM.KUSANIYOR)) k.d |= YD.iptal; return; }
     if (tur === 'roketatar' && s.pencere > 0 && s.pencere < 0.3 && !e) return;
     if (!e || s.durum !== DURUM.NISAN || !this.gercek || this.t < e.ilk + e.tepki || this.d & D.ates || g.ben.atesKilidi && !g.ben.elde) return;
     if (tur === 'roketatar' && this.gercek.u < 5) return; // kendini patlatma
@@ -340,6 +342,18 @@ export class Bot {
       this.is = { yuva: y, t, q, asama: 'nisan', bas: this.t, dur: !t.aninda && !q.kosarak, ...h }; if (this.is.nokta) this.is.nokta = { ...this.is.nokta }; return;
     }
   }
+  // Ölü Tütsü: önce perdesini indirir (saldırırken bölgenin tutma noktasına, savunurken girişe), sonra küllerinden kalkar
+  oluKarar(b) {
+    if (!b.oluyken) return 0; this.oluT = (this.oluT || 0) + ADIM; if (this.oluT <= ADIM) { this.kulIste = this.r() < 0.35 + this.z.yetenek * 2; this.perdeIste = this.r() < 0.3 + this.z.yetenek * 2; }
+    const E = b.yuva.E, X = b.yuva.X, bas = (q) => (this.d & q ? 0 : q);
+    if (b.elde === 'E') { // haritada: yer seç ve onayla
+      if (E.durum !== DURUM.NISAN) return 0; const gv = this.gorev, p = this.saldiran ? gv.alan?.tutma?.[0]?.yer : gv.giris?.yer; if (!p || Math.hypot(p[0] - b.h.x, p[2] - b.h.z) > b.set.E.menzil - 2 || this.perdeSecti > 1) { this.perdeIste = false; this.perdeSecti = 0; return bas(YD.iptal); }
+      if (!this.perdeSecti) { this.perdeSecti = 1; this.istekler.push({ tur: 'secim', yuva: 'E', hedef: [p[0], p[2]] }); return 0; } this.perdeSecti = 2; return bas(D.nisan);
+    }
+    this.perdeSecti = 0; if (b.oluyken.E && this.perdeIste && this.oluT > 0.5 && this.oluT < 1.6 && hazirMi(E, b.set.E)) { this.perdeIste = this.d & YD.E ? this.perdeIste : false; return bas(YD.E); }
+    return b.oluyken.X && this.kulIste && this.oluT > (E.hak ? 2.2 : 0.8) && hazirMi(X, b.set.X) ? bas(YD.X) : 0;
+  }
+  kosuYurut(g, k) { if (g.ben.kosuyor && (this.gor || this.gorev.kur || this.gorev.coz || this.siper) && !(this.d & YD.E)) k.d |= YD.E; } // Çakın: düşman görününce koşuyu keser, silah aynı anda döner
   bicimYurut(g, k) { // Tebdil: işi biten biçimden erken çıkar
     const q = g.ben.bicim, e = this.gor, gv = this.gorev; if (!q || q.evre !== 'etkin' || q.tur === 'azman') return;
     const cik = gv.kur || gv.coz || (e && q.tur === 'izSuren') || (e && q.tur === 'kivilcim' && g.ben.can > this.z.cekilme && uz2(e, this.goz) < 15);
@@ -404,7 +418,7 @@ export const KURALLAR = {
   // poyraz
   canta: { an: (b, c) => (c.son && !c.gor && c.uSon < 12 ? { nokta: zemin(c.son, 0.6) } : null), yeniden: (b) => b.t - (b.atisT.C ?? 0) > 1.7 }, // 1,5 sn'den önce yalnız iter
   cekimCekirdegi: { an: (b, c) => (c.son && !c.gor && c.uSon > 5 && c.uSon < 22 ? { nokta: zemin(c.son, 1) } : null) },
-  atilma: { oncelik: 2, an: (b, c) => (c.giriyor || (c.gor && c.can < 50) ? { savas: true } : null), yeniden: (b, c) => (c.gor && c.can < 60) || (c.giriyor && c.uGiris < 8) },
+  atilma: { oncelik: 2, an: (b, c) => ((c.giriyor && c.uGiris < 8) || (c.gor && c.can < 50) ? { savas: true } : null) },
   enerjiBicaklari: { an: (b, c) => (c.gor || c.son || c.giriyor ? { silah: true, savas: true } : null) },
   // kor
   atesDuvari: { an: (b, c) => (c.giriyor && c.uGiris < 12 && !c.gor ? { nokta: zemin(c.giris, 1.5) } : girisHedefi(c) ? { nokta: zemin(c.giris, 1.5) } : null) },
@@ -461,6 +475,16 @@ export const KURALLAR = {
   izSuren: { oncelik: 4, an: (b, c) => (!c.gor && b.gecti > 8 && b.t - b.gorT > 8 ? {} : null) },
   gulle: { oncelik: 2, an: (b, c) => { const p = c.gor && c.uGor > 2 && c.uGor < 9 ? c.gor : !c.gor && c.son && c.uSon > 2 && c.uSon < 14 ? c.son : null; return p && { nokta: zemin(p, 1), savas: true }; } },
   azman: { oncelik: 3, an: (b, c) => { const e = c.gor || c.son; return e && uz2(e, b.goz) < 13 && b.takimim.some((q) => uz2(q, b.goz) < 15) && darMi(b, c) ? { savas: true } : null; } },
+  // cakin
+  akimKoridoru: { oncelik: 2, an: (b, c) => (c.giriyor && c.uGiris > 3 && !c.gor ? { nokta: zemin(c.giris, 1.5) } : c.cozuluyor && uz2(c.sp, b.goz) > 8 ? { nokta: zemin(c.sp, 1.5) } : null) },
+  sekenSarj: { an: (b, c) => bombala(c, 6, 22) },
+  simsekKosu: { oncelik: 4, kosarak: true, an: (b, c) => (!c.gor && !c.b.kosuyor && (c.b.pil ?? 0) > 45 && !c.tutuyor && ((c.giriyor && c.uGiris > 7) || (c.kurulu && !b.saldiran) || (b.gecti < 12 && c.guvenli)) ? {} : null) },
+  canliHat: { an: (b, c) => (c.gor || (c.son && c.uSon < 30) || c.giriyor ? { silah: true, savas: true } : null) },
+  // tutsu
+  canPayi: { oncelik: 8, acil: true, an: (b, c) => (c.b.firsatT > 0 && (c.can < 90 || c.gor || c.giriyor) ? { savas: true } : null) },
+  curutenTutsu: { oncelik: 2, an: (b, c) => bombala(c, 5, 22) },
+  buhur: { oncelik: 2, an: (b, c) => { const l = dumanYerleri(c).filter((p) => uz2(p, b.goz) < 58); return l.length ? { harita: l.map((p) => [p.x, p.z]) } : null; } },
+  kullerden: { an: () => null }, // yalnız ölüyken: oluKarar
 };
 
 // --- ALIM. Dönen: [['silah', ad] | ['kalkan', ad] | ['yetenek', yuva], ...] öncelik sırasıyla, toplamı krediyi aşmaz
@@ -496,7 +520,7 @@ export class BotGozleri {
     const w = this.w, o = w.oyuncu(no); let k = this.kayit.get(no);
     if (!k) this.kayit.set(no, (k = { son: -99, gorulen: [], g: { ben: {}, dusmanlar: [], isaretler: [], sesler: [], vuruslar: [], takim: [], alanlar: [], flaslar: [] } }));
     const g = k.g, b = g.ben;
-    Object.assign(b, { no, takim: o.takim, karakter: o.karakter, h: o.h, can: o.can, kalkan: o.kalkan, kalkanTur: o.kalkanTur, canli: o.canli, yaw: o.yaw, pitch: o.pitch, set: o.set, yuva: o.yuva, elde: o.elde, etkiler: o.etkiler, ruh: o.ruh, silah: ek.silah || null });
+    Object.assign(b, { no, takim: o.takim, karakter: o.karakter, h: o.h, can: o.can, kalkan: o.kalkan, kalkanTur: o.kalkanTur, canli: o.canli, yaw: o.yaw, pitch: o.pitch, set: o.set, yuva: o.yuva, elde: o.elde, etkiler: o.etkiler, ruh: o.ruh, firsatT: o.firsatT, pil: o.pil, kosuyor: !!o.hy?.kos?.on, oluyken: o.canli ? null : { E: oluyken(o, 'E'), X: oluyken(o, 'X') }, silah: ek.silah || null });
     g.raunt = ek.raunt; g.spike = ek.spike; g.hesap = ek.hesap; g.sesler.length = g.vuruslar.length = g.dusmanlar.length = 0; g.isaretler = [];
     if (!o.canli) return g;
     b.atesKilidi = w.atesKilidi(no); b.susturma = w.susturma(no); b.bicim = o.bicim;

@@ -21,6 +21,8 @@ import { OlayKuyrugu } from './olaylar.js';
 import { kopyaKaldir, kopyalarAdim, robotKaldir, robotlarAdim } from './robot.js';
 import { omurgaAdim, omurgaDurumu, omurgaLes, omurgaOldu, omurgaRauntBasi, omurgaRauntSonu, tepeGorusu, yoldasKaldir, yoldaslarAdim } from './omurgakiran.js';
 import { bicimBitir, izYolu, susturmaYeri, tebdilAdim, tebdilOldu, tebdilRauntBasi } from './tebdil.js';
+import { cakinOldu, cakinRauntBasi, kosuEsitle, kosuOlayi } from './cakin.js';
+import { kulOldu, tutsuAdim, tutsuOlum, tutsuRauntBasi, tutsuRauntSonu, yaraYaz } from './tutsu.js';
 import { baslangicRuhu, mezarBitir, olumIsle, ruhlarAdim } from './ruh.js';
 import { iptalEt, istekIsle, mermiSonu, mermilerAdim, yuvaBirak, yuvalarAdim } from './yetenekler.js';
 import { birim, derece, fark, uzaklik } from './vektor.js';
@@ -35,7 +37,7 @@ export class YetenekDunyasi {
     this.oyuncular = new Map(); this.kuyruk = new OlayKuyrugu(); this.nesneler = [];
     this.temizle();
   }
-  temizle() { this.mermiler = []; this.alanlar = []; this.robotlar = []; this.kopyalar = []; this.golgeler = []; this.olumler = []; this.ruhlar = []; this.hayaletler = []; this.sutunlar = []; this.yoldaslar = []; this.kirmalar = []; this.sonGorulen = []; this.vurulanlar = new Set(); this.carp.ek.length = 0; }
+  temizle() { this.mermiler = []; this.alanlar = []; this.robotlar = []; this.kopyalar = []; this.golgeler = []; this.olumler = []; this.ruhlar = []; this.hayaletler = []; this.sutunlar = []; this.yoldaslar = []; this.kirmalar = []; this.sonGorulen = []; this.vurulanlar = new Set(); this.yaralar = new Map(); this.carp.ek.length = 0; }
 
   // --- küçük yardımcılar
   yeniNo() { return ++this.sayac; }
@@ -49,10 +51,10 @@ export class YetenekDunyasi {
     const o = {
       no, takim, karakter, set: setKur(set || karakter), h, yaw: 0, pitch: 0, oncekiYaw: 0, can, kalkan, canli: true, silahHiz,
       yuva: {}, elde: null, tetikBekle: false, hy: hareketYetenekKur(), etkiler: [], g: girdi(), oncekiD: 0, istekler: [], geri: null, ayna: null,
-      dirildi: false, diriliyor: null, sonYer: { x: h.x, y: h.y, z: h.z }, atesIyi: {}, uzakEl: 0, belirT: 0, iyiDur: 0, spikeIslemde: false, gorunmezdi: false,
+      dirildi: false, diriliyor: null, sonYer: { x: h.x, y: h.y, z: h.z }, atesIyi: {}, uzakEl: 0, uzakIs: null, belirT: 0, iyiDur: 0, spikeIslemde: false, gorunmezdi: false,
       ruh: 0, gecici: 0, geciciT: 0, geciciSonme: 0, mezar: null, tepe: null, donma: null, omurga: null, bicim: null,
     };
-    o.ruh = baslangicRuhu(o);
+    o.ruh = baslangicRuhu(o); cakinRauntBasi(o); tutsuRauntBasi(o);
     for (const y of YUVALAR) if (o.set[y]) o.yuva[y] = yuvaKur(y, o.set[y]);
     this.oyuncular.set(no, o);
     return o;
@@ -77,13 +79,14 @@ export class YetenekDunyasi {
   // Hareket dünyası: harita + kristal + öbür canlı oyuncular (dost, düşman, görünmez)
   kisiDunyasi(d, ...haric) { if (this.fotoN !== this.n) this.fotoCek(); return new KisiKatmani(this.carp, this.foto, d, haric); }
   hareket(o) {
-    const yerdeydi = o.h.yerde, ses = etkiBul(o, 'kivilcim')?.sesMenzil, kd = etkiBul(o, 'gulle') ? new KisiKatmani(this.carp, [], o.h, []) /* gülle oyuncuya takılmaz, çarpıp savurur */ : this.kisiDunyasi(o.h, o.no), l = hareketliAdim(o, o.g, kd, o.silahHiz), yer = { oyuncu: o.no, x: o.h.x, y: o.h.y, z: o.h.z };
+    kosuEsitle(this, o); const yerdeydi = o.h.yerde, ses = etkiBul(o, 'kivilcim')?.sesMenzil, kd = etkiBul(o, 'gulle') ? new KisiKatmani(this.carp, [], o.h, []) /* gülle oyuncuya takılmaz, çarpıp savurur */ : this.kisiDunyasi(o.h, o.no), l = hareketliAdim(o, o.g, kd, o.silahHiz), yer = { oyuncu: o.no, x: o.h.x, y: o.h.y, z: o.h.z };
     if (o.canli && o.h.yerde && !kd.uzerinde(o.h)) o.sonYer = { x: o.h.x, y: o.h.y, z: o.h.z };
     if (yerdeydi && !o.h.yerde && o.h.vy > 0 && etkiBul(o, 'yavas')?.agir) this.olay('kristalAdim', yer); // kristalde zıplamak da ses çıkarır
     for (const e of l) {
       if (e.tip === 'adim') { this.olay('ayakSesi', ses ? { ...yer, menzil: ses } : yer); if (etkiBul(o, 'yavas')) this.olay('kristalAdim', yer); }
       else if (e.tip === 'inis') { if (this.dusmeHasari && e.hasar > 0) this.hasarUygula(o.no, e.hasar, { tur: 'dusme' }); }
       else if (e.tip === 'cekimBitti') this.cekimSonu(o, e);
+      else if (e.tip === 'kosuBasladi' || e.tip === 'kosuBitti' || e.tip === 'kaymaBasladi') kosuOlayi(this, o, e);
       else if (e.tip === 'hareketBitti') { this.olay('hareketBitti', { oyuncu: o.no, tur: e.tur, carpti: e.carpti }); if (e.tur === 'gulle') bicimBitir(this, o, 'duvar'); }
     }
     return l;
@@ -115,7 +118,7 @@ export class YetenekDunyasi {
       const g = o.canli && gorunmezMi(o);
       if (g !== o.gorunmezdi) { o.gorunmezdi = g; this.olay('gorunurlukDegisti', { oyuncu: o.no, gorunmez: g }); }
     }
-    omurgaAdim(this); tebdilAdim(this);
+    omurgaAdim(this); tebdilAdim(this); tutsuAdim(this);
     for (const g of [...this.golgeler]) if (g.bekle > 0) { if ((g.bekle -= ADIM) <= 1e-9) this.golgeAc(g); } else if ((g.kalan -= ADIM) <= 1e-9) this.golgeBitir(g, 'tamam');
     return this.kuyruk.bosalt();
   }
@@ -138,6 +141,7 @@ export class YetenekDunyasi {
     if (r.yeni) this.olay('etkiBasladi', { oyuncu: o.no, tur, sure: r.etki.kalan, siddet: veri.siddet ?? null, kaynak: kaynak.sahip ?? null, ornek: kaynak.ornek ?? kaynak.no ?? null });
     return r.etki;
   }
+  etkiKaldir(o, tur) { for (const e of etkiSil(o, tur)) this.olay('etkiBitti', { oyuncu: o.no, tur, anahtar: e.anahtar }); }
   iyilesti(o, e, n) { // her karede değil, 5 can biriktikçe bildirilir
     if (e.kok) o.atesIyi[e.kok] = (o.atesIyi[e.kok] || 0) + n;
     e.bildir = (e.bildir || 0) + n;
@@ -153,6 +157,7 @@ export class YetenekDunyasi {
     const emilen = Math.min(o.gecici, miktar), once = o.can + o.kalkan; o.gecici -= emilen; // geçici kalkan önce ve tamamen emer
     const r = miktar > emilen ? hasarVer(o, miktar - emilen, b) : { oldu: false }, verilen = emilen + once - o.can - o.kalkan, gizli = etkiBul(o, 'gorunmez');
     this.olay('hasar', { oyuncu: no, miktar: verilen, can: o.can, kalkan: o.kalkan, gecici: o.gecici, kaynak: b.kaynak ?? 0, tur: b.tur || 'silah', bolge: b.bolge || null, ornek: b.ornek ?? null });
+    if (b.kaynak) yaraYaz(this, no, b.kaynak);
     if (gizli) o.belirT = gizli.hasarBelirme;
     if (!r.oldu) return { verilen, oldu: false };
     if (o.geri) { this.geriDon(o, 'olum'); return { verilen, oldu: false, geriDondu: true }; }
@@ -164,7 +169,7 @@ export class YetenekDunyasi {
     mezarBitir(this, o, 'olum');
     if (o.ayna) this.aynaBitir(o, 'olum');
     for (const g of this.golgeler.filter((q) => q.sahip === o.no)) this.golgeBitir(g, 'iptal'); // geçiş hazırlığında vuruldu
-    omurgaOldu(this, o); tebdilOldu(this, o);
+    omurgaOldu(this, o); tebdilOldu(this, o); cakinOldu(this, o); tutsuOlum(this, o, b);
     for (const m of this.mermiler) if (m.sahip === o.no && !m.bitti && (m.bekleyen || m.son === 'canta')) mermiSonu(this, m, 'kirildi');
     for (const y of YUVALAR) { const s = o.yuva[y]; if (s && mesgulMu(s) && o.set[y].tur !== 'aynaKirigi') bosa(s, o.set[y]); } // ayna raunt boyu yerinde kalır
     this.olay('oldu', { oyuncu: o.no, kaynak: b.kaynak ?? 0, tur: b.tur || 'silah', ...o.sonYer });
@@ -225,10 +230,10 @@ export class YetenekDunyasi {
   }
   dirilisAdim(o) {
     if (!o.diriliyor || (o.diriliyor.kalan -= ADIM) > 1e-9) return;
-    const d = o.diriliyor; Object.assign(o, { diriliyor: null, dirildi: true, canli: true, can: d.can, kalkan: 0, etkiler: [] });
+    const d = o.diriliyor; Object.assign(o, { diriliyor: null, dirildi: d.kul ? o.dirildi : true, canli: true, can: d.can, kalkan: 0, etkiler: [] });
     kristalKir(this, o.sonYer.x, o.sonYer.y, o.sonYer.z, HAREKET.yaricap); // üstüne kurulmuş duvar dirileni sıkıştıramaz
     this.isinla(o, this.bosYer([o.sonYer.x, o.sonYer.y, o.sonYer.z]), 'dirilis');
-    this.olay('dirildi', { oyuncu: o.no, sahip: d.sahip, x: o.h.x, y: o.h.y, z: o.h.z });
+    this.olay('dirildi', { oyuncu: o.no, sahip: d.sahip, x: o.h.x, y: o.h.y, z: o.h.z, ...(d.kul ? { kul: true } : {}) }); if (d.kul) kulOldu(this, o, d.kul);
   }
 
   // --- ayna kırığı: sahibi süre boyunca o noktadan bakar, gördüğü düşmanlar işaretlenir
@@ -323,18 +328,18 @@ export class YetenekDunyasi {
   izYolu(no) { return izYolu(this, no); } // İz Süren: [[x,y,z], ...] (yerde, ~1 m arayla); yalnız sahibinin ekranı için
 
   // --- ana sim'in okuyacağı kilit ve çarpanlar
-  atesKilidi(no) { const o = this.oyuncu(no); return !o.canli || !!o.elde || o.tetikBekle || !!o.hy.atilma || !!o.hy.cekim || o.hy.silahT > 0 || yonlendiriyor(o) || kisit(o).atesKilidi || YUVALAR.some((y) => o.yuva[y]?.durum === DURUM.ATIYOR); }
+  atesKilidi(no) { const o = this.oyuncu(no); return !o.canli || !!o.elde || o.tetikBekle || (!!o.hy.atilma && !o.hy.atilma.kay) || !!o.hy.kos?.on || !!o.hy.cekim || o.hy.silahT > 0 || yonlendiriyor(o) || kisit(o).atesKilidi || YUVALAR.some((y) => o.yuva[y]?.durum === DURUM.ATIYOR); }
   // Azman'ın alanında mı: {oyuncu (Azman), takim, x, y, z, r} | null. atesKilidi'nden ayrı: yalnız ateşli silah susar (silahAdim, carpanlar().susturma ile uygular)
   susturma(no) { const o = this.oyuncu(no); return !o?.canli || o.tepe ? null : susturmaYeri(this, govde(o.h)); }
   sesDuyar(no, olay) { return !(kisit(this.oyuncu(no)).sagir && (olay.tip === 'ayakSesi' || olay.tip === 'kristalAdim')); } // ses katmanı ve botlar süzer
-  carpanlar(no) { return kisit(this.oyuncu(no)); }
+  carpanlar(no) { const o = this.oyuncu(no), k = kisit(o); if (o.hy.atilma?.kay || o.hy.kos?.yut) k.nisanKapali = true; return k; } // kayarken gez açılmaz (sağ tık kaymayı başlatmış olabilir)
   spikeIslemi(no, suruyor) { const o = this.oyuncu(no); if (o) o.spikeIslemde = !!suruyor; } // kurma/çözme sürdükçe görünmezlik kalkar
 
   // --- ekonomi ve raunt
   satinAl(no, yuva, kredi) { const o = this.oyuncu(no), s = o?.yuva[yuva]; return s ? satinAl(s, o.set[yuva], kredi) : null; }
   iade(no, yuva, kredi) { const o = this.oyuncu(no), s = o?.yuva[yuva]; return s ? iade(s, o.set[yuva], kredi) : null; }
   // Yerleştirmeyi ana sim yapar: önce o.h'yi doğma noktasına kurar, sonra bunu çağırır.
-  rauntBitti() { omurgaRauntSonu(this); } // raunt sonuçlanınca: tepedeki iner
+  rauntBitti() { omurgaRauntSonu(this); tutsuRauntSonu(this); } // raunt sonuçlanınca: tepedeki iner
   rauntBasi({ yariBasi = false } = {}) {
     omurgaRauntBasi(this); tebdilRauntBasi(this);
     for (const a of this.alanlar) alanBitir(this, a, 'raunt');
@@ -343,9 +348,9 @@ export class YetenekDunyasi {
     for (const o of this.oyuncular.values()) {
       Object.assign(o, {
         canli: true, can: AZAMI_CAN, elde: null, etkiler: [], hy: hareketYetenekKur(), geri: null, ayna: null, dirildi: false, diriliyor: null, atesIyi: {},
-        uzakEl: 0, belirT: 0, iyiDur: 0, spikeIslemde: false, gorunmezdi: false, sonYer: { x: o.h.x, y: o.h.y, z: o.h.z },
+        uzakEl: 0, uzakIs: null, belirT: 0, iyiDur: 0, spikeIslemde: false, gorunmezdi: false, sonYer: { x: o.h.x, y: o.h.y, z: o.h.z },
       });
-      Object.assign(o, { ruh: baslangicRuhu(o), gecici: 0, geciciT: 0, mezar: null });
+      Object.assign(o, { ruh: baslangicRuhu(o), gecici: 0, geciciT: 0, mezar: null }); cakinRauntBasi(o); tutsuRauntBasi(o);
       for (const y of YUVALAR) if (o.yuva[y]) rauntSifirla(o.yuva[y], o.set[y], yariBasi);
     }
   }

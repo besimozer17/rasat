@@ -10,7 +10,7 @@ import { SILAHLAR } from './sim/silah-veri.js';
 const VARSAYILAN = { ana: 0.8, efekt: 0.9, ayak: 1, konusma: 0.8, ortam: 0.6, vurus: 0.9, hrtf: true };
 const KAT = [[/^adim_|^inis$|^zipla$/, 'ayak'], [/^nova/, 'nova'], [/^olum/, 'olum'], [/^kovan/, 'ufak'], [/^(savur|bicak|silahDus)/, 'el']]; // adından kategori
 const GERI = /^(vur|kalp|kalkanKir|oldur|takimSil|hasar|olum$|tini_)/, ARA = /^(dugme|satin|geriSat|red|menuAc|kalkanTak|telsiz|raunt|evre|mac|sonSn|kureAl|imza_)/;
-const VURUS_YOL = 2; // sıkıştırıcının kendi yükseltmesinin karşılığı
+const VURUS_YOL = 2; // sıkıştırıcının kendi yükseltmesinin karşılığı (ölçüm: IS_OZET vurus-hissi)
 const rast = (a) => 1 + (Math.random() * 2 - 1) * a, SAG = [];
 
 export class Ses {

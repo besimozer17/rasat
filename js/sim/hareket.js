@@ -9,6 +9,7 @@ export const hareketDurumu = (x = 0, y = 0, z = 0) => ({
 
 export const boy = (d) => H.boy + (H.boyComel - H.boy) * d.comel;
 export const gozY = (d) => d.y + H.goz + (H.gozComel - H.goz) * d.comel + d.gozSapma;
+export const dusmeHasari = (h) => (h < H.dusmeGuvenli ? 0 : Math.round(H.dusmeTaban + (h - H.dusmeGuvenli) * H.dusmeHasar));
 export const yatayHiz = (d) => Math.hypot(d.vx, d.vz);
 
 // silahHiz: elde tutulan silahın koşu hızı. olaylar: {tip:'adim'|'zipla'|'inis', ...} eklenir.
@@ -50,7 +51,7 @@ export function hareketAdim(d, g, dunya, silahHiz, olaylar = [], nisan = false) 
     const cy = d.vx * c - d.vz * s, ci = -d.vx * s - d.vz * c; // hızın sağ ve ileri bileşeni
     const fy = (g.d & D.sag && g.d & D.sol) || yan * cy < -0.05, fi = (g.d & D.ileri && g.d & D.geri) || ileri * ci < -0.05;
     if (v0 > 0) {
-      const birak = u === 0 && v0 <= silahHiz * 1.05, k = Math.max(0, v0 - Math.max(v0, birak ? H.birakDurma : H.durmaHizi) * (birak ? H.birakSurtunme : H.surtunme) * dt) / v0;
+      const birak = u === 0 && !fy && !fi && v0 <= silahHiz * 1.05, k = Math.max(0, v0 - Math.max(v0, birak ? H.birakDurma : H.durmaHizi) * (birak ? H.birakSurtunme : H.surtunme) * dt) / v0;
       d.vx *= k; d.vz *= k;
       if (fy || fi) {
         const by = fy ? cy * k : 0, bi = fi ? ci * k : 0, b = Math.hypot(by, bi), f = b > 0 ? Math.min(1, H.karsiIvme * silahHiz * dt / b) : 0; // sıfırı aşmaz: önce durur, sonra döner
@@ -110,7 +111,7 @@ export function hareketAdim(d, g, dunya, silahHiz, olaylar = [], nisan = false) 
       if (f > 0.06) d.gozSapma -= Math.min(0.3, f);
       d.y = z.y; d.yerde = true; d.inisT = H.inisCezaSn; d.zemin = z.parca.m || 'tas';
       d.vx *= H.inisHizCarpan; d.vz *= H.inisHizCarpan;
-      olaylar.push({ tip: 'inis', hiz: -d.vy, hasar: Math.max(0, Math.round((dusme - H.dusmeGuvenli) * H.dusmeHasar)) });
+      olaylar.push({ tip: 'inis', hiz: -d.vy, dusme, hasar: dusmeHasari(dusme) });
       d.vy = 0; d.tepeY = d.y;
     } else d.y = y;
   }

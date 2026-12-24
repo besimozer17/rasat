@@ -94,6 +94,16 @@ export const OLAY = {
   gulleCarpti: { ag: 'BALL_HIT', g: true },
   susturmaGirdi: { ag: 'SILENCE_ENTER', g: true },
   susturmaCikti: { ag: 'SILENCE_LEAVE', g: true },
+  kosuBasladi: { ag: 'SPRINT_START', g: true },
+  kosuBitti: { ag: 'SPRINT_END', g: true },
+  kaymaBasladi: { ag: 'SLIDE_START', g: true },
+  hatBasladi: { ag: 'BEAM_START', g: true },
+  hatBitti: { ag: 'BEAM_END', g: true },
+  hatDegdi: { ag: 'BEAM_HIT', g: false },
+  hatYenilendi: { ag: 'BEAM_REFILLED', g: true },
+  firsatDogdu: { ag: 'SHARE_READY', g: true, ozel: true },
+  kulBasladi: { ag: 'ASH_RISING', g: true },
+  kulOdendi: { ag: 'ASH_DEBT_PAID', g: true },
   gorunurlukDegisti: { ag: 'VISIBILITY_CHANGED', g: true },
 };
 

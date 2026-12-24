@@ -16,6 +16,8 @@ const EL = { // sol el için; sağda x aynalanır
 export const ETKILER = ['kilit', 'korluk', 'sersem', 'yavas', 'yaniyor', 'iyilesme', 'atilma', 'savrulma'];
 // Kahraman duruşu (karakter seçim ekranı ve galeri): silahsız. [x,y,z,yön,parmak] göğse göre; ayak: [solX,solZ,sağX,sağZ]
 const VITRIN = {
+  cakin: { L: [-0.3, 0.2, -0.24, 'yukari', 0.5], R: [0.3, -0.14, -0.08, 'bel', 0.8], ayak: [-0.18, -0.1, 0.17, 0.07], g: [-0.03, -0.24, -0.03], b: [0.02, 0.2, 0.05], kal: 0.025 },
+  tutsu: { L: [-0.13, 0.14, -0.38, 'yukari', 0.3], R: [0.2, -0.04, -0.32, 'asagi', 0.6], ayak: [-0.08, -0.05, 0.09, 0.07], g: [-0.02, 0.16, 0.0], b: [-0.1, -0.08, 0.08], kal: 0.012 },
   yas: { L: [-0.16, 0.1, -0.4, 'yukari', 0.35], R: [0.34, -0.2, -0.06, 'acik', 0.3], ayak: [-0.02, -0.1, 0.05, 0.1], g: [0.03, 0.18, 0.03], b: [-0.12, 0.12, 0.12], kal: 0.03, suz: 0.07, hafif: 0.9 },
   tebdil: { L: [-0.29, -0.15, -0.06, 'bel', 0.7], R: [0.25, 0.27, -0.33, 'yuz', 0.45], ayak: [-0.13, -0.09, 0.13, 0.09], g: [0.02, 0.26, 0.06], b: [-0.08, -0.22, -0.14], kal: 0.035 },
   omurgakiran: { L: [-0.36, -0.14, -0.2, 'yan', 0.7], R: [0.28, 0.2, -0.3, 'yukari', 0.75], ayak: [-0.17, -0.1, 0.18, 0.1], g: [-0.13, -0.2, 0.02], b: [0.06, 0.17, 0.05], kal: 0.02 },

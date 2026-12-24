@@ -19,6 +19,7 @@ import { doluMermi, enIyi, silahCek, silahDurumu, silahKoy, yereKoy, yuvadanCika
 import { ALIM_SURESI, KREDI, alimAdim, alimBitti, geriSat, hesapKur, odul, rauntBasla, rauntBitir, satinAl, yariSifirla } from './ekonomi.js';
 import { alinirMi } from './yetenek/durum.js';
 import { kisit } from './yetenek/durum-etkisi.js';
+import { donebilir } from './yetenek/tutsu.js';
 import { goz } from './yetenek/hedefleme.js';
 
 // Süreler saniye, uzaklıklar metre. Kaynak: replica/recon.md bölüm 1 ve 5.
@@ -162,7 +163,7 @@ export class Raunt {
     const son = this.islemAdim(), s = this.spike; // aynı adımda çözme patlamadan önce gelir
     if (son === 'cozme') return this.bitir(this.savunan, NEDEN.COZME);
     if (this.evre === EVRE.KURULDU && --s.kalan <= 0) { this.patlat(); return this.bitir(this.saldiran, NEDEN.PATLAMA); }
-    const bitti = (t) => { const l = this.takim(t); return l.length > 0 && l.every((k) => !k.o.canli && !k.o.diriliyor); }; // dirilmekte olan yaşıyor sayılır
+    const bitti = (t) => { const l = this.takim(t); return l.length > 0 && l.every((k) => !k.o.canli && !donebilir(k.o)); }; // dirilmekte olan yaşıyor sayılır
     const sal = bitti(this.saldiran), sav = bitti(this.savunan);
     if (this.evre === EVRE.KURULDU) { if (sav) this.bitir(this.saldiran, NEDEN.ELENME); return; } // saldıran bitse de raunt sürer
     if (sal) return this.bitir(this.savunan, NEDEN.ELENME); // ikisi birden biterse savunan alır

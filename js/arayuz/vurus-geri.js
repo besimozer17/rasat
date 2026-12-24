@@ -31,7 +31,7 @@ export function hostOnayi(l, ben, iz, gorulen, t) {
 }
 
 // KAMERA TEPKİSİ: atışta ve vurulunca kısa itme. Yalnız bakış ekseni boyunca kayma ve eksen çevresinde yatma vardır: ekranın ortası (mermi ışını) hiç kaymaz.
-const ATIS = { tabanca: [0.010, 0.0035], hafif: [0.007, 0.003], tufek: [0.011, 0.0045], agir: [0.011, 0.005], pompali: [0.040, 0.014], nisanci: [0.045, 0.014] }; // [geri m, yatma rad]
+const ATIS = { tabanca: [0.010, 0.001], hafif: [0.007, 0.0008], tufek: [0.011, 0.001], agir: [0.011, 0.001], pompali: [0.040, 0.008], nisanci: [0.045, 0.008] }; // [geri m, yatma rad]: seri atışta ufuk çizgisi sabit kalır
 export class KameraTepki {
   constructor() { this.guc = 1; this.sifirla(); }
   sifirla() { this.z = this.vz = this.r = this.vr = 0; this.n = 0; }

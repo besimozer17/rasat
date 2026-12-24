@@ -4,21 +4,29 @@ import { KATMAN as K, OLCEK, katmanDokusu, haritaMalzemesi } from './dokular.js'
 import { Orgu, renk, carp, karis } from './orgu.js';
 import { yapi, pahliKose, kemer, merdiven, kubbe, yuzey, TON, TAS, TASK, DEMIR, BAKIR, PIRINC, AHSAP, KOYU, VURGU } from './yapi.js';
 import { Tabelalar } from './tabela.js';
-import * as V from '../sim/harita-veri.js';
+import * as V from '../sim/harita-ham.js';
 import { rastgele } from '../sim/rastgele.js';
+import { Dunya } from '../sim/carpisma.js';
+import { BUYUTME } from '../sim/haritalar/buyut.js';
 import { kirikayOr, TABELA } from './kirikay-gorsel.js';
+import { ayazhanOr, TABELA as AYAZ_TABELA } from './ayazhan-gorsel.js';
+import { alyarOr, TABELA as ALYAR_TABELA } from './alyar-gorsel.js';
+
+// Kendi üreticisi olan haritalar: or(orgu, rastgele, tabelalar, dunya, olc) -> { isiklar }. İskele bu dosyada örülür.
+const OZEL = { kirikay: { or: kirikayOr, tabela: TABELA, yazi: 'Adalar diziliyor' }, ayazhan: { or: ayazhanOr, tabela: AYAZ_TABELA, yazi: 'Han kuruluyor' }, alyar: { or: alyarOr, tabela: ALYAR_TABELA, yazi: 'Kanyon oyuluyor' } };
 
 const YESIL = renk('#cfe0a8'), KOYUYESIL = renk('#9dbb84'), BEYAZ = renk('#ffffff'), MOR = renk('#d86a9c'), TOPRAK = renk('#8a6a4c');
 
 let ortakDoku = null, ortakMalz = null; // iki harita aynı doku dizisini ve malzemeyi paylaşır: harita değişince yeniden boyanmaz
 // Etkin haritanın (V.KIMLIK) görüntüsü. Değiştirirken eskisini haritaYokEt ile bırak.
-export async function haritaGorseli(dunya, ilerleme = () => {}) {
-  const kirikay = V.KIMLIK === 'kirikay', o = new Orgu(), t = new Tabelalar(kirikay ? TABELA : undefined), r = rastgele(2024);
+export async function haritaGorseli(ilerleme = () => {}) {
+  const dunya = new Dunya(V.carpismaParcalari()); // çizim ölçüsünde
+  const ozel = OZEL[V.KIMLIK], o = new Orgu(), t = new Tabelalar(ozel?.tabela), r = rastgele(2024);
   ilerleme(0.05, 'Dokular boyanıyor'); await new Promise((f) => setTimeout(f));
   const doku = ortakDoku ||= katmanDokusu(), malz = ortakMalz ||= haritaMalzemesi(doku);
-  ilerleme(0.25, kirikay ? 'Adalar diziliyor' : 'Kasaba örülüyor'); await new Promise((f) => setTimeout(f));
+  ilerleme(0.25, ozel?.yazi || 'Kasaba örülüyor'); await new Promise((f) => setTimeout(f));
   const say = {}, olc = (ad, f) => { const u = o.ucgen; f(); say[ad] = o.ucgen - u; };
-  let ek; if (kirikay) ek = kirikayOr(o, r, t, dunya, olc); else {
+  let ek; if (ozel) ek = ozel.or(o, r, t, dunya, olc); else {
   ek = suslemeler(o, r, dunya);
   olc('zemin', () => zeminler(o, r));
   olc('yapi', () => V.YAPILAR.forEach((b, i) => yapi(o, b, i, dunya, ek)));
@@ -29,10 +37,18 @@ export async function haritaGorseli(dunya, ilerleme = () => {}) {
   }
   ilerleme(0.4, 'Işık pişiriliyor');
   await o.aoPisir(dunya, (f) => ilerleme(0.4 + f * 0.5, 'Işık pişiriliyor'), ek.isiklar);
-  const G = o.ciz(malz); G.add(t.ciz()); G.userData = { ucgen: o.ucgen, say, doku, malz, isiklar: ek.isiklar };
+  const G = o.ciz(malz); G.add(t.ciz()); G.userData = { ucgen: o.ucgen, say, doku, malz, isiklar: ek.isiklar.map(([x, y, z, ...q]) => [x * BUYUTME, y, z * BUYUTME, ...q]) };
+  G.traverse((m) => { if (m.geometry) genislet(m.geometry); });
   return G;
 }
 
+// Çizim ölçüsünden oyun ölçüsüne: yatayda büyür, normaller ters katsayıyla düzelir
+function genislet(g) {
+  const p = g.attributes.position, n = g.attributes.normal, k = BUYUTME;
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * k, p.getY(i), p.getZ(i) * k);
+  if (n) for (let i = 0; i < n.count; i++) { const x = n.getX(i) / k, y = n.getY(i), z = n.getZ(i) / k, u = Math.hypot(x, y, z) || 1; n.setXYZ(i, x / u, y / u, z / u); }
+  p.needsUpdate = true; if (n) n.needsUpdate = true; g.computeBoundingSphere(); g.computeBoundingBox();
+}
 export function haritaYokEt(G) { G.parent?.remove(G); for (const m of G.children) { m.geometry.dispose(); if (m.material !== ortakMalz) { m.material.map?.dispose(); m.material.dispose(); } } }
 
 // ---- zemin

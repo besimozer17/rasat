@@ -7,7 +7,7 @@ export const doluMermi = (ad) => (SILAHLAR[ad].sarjor ? { sarjor: SILAHLAR[ad].s
 export function silahDurumu(adlar = ['tufek', 'tabanca', 'bicak']) {
   const w = {
     yuva: [null, null, null, null], mermi: {}, elde: adlar[0], onceki: adlar[adlar.length - 1],
-    bekle: 0, cekme: SILAHLAR[adlar[0]].cekme, dolum: 0, surgu: 0, seri: 0, seriKalan: 0, atistan: 9, tepmeP: 0, tepmeY: 0, birakP: 0, birakY: 0, birakS: 0,
+    bekle: 0, cekme: SILAHLAR[adlar[0]].cekme, dolum: 0, surgu: 0, seri: 0, seriKalan: 0, atistan: 9, tepmeP: 0, tepmeY: 0, birakP: 0, birakY: 0, birakS: 0, cekP: 0, sonPitch: null, denge: 0,
     nisan: 0, kademe: 0, zumK: 1, zum: 1, tetik: false, sagTetik: false, vurus: null, incele: false, kuyruk: false, tohum: 1, atisNo: 0,
   };
   for (const a of adlar) { w.yuva[SILAHLAR[a].yuva] = a; const m = doluMermi(a); if (m) w.mermi[a] = m; }

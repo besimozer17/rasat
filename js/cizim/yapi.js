@@ -2,7 +2,7 @@
 import { KATMAN as K, OLCEK } from './dokular.js';
 import { renk, carp, karis } from './orgu.js';
 import { rastgele, karma } from '../sim/rastgele.js';
-import * as V from '../sim/harita-veri.js';
+import * as V from '../sim/harita-ham.js';
 import { rampaYuk } from '../sim/carpisma.js';
 
 export const TON = ['#f4ead8', '#f8f2e8', '#ecd0a2', '#eacbb2', '#ebe8de'].map(renk);

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { BAGLI, KOL_M } from './iskelet.js';
 export const BOY = 1.80, KAPSUL_R = 0.32;
 const kl = (y, h) => new THREE.Vector3(0, h, 0).applyMatrix4(KOL_M[y]).toArray(), T = [
-  { ad: 'bas', bolge: 'kafa', kemik: 'bas', a: [0, 1.655, -0.005], b: [0, 1.685, -0.005], r: 0.115 },
+  { ad: 'bas', bolge: 'kafa', kemik: 'bas', a: [0, 1.688, 0.008], b: [0, 1.706, 0.008], r: 0.138 },
   { ad: 'gogus', bolge: 'govde', kemik: 'gogus', a: [-0.07, 1.32, 0], b: [0.07, 1.32, 0], r: 0.155 },
   { ad: 'karin', bolge: 'govde', kemik: 'bel', a: [0, 1.0, 0], b: [0, 1.17, 0], r: 0.15 }];
 for (const [y, s] of [['L', -1], ['R', 1]]) T.push({ ad: 'ustkol' + y, bolge: 'govde', kemik: 'ustkol' + y, a: kl(y, 0), b: kl(y, -0.28), r: 0.062 }, { ad: 'onkol' + y, bolge: 'govde', kemik: 'onkol' + y, a: kl(y, -0.28), b: kl(y, -0.6), r: 0.052 }, { ad: 'uyluk' + y, bolge: 'bacak', kemik: 'uyluk' + y, a: [s * 0.092, 0.88, 0], b: [s * 0.092, 0.51, 0], r: 0.088 }, { ad: 'baldir' + y, bolge: 'bacak', kemik: 'baldir' + y, a: [s * 0.092, 0.51, 0], b: [s * 0.092, 0.1, 0.01], r: 0.068 });

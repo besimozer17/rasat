@@ -1,5 +1,5 @@
 // TEBDİL (kılık değiştiren): Kıvılcım Koşusu (Q), İz Süren (E), Gülle (C), Azman (ulti), Yırtıcı (pasif). Kurallar burada; sayılar kadro.js'te.
-// o.bicim {tur, evre: 'donusum' | 'etkin', yuva, ornek, tanim, ...} biçim sürerken doludur.
+// Tasarım: IS_OZET/2026-12-23_arena-donusen.md. o.bicim {tur, evre: 'donusum' | 'etkin', yuva, ornek, tanim, ...} biçim sürerken doludur.
 // Süreler ve kilitler etkilerdedir (donusum, kivilcim, izSuren, gulle, azman, izleniyor, susturma): etkiler ağdan gittiği için istemci tahmini de aynı kuralı işletir.
 // Gülle'nin hareketi hareket-yetenek.js'te (gulleAdim), susturmanın ve pasifin silaha etkisi silah.js'te.
 import { ADIM } from '../ayar.js';

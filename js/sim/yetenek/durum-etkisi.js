@@ -30,6 +30,11 @@ export const ETKI = {
   azman: { ad: 'Son Kılık', yetenekKilidi: true, yalnizBicak: true },
   izleniyor: { ad: 'İzleniyorsun' },
   susturma: { ad: 'Silahın susturuldu', susturma: true }, // ateşli silah çalışmaz; bıçak ve yetenekler serbest
+  simsek: { ad: 'Şimşek Koşu' }, // Çakın koşuyor: yalnız görüntü (hız hareketliAdim'den gelir)
+  canPayi: { ad: 'Can Payı' }, // Tütsü: hizKat
+  curume: { ad: 'Çürüyor' }, // can erir, etki bitmeden geri döner (tutsu.js yürütür)
+  kul: { ad: 'Kül', hasarAlmaz: true, atesKilidi: true, yetenekKilidi: true, islemYok: true }, // Tütsü dönüyor: yürür, vurulamaz, vuramaz
+  kulBorcu: { ad: 'Kül Borcu' }, // süresi dolmadan leş ya da pay bulamazsa yeniden ölür
   gorunmez: { ad: 'Görünmez' }, // ateş ve yetenek yalnız gerçekten görünmezken kilitlidir (gorunmezMi)
 };
 
@@ -106,21 +111,26 @@ export function kisit(o) {
     if (t.sabit) k.sabit = true;
     if (e.tur === 'yavas') { yavas = Math.min(yavas, e.carpan); if (e.agir) { k.agir = Math.min(k.agir, e.carpan); k.atilma = Math.min(k.atilma, e.carpan); } }
     else if (e.tur === 'guclu') { k.hiz *= e.bonus; k.atis *= e.bonus; k.dolum *= e.bonus; k.cekme *= e.bonus; k.toparlanma *= e.bonus; }
+    else if (e.tur === 'canPayi') k.hiz *= e.hizKat;
     else if (e.tur === 'yakinGorus') k.gorus = Math.min(k.gorus, e.gorus);
-    else if (e.tur === 'askida') k.askida = true;
+    else if (e.tur === 'askida') k.askida = k.atesKilidi = true; /* havada asılıyken silah susar */
     else if (e.tur === 'kivilcim') { k.hiz *= e.hizKat; k.hasarCarpan *= e.hasarKat; }
-    else if (e.tur === 'kor') k.korluk = Math.max(k.korluk, (e.siddet ?? 1) * Math.min(1, e.kalan / Math.max(0.01, e.sure * 0.4))); // son %40'ta görüş döner
+    else if (e.tur === 'kor') k.korluk = Math.max(k.korluk, (e.siddet ?? 1) * Math.min(1, e.kalan / korSonme(e.sure))); // önce tam kör, sonra görüş döner
   }
   k.hiz *= yavas;
   return k;
 }
 
 // Körlük: bakış açısı × uzaklık. 'acik' görüş hattı dışarıda hesaplanır. Dönen {sure, siddet} ya da null.
+// Körlük = tam kör süre + açılma. Açılma 1 sn; tam süre 0,3 sn'nin altındaysa oranla kısalır. Açılma toplam süreden bulunur (ağdan ayrıca gitmez).
+const ACILMA = 1, KISA = 0.3;
+export const korSonme = (sure) => Math.max(0.01, Math.min(ACILMA, sure * ACILMA / (ACILMA + KISA)));
+export const korTam = (e) => Math.max(0, e.kalan - korSonme(e.sure)); // kalan tam kör süre
 export function korlukHesapla(goz, bakis, flasYeri, acik, f) {
   if (!acik) return null;
   const d = fark(flasYeri, goz), u = uz(d), aci = u < 0.2 ? 0 : derece(birim(d), bakis);
   const a = aci <= 50 ? 1 : aci <= 95 ? 1 - 0.65 * (aci - 50) / 45 : aci <= 125 ? 0.35 * (125 - aci) / 30 : 0; // arkası dönük: etkilenmez
   const m = u <= f.tam ? 1 : u >= f.uzak ? f.uzakCarpan : 1 - (1 - f.uzakCarpan) * (u - f.tam) / (f.uzak - f.tam);
   const sure = f.azami * a * m;
-  return sure < 0.1 ? null : { sure, siddet: Math.min(1, 0.4 + 0.6 * a * m) };
+  return sure < 0.1 ? null : { sure: sure + Math.min(ACILMA, sure * ACILMA / KISA), siddet: Math.min(1, 0.4 + 0.6 * a * m) };
 }

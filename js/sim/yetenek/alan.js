@@ -43,7 +43,7 @@ export function patlat(w, p, t, b) {
     const h = o.h, yk = sinirla(p[1], h.y + 0.1, h.y + boy(h)), u = Math.max(0, uzaklik(p, [h.x, yk, h.z]) - H.yaricap); // gövdenin en yakın yeri
     if (u >= t.r || !gorulen(w, p, o)) continue;
     const ben = o === sahip, pay = ben ? t.kendine : o.takim === sahip.takim ? t.dosta : 1;
-    if (t.itme && !sabitMi(o)) patlamaItmesi(o, p, t.r, t.itme * (ben ? 1 : t.itmeBaskasi ?? 0), t.azamiDikey);
+    if (t.itme && !sabitMi(o)) patlamaItmesi(o, p, t.r, t.itme * (ben ? 1 : t.itmeBaskasi ?? 0), t.azamiDikey, t.itmeTam, ben ? t.tusPay : 0);
     if (!b.hasarsiz && pay > 0) w.hasarUygula(o.no, Math.round(hasar(u) * pay), { kaynak: b.sahip, ornek: b.ornek, tur: b.tur, tekSefer: true });
   }
   if (b.hasarsiz) return;
@@ -182,7 +182,12 @@ const TUR = {
   duman() {}, // etkisi görüş sorgusundadır
   ates(w, a) { for (const o of [...w.oyuncular.values()]) if (icinde(o, a, 1.3) && w.carp.goruyor([a.x, a.y + 0.4, a.z], [o.h.x, o.h.y + 0.5, o.h.z])) yak(w, a, o); nesneYak(w, a, dairede(a, 1.3)); },
   atesDuvari(w, a) { duvarIlerlet(w, a); for (const o of [...w.oyuncular.values()]) if (o.canli && duvardaMi(a, o.h)) yak(w, a, o); nesneYak(w, a, (n) => duvardaMi(a, n)); },
-  yavas(w, a) { for (const o of w.oyuncular.values()) if (icinde(o, a)) w.etkiVer(o, 'yavas', 0.25, { carpan: a.carpan, agir: true }, a); }, // zıplayan da yavaşlar
+  akimDuvari(w, a) { const c = a.cekirdek; if (c.kalan <= 1e-6) return; duvarIlerlet(w, a); if (c.kopuk && a.yas > 0.05) c.kalan = 0; }, // yalnız görüşü keser; katı engelde durur
+  sarsinti(w, a) { // işaretlenen yer bir kez çarpar: dost, düşman, kendisi
+    if (a.vurdu) return; a.vurdu = true;
+    for (const o of w.oyuncular.values()) if (o.canli && !o.tepe && yatay(o, a) <= a.r + H.yaricap && Math.abs(o.h.y - a.y) <= a.yuk) w.etkiVer(o, 'sersem', a.sersem, {}, a);
+  },
+  yavas(w, a) { if (a.yas < (a.kurulma || 0)) return; for (const o of w.oyuncular.values()) if (icinde(o, a)) w.etkiVer(o, 'yavas', 0.25, { carpan: a.carpan, agir: true }, a); }, // zıplayan da yavaşlar
   agit(w, a) { // ses gibi yayılır: duvar korumaz, yalnız düşmanı etkiler
     for (const o of w.oyuncular.values()) {
       const h = o.h; // gövdenin merkeze en yakın yeri
@@ -248,7 +253,7 @@ export function gorusKesik(alanlar, a, b) {
       if (A < 1e-9 || k <= 0) continue;
       const t0 = (-B - Math.sqrt(k)) / A, t1 = (-B + Math.sqrt(k)) / A;
       if ((t0 > 0 && t0 < 1) || (t1 > 0 && t1 < 1)) return true;
-    } else if (s.tur === 'atesDuvari') {
+    } else if (s.tur === 'atesDuvari' || s.tur === 'akimDuvari') {
       for (let i = 1; i < s.noktalar.length; i++) {
         const q = s.noktalar[i], p = s.noktalar[i - 1];
         if (!q.bagli) continue;

@@ -53,6 +53,14 @@ export function haritaHedefi(w, x, z, sigma = true) {
   return null;
 }
 
+// Gökten inen duman: noktanın üstü açık en yüksek yüzeyi (tabandan en çok 'azami' yukarıda). Sandık ya da alçak duvar seçilirse üstüne oturur.
+export function goktenNokta(w, x, z, azami = 3.2) {
+  if (!sayiMi([x, z])) return null; const taban = haritaHedefi(w, x, z, false);
+  const l = w.carp.yakin(x, z, 0.3).filter((p) => p.oyuncu !== false && !p.engel).map((p) => w.carp.ust(p, x, z, 0.3)).filter((y) => y > -Infinity); if (!l.length) return null;
+  const alt = taban ? taban[1] : Math.min(...l), y = Math.max(...l.filter((q) => q <= alt + azami && !w.carp.dolu(x, z, 0.05, q + 0.12, q + 1)), -Infinity);
+  return y > -Infinity ? [x, y, z] : taban;
+}
+
 // Uzak Gölge'nin işaretçisi (bakış çizgisinde, duvarlardan geçer) ve altındaki açılma yeri. İşaretçi zeminin altına indiyse oradaki en alçak zemine çıkar.
 export function golgeHedefi(w, o, uzak) {
   const p = ileri(goz(o), bakis(o), uzak), [px, py, pz] = p, k = w.sinir, z = w.carp.zemin(px, pz, 0.1, py + 0.3), y = z ? z.y : haritaHedefi(w, px, pz, false)?.[1];
@@ -68,7 +76,11 @@ export function mezarHedefi(w, o, uzak) {
 // Bakılan zemin. duvardanIn: duvara bakılıyorsa dibindeki zemine iner. {nokta} | {neden}
 export function bakilanZemin(w, o, menzil, duvardanIn = false) {
   const g = goz(o), v = bakis(o), c = w.carp.isin(...g, ...v, menzil);
-  if (!c) return { neden: RET.uzak };
+  if (!c) { // menzilden uzağa bakıyor: reddetme, o yöndeki en uzak zemine koy
+    const u = menzil * 0.93, y = Math.hypot(v[0], v[2]); if (v[1] > 0.25 || y < 0.3) return { neden: RET.uzak }; // göğe bakarken harcanmaz
+    const x = g[0] + v[0] / y * u, zz = g[2] + v[2] / y * u, z = w.carp.zemin(x, zz, 0.1, g[1] + 1); if (!z || Math.abs(g[1] - z.y) > 5) return { neden: RET.uzak };
+    const n = [x, z.y, zz]; return w.carp.goruyor(g, [x, z.y + 0.3, zz]) ? { nokta: n } : { neden: RET.uzak };
+  }
   const q = ileri(g, v, c.t);
   if (c.ny >= 0.6) return { nokta: q };
   if (!duvardanIn) return { neden: RET.konum };

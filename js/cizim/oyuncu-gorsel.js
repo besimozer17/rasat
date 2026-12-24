@@ -3,10 +3,12 @@ import * as THREE from 'three';
 import { ajanOlustur, yoldasOlustur, KADRO as MODEL_KADRO } from '../ajan/ajan.js';
 import { KARAKTERLER as SIM_KADRO } from '../sim/yetenek/kadro.js';
 import { elOlustur } from '../ajan/eller.js';
+import { ElIsik } from '../ajan/el-isik.js';
 import { dunyaSilahi } from './silah-model.js';
 import { elRengi } from './eller.js';
 import { bicimi, etkiBul, gorunmezMi } from '../sim/yetenek/durum-etkisi.js';
 import { DURUM } from '../sim/yetenek/durum.js';
+import { hatAcikMi, kosuyor } from '../sim/yetenek/cakin.js';
 import { DurumSimge } from './durum-simge.js';
 
 // Oyuna yalnız kural tarafı (sim kadrosu) yazılmış karakterler girer; modeli hazır olan ötekiler galeride görünür
@@ -55,6 +57,7 @@ export class OyuncuGorseli {
       const kip = o.canli && gorunmezMi(o) ? (o.takim === 1 || o.takim === 'dost' ? 'dost' : 'dusman') : null; if (kip !== this.kip) { this.kip = kip; this.a.gorunmez(kip); }
       Object.assign(v, { suzulme: o.hy.suzuluyor, atilma: !!o.hy.atilma, savrulma: !!o.hy.cekim, ruhSayisi: o.ruh, kilit: !!etkiBul(o, 'askida'), korluk: o.etkiler.some((e) => e.tur === 'kor') ? 1 : 0, sersem: o.etkiler.some((e) => e.tur === 'sersem'), yavas: o.etkiler.some((e) => e.tur === 'yavas'), yaniyor: o.etkiler.some((e) => e.tur === 'yanma'), iyilesme: o.etkiler.some((e) => e.tur === 'iyilesme') });
     }
+    if (o?.set?.X?.tur === 'canliHat') { const h = !this.olu && hatAcikMi(o); if (h !== !!this.hat) { this.hat = h; this.a.yetenekDurusu(h ? 'x' : null, 'etkin'); } }
     this.a.animasyonGuncelle(v, dt);
   }
   yokEt() { this.simge?.yokEt(); this.a.yokEt(); if (this.isaret) { this.isaret.material.map.dispose(); this.isaret.material.dispose(); } this.kok.removeFromParent(); }
@@ -75,7 +78,7 @@ export class YoldasGorseli {
 
 // Birinci şahıs: silah elde.js'te, yetenek kullanırken karakterin kendi elleri görünür
 export class BirinciSahis {
-  constructor(sahneOn, elde) { this.sahne = sahneOn; this.elde = elde; this.m = null; this.kimlik = null; this.onceki = null; }
+  constructor(sahneOn, elde) { this.sahne = sahneOn; this.elde = elde; this.m = null; this.kimlik = null; this.onceki = null; this.gT = 9; this.gor = false; this.isik = new ElIsik(); sahneOn.add(this.isik.kok); }
   sec(kimlik) { if (this.kimlik === kimlik) return; this.m?.yokEt(); this.kimlik = kimlik; this.m = elOlustur(kimlik, { takim: 'dost' }); this.m.silahKoy(null); this.m.kok.visible = false; if (kimlik === 'tebdil') this.m.bicimHazirla(); this.sahne.add(this.m.kok); const b = KADRO.find((k) => k.kimlik === kimlik); if (b) elRengi(b.renk, b.renk2); this.onceki = null; }
   durus(yuva, asama, alt = false) { this.m?.yetenekDurusu(yuva, asama); if (this.m) this.m.akis.alt = alt; } // alt: sağ tık atışı, alttan bırakma pozu
   birak() { this.m?.yetenekDurusu(null); this.m?.bicim(null, { aninda: true }); }
@@ -83,10 +86,13 @@ export class BirinciSahis {
   // elde.guncelle'den SONRA çağrılır; true: yetenek elleri görünüyor (silah gizli)
   guncelle(dt, o, sallanti, nova = null) { // nova: 'kurma' | 'cozme' sürerken eller aygıttadır
     if (!this.m) return false; if (nova !== (this.nova || null)) { this.nova = nova; if (nova) this.durus(nova === 'kurma' ? 'nova' : 'novaCoz', 'kusan'); else this.m.yetenekDurusu(null); } const s = o.elde && o.yuva[o.elde], a = this.m.akis.asama;
-    if (s) { const y = o.elde.toLowerCase(), n = s.durum === DURUM.NISAN ? 'nisan' : s.durum === DURUM.KUSANIYOR ? 'kusan' : null; if (n && this.onceki !== y + n) { if (n === 'nisan' || a !== 'kusan') this.durus(y, n); this.onceki = y + n; } this.m.bicakSayisi = o.set[o.elde].tur === 'enerjiBicaklari' ? s.kalan : null; }
+    if (s) { const y = o.elde.toLowerCase(), n = s.durum === DURUM.NISAN ? 'nisan' : s.durum === DURUM.KUSANIYOR ? 'kusan' : null; const hat = hatAcikMi(o); if (hat) { if (this.onceki !== 'hat') this.durus('x', 'etkin'); this.onceki = 'hat'; } else if (n && this.onceki !== y + n) { if (n === 'nisan' || a !== 'kusan') this.durus(y, n); this.onceki = y + n; } this.m.bicakSayisi = o.set[o.elde].tur === 'enerjiBicaklari' ? s.kalan : null; }
     else if (o.donma) { this.m.bicakSayisi = null; if (!a) this.durus('e', 'at'); this.onceki = null; } // donma: poz süre boyunca tutulur
+    else if (kosuyor(o) && !nova) { this.m.bicakSayisi = null; if (this.m.akis.yuva !== 'e' || a !== 'etkin') this.durus('e', 'etkin'); this.onceki = null; } // Çakın koşarken silah iner, kollar çalışır
     else { this.m.bicakSayisi = null; if (a && !nova && a !== 'at' && a !== 'topluAt' && !o.hy.atilma && !o.hy.capa) this.m.yetenekDurusu(null); this.onceki = null; }
-    if (this.kimlik === 'tebdil') this.m.bicim(bicimi(o), { sure: donusumSn(o) }); const g = !!s || !!this.m.akis.asama || !!this.m.bicimGor || !!this.m.bd; this.m.guncelle({ poz: g ? 'tut' : 'bos', sallanti, yogunluk: 0.3 }, dt); this.m.kok.visible = g; { const b = this.m.bicimGor, y = b === 'kosucu' ? 0.1 : b === 'izsuren' ? 0.05 : 0; this.m.kok.position.y += (y - this.m.kok.position.y) * (1 - Math.exp(-dt * 12)); } /* biçim elleri göstergelerin üstünde kalsın */ if (g) this.elde.kok.visible = false; return g;
+    if (this.kimlik === 'tebdil') this.m.bicim(bicimi(o), { sure: donusumSn(o) }); const g = !!s || !!this.m.akis.asama || !!this.m.bicimGor || !!this.m.bd; this.gT += dt; if (g !== this.gor) { this.gor = g; this.gT = 0; if (g && !this.m.kok.visible) { this.m.guncelle({ poz: 'alt' }, 0, true); this.m.kok.position.y = 0; } }
+    this.m.guncelle({ poz: g ? 'tut' : 'alt', sallanti, yogunluk: 0.3 }, dt); this.isik.guncelle(this.m.akis, this.kimlik, this.m.esyaYer, this.m.esya.g, dt, this.m.ikiEl ? this.m.esyaYer2 : null); this.m.kok.visible = g || this.gT < 0.12; if (!g) this.m.kok.position.y -= dt * 2.6; else { const b = this.m.bicimGor, y = b === 'kosucu' ? 0.1 : b === 'izsuren' ? 0.05 : 0; this.m.kok.position.y += (y - this.m.kok.position.y) * (1 - Math.exp(-dt * 12)); } /* biçim elleri göstergelerin üstünde kalsın */ // geçiş: silah 0,12 sn'de iner, yetenek bitince 0,2 sn'de alttan kalkar (atış hazırlığını geciktirmez, yalnız görüntü)
+    { const e = this.elde.kok, t = this.gT, k = g ? Math.min(1, t / 0.12) ** 2 : Math.max(0, 1 - t / 0.2) ** 2; e.position.y = -0.3 * k; e.rotation.x = -0.35 * k; if (g && t >= 0.12) e.visible = false; } return g;
   }
 }
 export { KADRO, bicimi };

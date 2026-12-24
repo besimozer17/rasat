@@ -1,6 +1,7 @@
 // Mini harita ve büyük harita: doğrudan harita verisinden çizilir.
 import * as V from '../sim/harita-veri.js';
-export const S = { x0: -42, x1: 44, z0: -40, z1: 41 };
+import { BUYUTME as B } from '../sim/haritalar/buyut.js';
+export const S = { x0: -42 * B, x1: 44 * B, z0: -40 * B, z1: 41 * B };
 export const W = S.x1 - S.x0, H = S.z1 - S.z0;
 function taban(olcek) {
   const c = document.createElement('canvas'); c.width = W * olcek; c.height = H * olcek; const g = c.getContext('2d'), X = (x) => (x - S.x0) * olcek, Z = (z) => (z - S.z0) * olcek, d = (x0, x1, z0, z1) => g.fillRect(X(x0), Z(z0), (x1 - x0) * olcek, (z1 - z0) * olcek);

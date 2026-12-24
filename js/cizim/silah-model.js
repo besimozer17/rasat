@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { skinMalzemeleri } from './skin-desen.js';
 import { skinBul } from '../veri/skinler.js';
 import { Parca, disler } from './parca.js';
-import { MODELLER, ekUygula } from './silah-modeller.js';
+import { acikGez, MODELLER, ekUygula } from './silah-modeller.js';
 
 function tufek(ek) {
   const a = new Parca(), sar = new Parca(), sur = new Parca(), ozel = new Parca();
@@ -21,7 +21,7 @@ function tufek(ek) {
   // ray, gez-arpacık, halka nişangâh
   disler(a, 'ikincil', -0.055, 0.46, 0.086, 0.021);
   a.kutu('ikincil', 0.03, 0.085, 0.09, 0.1, 0.03); a.profil('ikincil', [[0.034, 0.1], [0.08, 0.1], [0.074, 0.112], [0.04, 0.112]], 0.034, 0.002);
-  a.halka('ikincil', 0.056, 0.133, 0.0225, 0.0036); a.halka('metal', 0.066, 0.133, 0.0215, 0.002); a.yan('metal', 0.056, 0.105, 0.004, 0.044);
+  acikGez(a, 0.056, 0.112, 0.133, 0.0215); a.yan('metal', 0.056, 0.105, 0.004, 0.044);
   a.profil('metal', [[0.425, 0.09], [0.447, 0.09], [0.44, 0.112], [0.432, 0.112]], 0.004, 0.001); for (const x of [-0.009, 0.009]) a.profil('ikincil', [[0.42, 0.09], [0.452, 0.09], [0.445, 0.116], [0.428, 0.116]], 0.003, 0.0008, [], x);
   // kabza, tetik korkuluğu, tetik
   a.profil('ikincil', [[-0.062, -0.012], [-0.012, -0.018], [-0.022, -0.055], [-0.036, -0.108], [-0.044, -0.122], [-0.088, -0.116], [-0.086, -0.1], [-0.068, -0.05]], 0.033, 0.007);

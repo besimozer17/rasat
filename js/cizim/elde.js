@@ -8,9 +8,9 @@ import { SILAHLAR } from '../sim/silah.js';
 // Kalça duruşu {p konum, r dönüş}, nz: nişanda göz-gez uzaklığı, tepme [geri, yukarı, yana], alev boyu. Önce sınıf, sonra silaha özgü fark.
 const SINIF = {
   tabanca: { p: [0.085, -0.108, -0.31], r: [0, 0.03, 0], nz: -0.24, tepme: [0.022, 0.12, 0.03], alev: 0.75 },
-  hafif: { p: [0.115, -0.138, -0.345], r: [0, 0.035, 0], nz: -0.17, tepme: [0.018, 0.02, 0.022], alev: 0.85 },
+  hafif: { p: [0.127, -0.156, -0.345], r: [0, 0.035, 0], nz: -0.17, tepme: [0.018, 0.02, 0.022], alev: 0.85 },
   pompali: { p: [0.12, -0.15, -0.35], r: [0, 0.035, 0], nz: -0.17, tepme: [0.07, 0.16, 0.05], alev: 1.5 },
-  tufek: { p: [0.122, -0.142, -0.375], r: [0, 0.035, 0], nz: -0.15, tepme: [0.026, 0.026, 0.022], alev: 1 },
+  tufek: { p: [0.136, -0.164, -0.375], r: [0, 0.035, 0], nz: -0.15, tepme: [0.026, 0.026, 0.022], alev: 1 },
   nisanci: { p: [0.118, -0.152, -0.34], r: [0, 0.035, 0], nz: -0.12, tepme: [0.07, 0.11, 0.04], alev: 1.35 },
   agir: { p: [0.148, -0.162, -0.41], r: [0.015, 0.075, -0.13], nz: -0.16, tepme: [0.024, 0.018, 0.03], alev: 1.2 },
   yakin: { p: [0.13, -0.125, -0.3], r: [0.5, 0.35, -0.35], nz: -0.3, tepme: [0, 0, 0], alev: 1 } };
@@ -33,7 +33,7 @@ export class Elde {
     this.sag.position.set(...m.sagEl); const uz = m.tut === 'uzun' && m.solTut !== 'kabza'; this.solE = !m.solEl ? null : uz ? this.solDayanak : this.solKabza; this.solDayanak.visible = this.solE === this.solDayanak; this.solKabza.visible = this.solE === this.solKabza; this.surgu = 0; this.y.z = 0; this.donH = this.donA = this.donHedef = 0; this.isi = 0; this.fisekA = 0; m.isi.emissiveIntensity = 0;
   }
   // olaylar
-  atis(nisan) { const D = this.D, t = D.tepme, k = 1 - nisan * 0.45, y = this.y, m = this.m; y.z += t[0] * 0.75 * k; y.rx += t[1] * 0.7 * k; y.vz += t[0] * 13 * k; y.vrx += t[1] * 13 * k; y.vrz += (Math.random() - 0.5) * t[2] * 40 * k; /* tepme atış karesinde başlar (eskiden yalnız hız veriliyordu, tepe 3 kare geç geliyordu) */ this.alevT = this.alevS = D.alevSn || Math.min(0.036, 0.4 / (SILAHLAR[this.ad].atisHizi || 10)); this.alevYeni = true; this.alevM.uniforms.t.value = Math.random() * 50; this.alev.rotation.z = Math.random() * 6; { const s = D.alev * (1.25 + Math.random() * 0.5); this.alev.scale.set(s * (0.8 + Math.random() * 0.4), s * (0.8 + Math.random() * 0.4), s); } this.surgu = m.surguTur && m.surguTur !== 'horoz' ? 0 : 1; atisU.value = 1; this.ozelH = 16; this.donH = 30; if (m.donerAdim) this.donHedef += 6.2832 / m.donerAdim; this.isi = Math.min(1, this.isi + (SILAHLAR[this.ad].sinif === 'agir' ? 0.022 : 0.045)); }
+  atis(nisan) { const D = this.D, t = D.tepme, k = 1 - nisan * 0.45, y = this.y, m = this.m; y.z += t[0] * 0.75 * k; y.rx += t[1] * 0.7 * k; y.vz += t[0] * 13 * k; y.vrx += t[1] * 13 * k; y.vrz += (Math.random() - 0.5) * t[2] * 16 * k; /* tepme atış karesinde başlar (eskiden yalnız hız veriliyordu, tepe 3 kare geç geliyordu) */ this.alevT = this.alevS = D.alevSn || Math.min(0.036, 0.4 / (SILAHLAR[this.ad].atisHizi || 10)); this.alevYeni = true; this.alevM.uniforms.t.value = Math.random() * 50; this.alev.rotation.z = Math.random() * 6; { const s = D.alev * (1.25 + Math.random() * 0.5); this.alev.scale.set(s * (0.8 + Math.random() * 0.4), s * (0.8 + Math.random() * 0.4), s); } this.surgu = m.surguTur && m.surguTur !== 'horoz' ? 0 : 1; atisU.value = 1; this.ozelH = 16; this.donH = 30; if (m.donerAdim) this.donHedef += 6.2832 / m.donerAdim; this.isi = Math.min(1, this.isi + (SILAHLAR[this.ad].sinif === 'agir' ? 0.022 : 0.045)); }
   vuruldum(aci, guc) { this.y.vrz += (Math.sin(aci) || 0.4) * 1.6 * guc; this.y.vz += Math.cos(aci) * 0.35 * guc; } // darbe eldeki silahı sarsar; nişan noktası kaymaz
   savur(agir, no) { this.savurT = 0; this.savurA = agir; this.savurN = no % 2; }
   inis(h) { this.y.vrx -= Math.min(1.1, h * 0.12); this.dusY = Math.min(0.05, h * 0.007); }
@@ -41,14 +41,16 @@ export class Elde {
     this.m.kok.localToWorld(_a.copy(this.m.namlu)); return hedef.copy(_a).applyQuaternion(kam.quaternion).multiplyScalar(1.15).add(kam.position); }
   kovanDunya(kam, hedef) { this.m.kok.localToWorld(_a.copy(this.m.kovan)); return hedef.copy(_a).applyQuaternion(kam.quaternion).multiplyScalar(1.1).add(kam.position); }
 
-  guncelle(dt, w, d, silahHiz, fare, golge) {
+  guncelle(dt, w, d, silahHiz, fare, golge, suz = 0) { // suz: süzülme payı, silah hafifler ve rüzgârda salınır
     this.t += dt; zamanU.value += dt; atisU.value *= Math.exp(-dt * 9); const m = this.m, D = this.D, S = SILAHLAR[this.ad], n = w.nisan * w.nisan * (3 - 2 * w.nisan), v = Math.hypot(d.vx, d.vz), oran = d.yerde ? Math.min(1, v / silahHiz) : 0, y = this.y;
     // yaylar
     for (const [k, s, b] of [['z', 420, 30], ['rx', 330, 25], ['rz', 330, 24]]) { const N = 2; for (let i = 0; i < N; i++) { const h = Math.min(dt, 0.04) / N; y['v' + k] += (-y[k] * s - y['v' + k] * b) * h; y[k] += y['v' + k] * h; } }
-    this.sal[0] += (Math.max(-0.05, Math.min(0.05, -fare[0] * 0.0011)) - this.sal[0]) * Math.min(1, dt * 11); this.sal[1] += (Math.max(-0.05, Math.min(0.05, -fare[1] * 0.0011)) - this.sal[1]) * Math.min(1, dt * 11);
+    // salınım: silah dönüşte ve koşarken nişangâha göre sabit kalır, yalnız birkaç milimetre geri kalır; kendi ekseninde yatmaz. Fare hızı saniyeyle ölçülür (kare hızından bağımsız)
+    if (dt > 0) for (const i of [0, 1]) this.sal[i] += (Math.max(-0.004, Math.min(0.004, -fare[i] / dt * 2.2e-6)) - this.sal[i]) * (1 - Math.exp(-dt * 14));
     this.adimG += (oran - this.adimG) * Math.min(1, dt * 9); this.faz += dt * (2.2 + v * 1.45); this.hav = (this.hav || 0) + ((d.yerde ? 0 : Math.max(-1, Math.min(1, d.vy * 0.16))) - (this.hav || 0)) * Math.min(1, dt * 9); this.dusY = (this.dusY || 0) * Math.exp(-dt * 9);
-    const ns = 1 - n * 0.85, sx = this.sal[0] * ns, sy = this.sal[1] * ns, G = this.adimG * (1 - n * 0.96), bx = Math.sin(this.faz) * 0.0085 * G, by = -Math.abs(Math.cos(this.faz)) * 0.0085 * G + Math.sin(this.t * 1.6) * 0.0012 * (1 - n * 0.7);
-    const p = this.s.position, r = this.s.rotation; p.set(D.p[0] * (1 - n) + bx + sx, (D.p[1] + d.comel * -0.004) * (1 - n) - m.nisanY * n + by + sy * -1 - this.dusY - this.hav * 0.018, D.p[2] * (1 - n) + D.nz * n + y.z); r.set(D.r[0] + y.rx + sy * 1.2 + this.hav * 0.06, D.r[1] * (1 - n) + sx * 1.6, D.r[2] * (1 - n) + y.rz + sx * -1.4 - bx * 2 + d.comel * 0.045 * (1 - n));
+    const ns = 1 - n * 0.85, sx = this.sal[0] * ns, sy = this.sal[1] * ns, G = this.adimG * (1 - n * 0.96), bx = Math.sin(this.faz) * 0.0032 * G, by = -Math.abs(Math.cos(this.faz)) * 0.0036 * G + Math.sin(this.t * 1.6) * 0.0012 * (1 - n * 0.7);
+    const p = this.s.position, r = this.s.rotation; p.set(D.p[0] * (1 - n) + bx + sx, (D.p[1] + d.comel * -0.004) * (1 - n) - m.nisanY * n + by + sy * -1 - this.dusY - this.hav * 0.018, D.p[2] * (1 - n) + D.nz * n + y.z); r.set(D.r[0] + y.rx + sy * 1.2 + this.hav * 0.06, D.r[1] * (1 - n) + sx * 1.2, D.r[2] * (1 - n) + y.rz + d.comel * 0.03 * (1 - n));
+    if (suz > 0.001) { const q = suz * (1 - n * 0.8); p.y += (0.020 + 0.0045 * Math.sin(this.t * 5.1)) * q; p.x += 0.004 * Math.sin(this.t * 3.7) * q; r.x += 0.045 * q; r.z += (0.085 + 0.018 * Math.sin(this.t * 4.3)) * q; }
     // çekme: ağır silah alttan yavaş gelir, sonunda kurma kolu çekilir
     const c = S.cekme ? 1 - w.cekme / S.cekme : 1; let kapak = 0; if (c < 1) { const e = 1 - yum(0.05, 0.72, c); p.y -= 0.2 * e; r.x -= 0.85 * e; r.z += 0.5 * e; if (this.ad === 'bicak') r.y += 3.4 * (1 - yum(0.1, 0.85, c)); else if (m.tut === 'uzun' && !m.surguTur) { kapak = tep(0.62, 0.74, 0.76, 0.86, c); r.z -= 0.1 * tep(0.55, 0.7, 0.78, 0.95, c); } }
     // dolum: şarjörlü, tek tek fişekli (pompa), kırma namlulu ve makaralı

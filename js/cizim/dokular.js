@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 import { rastgele, karma } from '../sim/rastgele.js';
 
-export const KATMAN = { siva: 0, tas: 1, doseme: 2, karo: 3, kiremit: 4, ahsap: 5, metal: 6, cini: 7, yaprak: 8, cam: 9, kumas: 10, cakil: 11, duz: 12, kaya: 13, aytasi: 14, panel: 15, billur: 16 };
+export const KATMAN = { siva: 0, tas: 1, doseme: 2, karo: 3, kiremit: 4, ahsap: 5, metal: 6, cini: 7, yaprak: 8, cam: 9, kumas: 10, cakil: 11, duz: 12, kaya: 13, aytasi: 14, panel: 15, billur: 16, kar: 17, kutuk: 18, kumtasi: 19, yar: 20, sakinDoseme: 21, sakinTas: 22 };
 // Bir tekrarın metre karşılığı
-export const OLCEK = [4, 2.4, 3.2, 2, 2, 2, 2, 1.2, 1.6, 1, 2, 3, 2, 7, 3.6, 3, 1.5];
+export const OLCEK = [4, 2.4, 3.2, 2, 2, 2, 2, 1.2, 1.6, 1, 2, 3, 2, 7, 3.6, 3, 1.5, 5, 2.4, 3.2, 11, 3.2, 2.4];
 const N = 512, M = N - 1;
 const kis = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), kar = (a, b, t) => a + (b - a) * t;
 const yum = (a, b, x) => { const t = kis((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -157,6 +157,38 @@ export function dokuVerisi(ilerleme = () => {}) {
     if (per < 3.4) k *= per < 2 ? 1.12 : 0.72; return renk(236 * k, 236 * k, 246 * k);
   });
   { const h = hucre(7, 83, 0.95); katman(KATMAN.billur, (x, y, i) => { const [d, q] = h(x, y), k = 0.66 + q[2] * 0.26 + yum(9, 0, d) * 0.3 + (iri[i] - 0.5) * 0.3 + gren[i] * 0.04; return renk(236 * k, 240 * k, 250 * k); }); }
+  // --- Ayazhan: kar (rüzgâr dalgası, basılmış pullar), kutuk (yatay kütük duvar). Alyar: kumtasi (iri kesme taş), yar (katmanlı kaya)
+  katman(KATMAN.kar, (x, y, i) => {
+    const dal = Math.sin((y / N * 9 + (iri[i] - 0.5) * 2.4) * Math.PI * 2) * 0.5 + 0.5, ez = yum(0.60, 0.70, oku(orta, x * 2 + 60, y * 2)), k = 0.93 + (iri[i] - 0.5) * 0.12 + (dal - 0.5) * 0.035 + (ince[i] - 0.5) * 0.09 + gren[i] * 0.035 - ez * 0.07 + (gren[i] > 0.492 ? 0.08 : 0);
+    return renk(240 * k - (1 - k) * 60, 245 * k - (1 - k) * 20, 253 * k);
+  });
+  {
+    const s = 8, h = N / s;
+    katman(KATMAN.kutuk, (x, y, i) => {
+      const c = (y / h) | 0, v = (y % h) / h, t = karma(c, 3, 77) / 4294967296, yuv = Math.sin(v * Math.PI), lif = oku(orta, (x >> 2) + c * 91, y * 4 + c * 57), lif2 = oku(ince, (x >> 2) + c * 31, y * 2);
+      let k = (0.42 + 0.62 * Math.pow(yuv, 0.55)) * (0.82 + t * 0.22) + (lif - 0.5) * 0.34 + (lif2 - 0.5) * 0.2 + (v > 0.5 ? 0.05 : -0.05); const bx = ((x + c * 173) % N) / N, bd = Math.hypot((bx - 0.5) * 9, (v - 0.5) * 1.6); if (bd < 0.34) k *= 0.62 + bd; if (v < 0.09 || v > 0.93) k = 0.66 + (ince[i] - 0.5) * 0.3; // araları kireç harç
+      return v < 0.09 || v > 0.93 ? renk(214 * k, 204 * k, 188 * k) : renk(206 * k, (164 + t * 12) * k, (120 + t * 10) * k);
+    });
+  }
+  {
+    const sira = 5, h = N / sira;
+    katman(KATMAN.kumtasi, (x, y, i) => {
+      const by = y + (orta[i] - 0.5) * 6, s = (((by / h) | 0) + sira) % sira, yy = ((by % h) + h) % h, w = N / 3, bx = (x + (oku(orta, x + 77, y + 31) - 0.5) * 6 + (s & 1) * w * 0.5 + N) % N, c = Math.min(2, (bx / w) | 0), u = bx - c * w, t = karma(c, s, 63) / 4294967296, t2 = karma(c, s, 64) / 4294967296;
+      const d = Math.min(u, w - u, yy, h - yy), derz = yum(0.8, 4, d), kenar = yum(14, 4, d) * derz, kat = Math.sin((yy / h * (3 + t2 * 3) + (iri[i] - 0.5) * 3 + t * 6) * 6.283) * 0.5 + 0.5, oyuk = ince[i] < 0.24 ? 0.05 : 0;
+      const k = (0.86 + t * 0.15 + (kat - 0.5) * 0.025 + (iri[i] - 0.5) * 0.12 + (ince[i] - 0.5) * 0.12 + gren[i] * 0.07 + kenar * 0.06 - oyuk) * kar(0.78, 1, derz);
+      return renk(243 * k, (214 + (kat - 0.5) * 5 + t2 * 5) * k, (190 + (kat - 0.5) * 7 - t2 * 10) * k);
+    });
+  }
+  katman(KATMAN.yar, (x, y, i) => { // yatay tortu katları: her kat kendi tonunda, aralarında gölgeli çatlak
+    const yy = (y + (iri[i] - 0.5) * 46 + (orta[i] - 0.5) * 14 + N) % N, q = yy / N * 13, c = q | 0, v = q - c, t = karma(c, 5, 91) / 4294967296, t2 = karma(c, 6, 92) / 4294967296, dik = yum(0.60, 0.72, oku(orta, x * 3 + c * 40, y >> 2)), catlak = v < 0.07 + t2 * 0.05 ? 0.62 : 1;
+    const k = (0.72 + t * 0.32 + (ince[i] - 0.5) * 0.2 + (oku(orta, x, y * 3) - 0.5) * 0.26 + gren[i] * 0.05 + yum(0.5, 1, v) * 0.08 - dik * 0.16) * catlak;
+    return renk(246 * k, kar(178, 214, t2) * k, kar(142, 186, t2) * k);
+  });
+  // Sakin döşeme ve taş: aynı desen, ortalamasına çekilmiş karşıtlık (Ayazhan, Alyar: göz hizası ve yer siluet okutsun)
+  for (const [k, h, guc] of [[KATMAN.doseme, KATMAN.sakinDoseme, 0.46], [KATMAN.tas, KATMAN.sakinTas, 0.55]]) {
+    const a = k * N * N * 4, b = h * N * N * 4, n = N * N * 4, o = [0, 0, 0]; for (let i = 0; i < n; i += 4) for (let c = 0; c < 3; c++) o[c] += veri[a + i + c]; for (let c = 0; c < 3; c++) o[c] = o[c] / (N * N) * 1.04;
+    for (let i = 0; i < n; i += 4) { for (let c = 0; c < 3; c++) veri[b + i + c] = Math.min(255, o[c] + (veri[a + i + c] - o[c]) * guc); veri[b + i + 3] = veri[a + i + 3]; }
+  }
   ilerleme();
   return { veri, boyut: N, sayi: S };
 }
@@ -173,25 +205,26 @@ export function katmanDokusu() {
 export const HAVA_Z = { value: 0 }; // rüzgâr/ıslaklık zamanı
 export const NAMLU_ISIK = { value: new THREE.Vector4() }, NAMLU_RENK = { value: new THREE.Color('#ffc27a') }; // namlu parlaması: yer (xyz) + güç (w); w = 0 iken bedelsiz
 // Harita malzemesi: Lambert + doku dizisi. Büyük ölçekli ikinci örnekleme tekrarı kırar.
+export const ISLAK = { value: 1 }; // zemin ıslaklığı: 0 kuru, 1 yağmur altında
 export function haritaMalzemesi(doku, ek = {}) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...ek });
   m.onBeforeCompile = (s) => {
-    s.uniforms.uDoku = { value: doku }; s.uniforms.uZ = HAVA_Z; s.uniforms.uNi = NAMLU_ISIK; s.uniforms.uNr = NAMLU_RENK;
+    s.uniforms.uDoku = { value: doku }; s.uniforms.uZ = HAVA_Z; s.uniforms.uIs = ISLAK; s.uniforms.uNi = NAMLU_ISIK; s.uniforms.uNr = NAMLU_RENK;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 dk; varying vec3 vDk, vWp; varying float vNy; uniform float uZ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDk = dk; if (fract(dk.z + .01) > .2) transformed += vec3(sin(uZ * 2.1 + position.x * 1.7 + position.z), sin(uZ * 3.3 + position.x * 2.3 + position.z * 2.) * .7, cos(uZ * 2.6 + position.z * 1.9)) * .035; vWp = position; vNy = normal.y;');
-    s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `float yanar = smoothstep(1.9, 2.1, vColor.r); diffuseColor.rgb = mix(diffuseColor.rgb, min(diffuseColor.rgb, vec3(1.)), yanar);
-        if (kt == 9.0) totalEmissiveRadiance += yanar * smoothstep(0.0, 0.05, t1.b - t1.r) * vec3(1.15, 0.50, 0.12) * (0.45 + t1.g * 1.6); else totalEmissiveRadiance += yanar * vec3(2.6, 1.55, 0.6);
+    s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `float yanar = smoothstep(1.9, 2.1, vColor.r); diffuseColor.rgb = mix(diffuseColor.rgb, min(diffuseColor.rgb, vec3(1.)) * vec3(.62, .52, .40), yanar);
+        if (kt == 9.0) totalEmissiveRadiance += yanar * smoothstep(0.0, 0.05, t1.b - t1.r) * vec3(1.15, 0.50, 0.12) * (0.45 + t1.g * 1.6); else totalEmissiveRadiance += yanar * vec3(1.25, 0.70, 0.24) * (0.70 + 0.55 * t1.g);
         if (kt == 12.0) { float dg = max(max(vColor.r, vColor.g), vColor.b), dk2 = min(min(vColor.r, vColor.g), vColor.b); totalEmissiveRadiance += (1. - yanar) * diffuseColor.rgb * smoothstep(0.55, 0.9, (dg - dk2) / max(dg, .01)) * 0.55; }
         if (kt == 16.0) totalEmissiveRadiance += diffuseColor.rgb * (0.62 + 0.10 * sin(uZ * 1.3 + vWp.x * .6 + vWp.z * .4));
         if (uNi.w > 0.) { float nq = max(0., 1. - distance(vWp, uNi.xyz) / 6.); totalEmissiveRadiance += diffuseColor.rgb * uNr * uNi.w * nq * nq; }`)
       .replace('#include <opaque_fragment>', `if (isl > 0.) { vec3 bk = normalize(vWp - cameraPosition), rf = reflect(bk, normalize(vec3((t1.r - .5) * .05 * (1. - birik), 1., (t1.g - .5) * .05 * (1. - birik)))); float fr = 0.03 + 0.97 * pow(1. - max(-bk.y, 0.), 5.); vec3 gk = mix(vec3(.185, .225, .26), vec3(.06, .08, .11), smoothstep(.0, .5, rf.y)); float ap = smoothstep(.3, .85, vColor.g); float halka = birik * (sin(length(fract(vWp.xz * 1.7) - .5) * 60. - uZ * 9.) * .012); outgoingLight = mix(outgoingLight, gk + halka + max(0., vColor.r - 1.) * vec3(.34, .20, .08), clamp(fr * mix(.30, .95, birik) + birik * .12, 0., mix(.18, .62, birik)) * ap * mix(smoothstep(.12, .45, t1.g), 1., birik)); }
-        #include <opaque_fragment>`).replace('#include <common>', '#include <common>\nuniform sampler2DArray uDoku; varying vec3 vDk, vWp; varying float vNy; uniform float uZ; uniform vec4 uNi; uniform vec3 uNr;')
+        #include <opaque_fragment>`).replace('#include <common>', '#include <common>\nuniform sampler2DArray uDoku; varying vec3 vDk, vWp; varying float vNy; uniform float uZ; uniform vec4 uNi; uniform vec3 uNr; uniform float uIs;')
       .replace('#include <map_fragment>', `float kt = floor(vDk.z + 0.5);
         vec3 t1 = texture(uDoku, vec3(vDk.xy, kt)).rgb;
         float buyuk = texture(uDoku, vec3(vDk.yx * 0.137 + 0.31, 12.0)).g;
         diffuseColor.rgb *= t1 * mix(0.78, 1.12, smoothstep(0.72, 1.0, buyuk));
-        if (vNy > 0.8) { float a = texture(uDoku, vec3(vWp.xz * 0.043 + 0.17, 13.0)).g, b = texture(uDoku, vec3(vWp.zx * 0.13, 13.0)).g; float leke = smoothstep(0.5, 0.36, a) * 0.6 + smoothstep(0.46, 0.34, b) * 0.4; diffuseColor.rgb *= mix(vec3(1.06), vec3(0.66, 0.64, 0.66), leke); }
+        if (vNy > 0.8) { float a = texture(uDoku, vec3(vWp.xz * 0.043 + 0.17, 13.0)).g, b = texture(uDoku, vec3(vWp.zx * 0.13, 13.0)).g; float leke = smoothstep(0.5, 0.36, a) * 0.6 + smoothstep(0.46, 0.34, b) * 0.4; diffuseColor.rgb *= mix(vec3(1.06), kt == 17. ? vec3(0.78, 0.86, 0.97) : vec3(0.66, 0.64, 0.66), leke); }
         else if (kt == 0.0) { float a = texture(uDoku, vec3((vWp.x + vWp.z) * 0.33, vWp.y * 0.035, 13.0)).g; diffuseColor.rgb *= mix(vec3(1.0), vec3(0.76, 0.70, 0.66), smoothstep(0.47, 0.36, a) * 0.75); }
-        float isl = 0., birik = 0.; if (vNy > 0.8 && (kt == 2. || kt == 3. || kt == 11. || kt == 1.)) { isl = 1.; float p = texture(uDoku, vec3(vWp.xz * 0.029 + 0.4, 13.0)).g + (texture(uDoku, vec3(vWp.zx * 0.11, 13.0)).g - 0.45) * 0.35; birik = smoothstep(0.415, 0.375, p) * smoothstep(0.35, 0.75, vColor.g); diffuseColor.rgb *= mix(vec3(0.74, 0.77, 0.82), vec3(0.42, 0.46, 0.52), birik); }`);
+        float isl = 0., birik = 0.; if (uIs > .01 && vNy > 0.8 && (kt == 2. || kt == 3. || kt == 11. || kt == 1.)) { isl = 1.; float p = texture(uDoku, vec3(vWp.xz * 0.029 + 0.4, 13.0)).g + (texture(uDoku, vec3(vWp.zx * 0.11, 13.0)).g - 0.45) * 0.35; birik = smoothstep(0.415, 0.375, p) * smoothstep(0.35, 0.75, vColor.g); birik *= uIs; diffuseColor.rgb *= mix(vec3(1.), mix(vec3(0.74, 0.77, 0.82), vec3(0.42, 0.46, 0.52), birik), uIs); }`);
   };
   return m;
 }

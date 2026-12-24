@@ -55,6 +55,16 @@ const CIZIM = {
   gulle: '<circle cx="26" cy="25" r="14"/><path d="M26 11c-7 6-7 22 0 28M12.500 22c8 5 19 5 27 0"/><path class="d" d="M29 18l-7 9h4l-2 7 8-10h-4z"/><path d="M3 18h6M2 27h6M5 36h7"/>',
   kivilcimKosusu: '<path class="d" d="M31 4L17 25h8l-5 19 17-25h-9z"/><path d="M4 14h13M3 24h9M5 34h11"/>',
   izSuren: '<path class="d" d="M24 42c-8 0-10-5-6-10l6-6 6 6c4 5 2 10-6 10z"/><ellipse cx="11" cy="24" rx="4" ry="5.500"/><ellipse cx="19" cy="12" rx="4" ry="6"/><ellipse cx="30" cy="12" rx="4" ry="6"/><ellipse cx="38" cy="24" rx="4" ry="5.500"/>',
+  // cakin
+  akimKoridoru: '<path d="M8 43L15 6M40 43L33 6"/><path d="M4 34l6-7-3-2 6-8M44 34l-6-7 3-2-6-8"/><path class="d" d="M24 13l6 9h-4v13h-4V22h-4z"/>',
+  sekenSarj: '<circle class="d" cx="35" cy="13" r="6"/><path d="M5 9c4 8 6 16 8 27 2-14 5-20 9-20s6 7 8 20M35 3v2M45 13h-2M42 6l-1.500 1.500M42 20l-1.500-1.500"/><path d="M6 39c3 3 11 3 14 0M23 39c3 3 11 3 14 0"/>',
+  simsekKosu: '<circle class="d" cx="31" cy="8" r="4.500"/><path d="M29 16l-9 9 8 6-4 12M20 25l-8 3M29 16l4 8 8-1M28 31l-9 3-7 8"/><path d="M4 12h12l-4 6h7M3 22h6"/>',
+  canliHat: '<path d="M4 30l8-3 4 3-4 7H4M44 30l-8-3-4 3 4 7h8"/><path class="d" d="M27 2L16 18h6l-4 12 14-17h-7z"/><path d="M12 24l-3-6M36 24l3-6M24 33v11M20 40l4 4 4-4"/>',
+  // tutsu
+  canPayi: '<path d="M24 42C9 32 5 25 7 17c2-8 12-9 17-1 5-8 15-7 17 1 2 8-2 15-17 25z"/><path class="d" d="M24 35c-7 0-8-6-3-11 0 3 2 4 3 4 2-3 0-6 0-9 7 5 9 16 0 16z"/>',
+  curutenTutsu: '<path d="M15 25h18l-3 10H18zM18 35l-3 7M30 35l3 7M24 36v6"/><path d="M24 21c-6-4 5-7 0-12M17 21c-5-4 2-6-1-10M31 21c5-4-2-6 1-10"/><path class="d" d="M18 28h12l-1.500 4h-9zM8 38l3-3v6zM40 38l-3-3v6z"/>',
+  buhur: '<path d="M9 31a7 7 0 0 1 1-14 10 10 0 0 1 19-4 8 8 0 0 1 10 8 5.500 5.500 0 0 1-1 10z"/><path d="M15 24c4-4 7 3 11-1s6 0 7 0"/><path class="d" d="M24 45l-5-8h10z"/>',
+  kullerden: '<path d="M8 43c4-7 28-7 32 0z"/><path d="M24 36c-11-1-14-10-9-18 1 4 3 5 5 5-1-8 2-13 8-18-1 8 9 11 8 21-1 6-5 10-12 10z"/><path class="d" d="M24 33c-5-1-6-6-1-11 0 4 6 5 1 11z"/>',
   azman: '<path d="M10 41C3 27 8 14 14 5c-1 11 4 15 10 15s11-4 10-15c6 9 11 22 4 36"/><path class="d" d="M14 26l8 4-6 3zM34 26l-8 4 6 3z"/><path d="M15 41l4-5 5 5 5-5 4 5"/>',
 };
 export const SIMGELI = Object.keys(CIZIM);

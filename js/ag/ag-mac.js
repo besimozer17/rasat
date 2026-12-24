@@ -9,6 +9,7 @@ import { silahBirak, yerdenAl } from '../sim/envanter.js';
 import { botOlustur } from '../sim/bot.js';
 import { varsayilanGezinme } from '../sim/gezinme.js';
 import { SILAH_LISTE } from './protokol.js';
+import { oluyken } from '../sim/yetenek/tutsu.js';
 
 export const GERI_AZAMI = 30;          // gecikme telafisi en çok 30 tick = 500 ms geri sarar: 100 ms tampon + ~350 ms'ye dek gidiş dönüş (18 iken 200 ms üstünde her mermi boşa gidiyordu)
 const TARIH = 48, SICRAMA = 1.5;       // m: iki tick arası bundan büyükse ışınlanmadır, araya değer konmaz
@@ -117,7 +118,7 @@ export class AgMac extends KadroMac {
   istekYap(no, i) {
     const k = this.kayit(no); if (!k || !this.insan.has(no) || !Array.isArray(i)) return null; const { o } = k, [tur, a, b] = i;
     if (tur === 'al' || tur === 'sat') { const var_ = a === 'silah' ? Object.hasOwn(SILAHLAR, b) : a === 'kalkan' ? Object.hasOwn(KALKANLAR, b) : a === 'yetenek' && (b === 'C' || b === 'Q' || b === 'E'); if (var_ && o.canli) this.r[tur === 'al' ? 'satinAl' : 'geriSat'](no, a, b); return null; }
-    if (tur === 'nova') { this.r.spikeBirak(no); return null; } if (!o.canli) return null;
+    if (tur === 'nova') { this.r.spikeBirak(no); return null; } if (!o.canli && !(tur === 'istek' && oluyken(o, a?.yuva))) return null; // Tütsü ölüyken duman kurabilir
     if (tur === 'birak') { silahBirak(k.silah, this.yer, o.h, o.yaw, []); return null; }
     if (tur === 'yerden') { const s = this.yer.find((q) => q.id === a); if (s && Math.hypot(s.x - o.h.x, s.z - o.h.z) < 2.6 && Math.abs(s.y - o.h.y) < 1.6) yerdenAl(k.silah, this.yer, s, o.h); return s ? a : null; }
     if (tur === 'istek' && a && typeof a === 'object') { const h = a.hedef, t = { tur: String(a.tur), yuva: String(a.yuva), alt: !!a.alt }; if (h !== undefined) { if (!Array.isArray(h) || h.length > 3 || !h.every(Number.isFinite)) return null; t.hedef = h.map(Number); } if (Number.isFinite(a.aci)) t.aci = a.aci; this.w.istek(no, t); }

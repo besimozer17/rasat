@@ -1,6 +1,6 @@
 // Oyunun kullanacağı arayüz: ajanOlustur(kimlik, {takim, lod}) -> ajan; ajan.animasyonGuncelle(durum, dt)
 import * as THREE from 'three';
-import { iskeletKur } from './iskelet.js';
+import { KN, iskeletKur } from './iskelet.js';
 import { Orucu } from './govde-orgu.js';
 import { dokuDizisi, DETAY } from './doku.js';
 import { karakterMalzemesi, camMalzemesi, derinlikMalzemesi, hatMalzemesi, dusmanRengi, DUSMAN_RENKLERI, TAKIM } from './malzeme.js';
@@ -20,7 +20,21 @@ export { KADRO, kadroBul, TAKIM, dusmanRengi, DUSMAN_RENKLERI };
 const GEO = {};
 export const ortakDoku = () => dokuDizisi(KADRO.map((k) => MODEL[k.kimlik].yuz));
 export const yuzKati = (kimlik) => DETAY + KADRO.findIndex((k) => k.kimlik === kimlik);
-export function ajanGeometrisi(kimlik, lod) { const a = kimlik + lod; if (!GEO[a]) { const kis = MODEL[kimlik].kis?.[lod], o = new Orucu(lod, kis); MODEL[kimlik].beden(o, yuzKati(kimlik)); GEO[a] = o.bitir(); GEO[a].boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.45); } return GEO[a]; }
+// Bütün karakterlerde kafa aynı yuvarlak kalıba oturur: vuruş kutusuyla (vurus-kutusu.js) örtüşsün, uzaktan net okunsun. basW: köşenin kafaya bağlılığı (düşman kafası açık renkte çizilir)
+const KAFA = { y: 1.697, z: 0.008, r: [0.136, 0.145, 0.138] };
+function kafaEsitle(g) {
+  const P = g.attributes.position, Nr = g.attributes.normal, I = g.attributes.skinIndex, W = g.attributes.skinWeight, n = P.count, w = new Float32Array(n), xs = [], [rx, ry, rz] = KAFA.r;
+  for (let i = 0; i < n; i++) { for (let j = 0; j < 4; j++) if (I.getComponent(i, j) === KN.bas) w[i] += W.getComponent(i, j); if (w[i] > 0.7 && P.getY(i) > 1.6 && P.getY(i) < 1.76) xs.push(Math.abs(P.getX(i))); }
+  xs.sort((a, b) => a - b); const en = xs.length ? xs[Math.floor((xs.length - 1) * 0.85)] * 2 : 0.19, s = Math.min(1.7, Math.max(1.06, 0.208 / en));
+  for (let i = 0; i < n; i++) if (w[i] > 0) {
+    const k = 1 + (s - 1) * w[i], x = P.getX(i) * k, y = 1.565 + (P.getY(i) - 1.565) * k, z = 0.01 + (P.getZ(i) - 0.01) * k, u = Math.min(1, Math.max(0, (y - 1.535) / 0.06)) * w[i];
+    const a = x / rx, b = (y - KAFA.y) / ry, c = (z - KAFA.z) / rz, r = Math.hypot(a, b, c) || 1e-6, f = 1 + ((r < 1 ? Math.pow(r, 0.38) : 1 + (r - 1) * 0.45) / r - 1) * u; // içeridekini kabuğa iter, uzun saç / boynuz / maskeyi kısaltır; sıra korunur
+    P.setXYZ(i, x * f, KAFA.y + (y - KAFA.y) * f, KAFA.z + (z - KAFA.z) * f);
+    if (Nr && r < 1.3) { const q = 0.45 * u, nx = Nr.getX(i) * (1 - q) + a / r * q, ny = Nr.getY(i) * (1 - q) + b / r * q, nz = Nr.getZ(i) * (1 - q) + c / r * q, l = Math.hypot(nx, ny, nz) || 1; Nr.setXYZ(i, nx / l, ny / l, nz / l); }
+  }
+  P.needsUpdate = true; g.setAttribute('basW', new THREE.BufferAttribute(w, 1)); return g;
+}
+export function ajanGeometrisi(kimlik, lod) { const a = kimlik + lod; if (!GEO[a]) { const kis = MODEL[kimlik].kis?.[lod], o = new Orucu(lod, kis); MODEL[kimlik].beden(o, yuzKati(kimlik)); GEO[a] = kafaEsitle(o.bitir()); GEO[a].boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.45); } return GEO[a]; }
 export const LOD_UZAK = [15, 35]; // metre: oyunda <15 m -> 1, <35 m -> 2, ötesi 3 (0 yalnız vitrin / seçim ekranı)
 
 const _dq = new THREE.Quaternion(), _de = new THREE.Euler(), _ters = new THREE.Matrix4(), BK = ['uylukL', 'baldirL', 'ayakL', null, 'uylukR', 'baldirR', 'ayakR', null];

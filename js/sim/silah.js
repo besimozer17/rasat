@@ -43,7 +43,7 @@ export function yayilim(s, d, seri = 0, nisan = 0, ikincil = false) {
   if (d.comel > 0.5) a *= s.comelCarpan ?? I.comelCarpan;
   if (!d.yerde) return a + s.havaHata;
   if (d.inisT > 0) a += Math.min(I.inisHata, s.havaHata) * (d.inisT / H.inisCezaSn);
-  if (oran > (s.esik ?? I.esik)) a += d.comel > 0.5 ? s.comelHata : oran > s.kosEsik ? s.kosHata : s.yuruHata; // eşik aşılınca ceza bir anda gelir
+  if (oran > (s.esik ?? I.esik)) a += d.comel > 0.5 ? s.comelHata : oran > Math.max(s.kosEsik, H.yuruCarpan + 0.02) ? s.kosHata : s.yuruHata; // eşik aşılınca ceza bir anda gelir
   return a;
 }
 // Nişanda art arda atış: kalça eğrisi nisanIlk..nisanAzami arasına taşınır (kaynaktaki ×1,15 − sabit kuralı); dürbün 0'da kalır
@@ -72,7 +72,7 @@ export function hasarBul(ad, uzaklik, bolge) {
 // c: yetenek etkileri {kilit, nisanKapali, atis, dolum, cekme, toparlanma, isabetEk, susturma: ateşli silah çalışmaz, yalnizBicak: eline başka silah alamaz, bicak: bıçak hızı çarpanı} (yoksa etkisiz)
 export function silahAdim(w, g, d, olaylar = [], tohum = 0, c = null) {
   const dt = ADIM, dtA = dt * (c?.atis ?? 1); w.isabetEk = c?.isabetEk || 0;
-  if (c?.kilit) { g = { ...g, d: g.d & ~(D.ates | D.nisan | D.doldur | D.incele) }; w.kuyruk = false; w.seriKalan = 0; w.vurus = null; }
+  if (c?.kilit) { w.sagTetik = !!(g.d & D.nisan); /* yeteneğe basılan sağ tık bitince gezi açmaz */ g = { ...g, d: g.d & ~(D.ates | D.nisan | D.doldur | D.incele) }; w.kuyruk = false; w.seriKalan = 0; w.vurus = null; }
   if (c?.yalnizBicak) { g = { ...g, d: g.d & ~(D.silah1 | D.silah2 | D.silah4) }; if (!SILAHLAR[w.elde].yakin) silahCek(w, BICAK, olaylar); }
   if (c?.susturma && !SILAHLAR[w.elde].yakin) { g = { ...g, d: g.d & ~(D.ates | D.nisan) }; w.kuyruk = false; w.seriKalan = 0; }
   const basili = !!(g.d & D.ates), ilkBasis = basili && !w.tetik, sag = !!(g.d & D.nisan), ilkSag = sag && !w.sagTetik;
@@ -83,6 +83,8 @@ export function silahAdim(w, g, d, olaylar = [], tohum = 0, c = null) {
   if (w.surgu > 0) w.surgu = Math.max(0, w.surgu - dtA);
   if (w.cekme > 0) w.cekme = Math.max(0, w.cekme - dt * (c?.cekme ?? 1));
   const hazir = w.cekme <= 0;
+  // seri boyunca aşağı çekilen açı (derece), karşılanacak tepmeyle sınırlı
+  w.cekP = w.seri > 0 && w.sonPitch != null ? Math.max(0, Math.min(w.tepmeP, (w.cekP || 0) + (w.sonPitch - g.pitch) * 180 / Math.PI)) : 0; w.sonPitch = g.pitch;
 
   // nişan kipi oyuncu ayarından gelir: w.gezAcKapa (gez tıkla aç / kapa; yoksa basılı tut), w.durbunTut (dürbün basılı tut, yalnız 1. kademe; yoksa tıkla, kademe döngüsü).
   // varsayılan (botlar, testler): gez basılı tutulur; dürbün tıkla açılır, kademe değiştirir, son tıkta kapanır. Sürgü çekilirken dürbünden çıkılır, sonra kendiliğinden döner.
@@ -138,7 +140,7 @@ export function silahAdim(w, g, d, olaylar = [], tohum = 0, c = null) {
       if (f >= 1) { w.seri = w.tepmeP = w.tepmeY = 0; }
     }
   }
-  w.tetik = basili; w.sagTetik = sag;
+  w.tetik = basili; if (!c?.kilit) w.sagTetik = sag;
   return olaylar;
 }
 
@@ -146,8 +148,8 @@ function atesEt(w, s, m, g, d, olaylar, tohum, ikincil = false) {
   if (w.seri < 0.01) { w.seri = 0; w.tohum = karma(tohum, 13, w.atisNo); } // tohum yalnız atış sırasından: ağda host aynı mermiyi bir tick kayık yürütse de iki uçta aynı yere gider
   const i = Math.round(w.seri), t = desen(s, i, w.tohum), rad = Math.PI / 180;
   const k = (d.comel > 0.5 ? s.comelCarpan ?? I.comelCarpan : 1) * (1 + ((s.nisan?.tepme ?? 1) - 1) * w.nisan);
-  w.tepmeP = t.p * k; w.tepmeY = t.y * k;
-  const harca = ikincil ? Math.min(s.ikincil.mermi, m.sarjor) : 1, a = yayilim(s, d, i, w.nisan, ikincil) + (w.isabetEk || 0), r = rastgele(karma(tohum, 31, w.atisNo));
+  const dg = i > 0 ? w.denge || 0 : 0; w.tepmeP = t.p * k; w.tepmeY = t.y * k * (1 - I.dengeYan * dg);
+  const harca = ikincil ? Math.min(s.ikincil.mermi, m.sarjor) : 1, a = yayilim(s, d, i, w.nisan, ikincil) * (1 - I.dengeYayilim * dg) + (w.isabetEk || 0), r = rastgele(karma(tohum, 31, w.atisNo));
   const sac = () => { const f = r() * Math.PI * 2, q = a * Math.sqrt(r()); return { yaw: g.yaw + (w.tepmeY + Math.cos(f) * q) * rad, pitch: g.pitch + (w.tepmeP + Math.sin(f) * q) * rad }; };
   const o = { tip: 'atis', silah: w.elde, no: i, yayilim: a, delme: s.delme, nisan: w.nisan };
   if (ikincil) o.ikincil = true;
@@ -155,7 +157,8 @@ function atesEt(w, s, m, g, d, olaylar, tohum, ikincil = false) {
   olaylar.push(o);
   m.sarjor -= harca; m.atildi = true; w.atisNo++; w.seri = i + harca; w.atistan = 0;
   const sonra = desen(s, i + harca, w.tohum); // kamera bir sonraki merminin yerine tırmanır
-  w.tepmeP = sonra.p * k; w.tepmeY = sonra.y * k; w.birakP = w.tepmeP; w.birakY = w.tepmeY; w.birakS = w.seri;
+  w.denge = w.dengesiz || !(w.tepmeP > 0.2) ? 0 : Math.min(1, (w.cekP || 0) / (0.8 * w.tepmeP)); // bir sonraki mermide geçerli: kamera ile mermi aynı kalır
+  w.tepmeP = sonra.p * k; w.tepmeY = sonra.y * k * (1 - I.dengeYan * w.denge); w.birakP = w.tepmeP; w.birakY = w.tepmeY; w.birakS = w.seri;
   // seri atış kipi: nişandayken tetik n mermi atar; seri başlayınca tetik bırakılsa da biter. Ortalama hız = atisHizi × nisan.atis
   const n = s.nisan?.seri;
   if (n && (w.seriKalan > 0 || w.nisan > 0.5)) {
@@ -171,7 +174,7 @@ export function vurusKutulari(h) {
   const k = h.comel || 0, s = Math.sin(h.yaw || 0), c = Math.cos(h.yaw || 0), bas = 1.66 - 0.52 * k, on = 0.1 * k + 0.03;
   const p = (sag, y, ileri) => [h.x + c * sag - s * ileri, h.y + y, h.z - s * sag - c * ileri];
   return [
-    { bolge: 'kafa', a: p(0, bas - 0.04, on), b: p(0, bas + 0.05, on), r: 0.125 },
+    { bolge: 'kafa', a: p(0, bas + 0.02, on), b: p(0, bas + 0.05, on), r: 0.138 },
     { bolge: 'govde', a: p(0, 1.02 - 0.42 * k, 0), b: p(0, 1.36 - 0.5 * k, 0), r: 0.23 },
     { bolge: 'bacak', a: p(0.11, 0.1, 0.12 * k), b: p(0.1, 0.86 - 0.4 * k, 0), r: 0.1 },
     { bolge: 'bacak', a: p(-0.11, 0.1, 0.12 * k), b: p(-0.1, 0.86 - 0.4 * k, 0), r: 0.1 },

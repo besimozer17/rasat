@@ -6,7 +6,7 @@ for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) {
 }
 
 export class YolIzgarasi {
-  constructor(dunya, { x0 = -48, x1 = 50, z0 = -46, z1 = 46, adim = 0.5 } = {}) {
+  constructor(dunya, { x0 = -60, x1 = 62, z0 = -58, z1 = 58, adim = 0.5 } = {}) {
     Object.assign(this, { dunya, x0, z0, adim, nx: Math.round((x1 - x0) / adim) + 1, nz: Math.round((z1 - z0) / adim) + 1 });
     this.y = new Float32Array(this.nx * this.nz).fill(NaN);
   }

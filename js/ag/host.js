@@ -13,7 +13,7 @@ import { AZAMI_SINYAL, SohbetDagitici } from './sohbet.js';
 const PING_MS = 1000, SESSIZ_MS = 8000, LOBI_SESSIZ_MS = 20000, TANIS_MS = 10000, LOBI_KOPUK_MS = 30000, MAC_KOPUK_MS = 3000;
 const HIZ = { ikili: 150, metin: 40 }, KARE_SAKLA = 64;
 const ATLA = new Set(['istekKabul', 'yolDegisti', 'etkiBitti', 'hareketBitti', 'gorunurlukDegisti', 'parcaHasar', 'krediDegisti']); // istemcinin işi olmayan olaylar
-const YALNIZ_SAHIBI = new Set(['istekRet', 'ultiHazir', 'nesneAlindi', 'izYolu', 'secim', 'hakYenilendi', 'bicakYenilendi']); // izYolu: Tebdil'in iz çizgisi rakibin yerini taşır, yalnız sahibine gider
+const YALNIZ_SAHIBI = new Set(['istekRet', 'ultiHazir', 'nesneAlindi', 'izYolu', 'secim', 'hakYenilendi', 'bicakYenilendi', 'firsatDogdu']); // izYolu: Tebdil'in iz çizgisi rakibin yerini taşır, yalnız sahibine gider
 const DUYMA = 30; // m: ayak sesi bundan uzağa gönderilmez
 
 export class HostOturum {

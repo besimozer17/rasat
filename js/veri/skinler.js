@@ -2,8 +2,8 @@
 // renk: gövde/ikincil/metal/vurgu · desen + isima: cizim/skin-desen.js'teki çizerler · ek: cizim/silah-model.js'teki ek parça takımı
 // isima.kip: 'nabiz' (atar), 'akis' (çizgi boyunca akar), 'kirp' (yıldız gibi kırpışır) · ses: perde çarpanı + ek tını
 export const SKINLER = [
-  { id: 'nobetci', ad: 'Nöbetçi', not: 'Mat fildişi ve grafit. Rasathanenin standart donanımı.', sinif: 'Temel',
-    renk: { govde: '#d9d1bf', ikincil: '#3b3f42', metal: '#54585b', vurgu: '#e8792c' }, metal: 0.15, puruz: 0.62, desen: 'duz',
+  { id: 'nobetci', ad: 'Nöbetçi', not: 'Koyu grafit, fildişi hat, pirinç derece cetveli. Rasathanenin standart donanımı.', sinif: 'Temel',
+    renk: { govde: '#ffffff', ikincil: '#23282c', metal: '#6b7278', vurgu: '#c8964a' }, metal: 0.5, puruz: 0.42, desen: 'duz',
     alev: '#ffb45c', iz: '#ff9d2e', les: { tip: 'toz', renk: ['#ffe2a8', '#e8792c'] }, ses: { perde: 1, tini: null } },
   { id: 'kubbe', ad: 'Yeşil Kubbe', not: 'Yüz yıllık deniz rüzgârında oksitlenmiş bakır; ateşledikçe dönen dişli.', sinif: 'Usta işi',
     renk: { govde: '#ffffff', ikincil: '#4a3526', metal: '#b8783f', vurgu: '#f3c069' }, metal: 0.72, puruz: 0.42, desen: 'oksit', ek: 'disli',

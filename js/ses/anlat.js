@@ -2,6 +2,8 @@
 //  b: {ben, canliBen, saldiran: bool, kisi(no) -> {no, takim, karakter, ad, canli, uzak} | null, dostlar() -> canlı takım arkadaşları (ben dahil), skor: {biz, on}, kazan}
 // Dönen: null | {spiker, yer} | {no, tur}
 
+// yeteneğe özel söz: her atışta söylenir (ONCELIK'te oranı 1)
+export const OZEL_SOZ = { yakiciBomba: 'molly' };
 export function secRaunt(o, b) {
   switch (o.tip) {
     case 'rauntBasladi': if (o.uzatma && b.skor.biz === b.skor.on) return { spiker: 'uzatma' }; if (b.skor.biz >= b.kazan - 1 && b.skor.biz > b.skor.on) return { spiker: 'macSayisiBiz' }; if (b.skor.on >= b.kazan - 1 && b.skor.on > b.skor.biz) return { spiker: 'macSayisiOn' }; return { spiker: b.saldiran ? 'rauntBasSal' : 'rauntBasSav', yer: { n: o.raunt } };
@@ -16,7 +18,7 @@ export function secRaunt(o, b) {
   return null;
 }
 export function secDunya(o, b) {
-  if (o.tip === 'atildi') { const k = b.kisi(o.oyuncu); if (!k) return null; const dost = k.takim === 'dost'; if (o.yuva === 'X') return { no: k.no, tur: dost ? 'ultiDost' : 'ultiDusman' }; return k.no === b.ben || (dost && k.uzak < 22) ? { no: k.no, tur: 'yetenek' } : null; } // düşmanın olağan yeteneği söz söylemez: yerini ele vermez
+  if (o.tip === 'atildi') { const k = b.kisi(o.oyuncu); if (!k) return null; const dost = k.takim === 'dost'; if (o.yuva === 'X') return { no: k.no, tur: dost ? 'ultiDost' : 'ultiDusman' }; return k.no === b.ben || (dost && k.uzak < 22) ? { no: k.no, tur: OZEL_SOZ[o.yetenek] || 'yetenek' } : null; } // düşmanın olağan yeteneği söz söylemez: yerini ele vermez
   if (o.tip === 'kusanildi' && o.yuva === 'X' && ['roketatar', 'enerjiBicaklari'].includes(o.yetenek)) { const k = b.kisi(o.oyuncu); return k && { no: k.no, tur: k.takim === 'dost' ? 'ultiDost' : 'ultiDusman' }; } // kuşanınca harcanan ultiler atış anında geç kalır
   if (o.tip === 'oldu') {
     const olen = b.kisi(o.oyuncu), vuran = b.kisi(o.kaynak), d = b.dostlar(); if (!olen) return null;

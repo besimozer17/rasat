@@ -22,60 +22,65 @@ void main(){vP=position;vU=uv;
  vN=normalize(mat3(M)*normal);vec4 w=M*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}
 `;
 
-// ---------- Hacimli duman / patlama topu: opak, içe doğru kabaran küre ----------
-export const V_DUMAN = V_GENEL + /* glsl */`
-void main(){vec3 n=normalize(position);vec3 q=n;q.xz=dn(uT*.10+uS)*q.xz;
- float k=g(q*.80+vec3(0.,-uT*.03,uS)).g;float k2=g(q*1.45+vec3(uS,-uT*.05,0.)).g;k=1.-(1.-k)*(1.-k);k2=1.-(1.-k2)*(1.-k2);
- float ic=(1.-k)*.24+(1.-k2)*.075;
- #ifdef PATLAMA
- ic*=1.7;
- #endif
- vP=n;vU=vec2(k,k2);vec4 w=modelMatrix*vec4(n*(1.-ic),1.);vW=w.xyz;vN=n;gl_Position=projectionMatrix*viewMatrix*w;}
+// ---------- Hacimli duman / patlama topu: OPAK küre; ışın kabuğun içinde yürür, kabarıklık ve gölge gerçek derinlikten gelir ----------
+const DUMAN_ORTAK = /* glsl */`
+varying vec3 vP,vW,vN,vD;
+vec3 wB;
+vec3 don(vec3 p){p.xz=dn(uT*.07+uS*6.+p.y*.45)*p.xz;return p;}
+float kaba(vec3 q){return g(q*.40+wB*.30+vec3(uS,-uT*.028,0.)).g;}
+float ince(vec3 q){return g(q*.98+wB*.45+vec3(0.,-uT*.05,uS)).g;}
 `;
-export const F_DUMAN = V_GENEL + /* glsl */`
-void main(){
- vec3 V=normalize(cameraPosition-vW);vec3 q=normalize(vP);
- q.xz=dn(uT*.10+uS+q.y*.7)*q.xz;
- vec3 w=g(q*.33+vec3(0.,-uT*.03,uS)).rgb-.5;
- vec3 pp=q*vec3(.38,.80,.38)+w*.62;
- vec4 n=g(pp+vec3(0.,-uT*.035,0.));vec4 n2=g(pp*2.3+vec3(uT*.02,0.,uS));
- vec3 N=normalize(normalize(cross(dFdx(vW),dFdy(vW)))*.75+vN*(gl_FrontFacing?1.:-1.)*.8+w*.55);
- float nv=clamp(dot(N,V),0.,1.);
+export const V_DUMAN = DUMAN_ORTAK + /* glsl */`
+void main(){vec3 n=normalize(position);wB=vec3(0.);float k=g(don(n)*.40+vec3(uS,-uT*.028,0.)).g;
  #ifdef PATLAMA
- float yas=uK;float isi=(n.g*.75+n2.r*.45)*1.25-yas*1.75-.06+.22*nv;
- vec3 c=mix(uC1,uC2,smoothstep(.06,.32,isi));c=mix(c,uC3,smoothstep(.42,.56,isi));c=mix(c,vec3(1.,.98,.86),smoothstep(.74,.9,isi));
- c*=.82+.3*nv;
- if(n.r*.6+n2.g*.5<uB*1.25)discard;
- gl_FragColor=vec4(c,1.);
+ float k2=g(don(n)*.98+vec3(0.,-uT*.05,uS)).g;float ic=(1.-k)*.34+(1.-k2)*.16;
  #else
- float er=n.r*.65+n2.r*.45; if(er<uB*1.2)discard;
- float isik=dot(N,normalize(vec3(.35,.85,.3)))*.5+.5;
- float derin=g((q-V*.22)*.55+w*.5+.37).g;
- if(gl_FrontFacing){
-  float t=isik*.52+(n.r-.5)*.62+(n2.g-.5)*.22+(derin-.5)*.18+(vU.x-.75)*.75+.20;
-  vec3 c=mix(uC1,uC2,smoothstep(.22,.40,t)*.75+.25*clamp(t*1.6,0.,1.));
-  c=mix(c,uC3,smoothstep(.60,.72,t)*.8);
-  c*=(.80+.28*isik)*mix(.50,1.08,smoothstep(.42,.95,vU.x*.8+vU.y*.2));
-  float ken=1.-clamp(dot(normalize(vN),V),0.,1.);
-  c=mix(c,uC3,smoothstep(.62,.95,ken)*.35);
-  c=mix(c,uTk,smoothstep(.945,.99,ken)*.55);
-  c=mix(c,uTk,smoothstep(.07,0.,er-uB*1.2)*step(.001,uB));
-  gl_FragColor=vec4(c,1.);
- }else{ // iç yüz: düz, sakin, yavaş akan katmanlar
-  float t=(n.r-.5)*.9+(derin-.5)*.6+.5;
-  vec3 c=mix(uC1*.62,uC1*1.05,smoothstep(.25,.75,t));c=mix(c,uC2*.75,smoothstep(.72,.86,t)*.55);
-  gl_FragColor=vec4(c,1.);
- }
+ float ic=(1.-k)*.014;
+ #endif
+ vP=n*(1.-ic);vec4 w=modelMatrix*vec4(vP,1.);vW=w.xyz;vN=n;vD=vP-(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*w;}
+`;
+export const F_DUMAN = DUMAN_ORTAK + /* glsl */`
+void main(){
+ vec3 d=normalize(vD),p=vP;wB=g(don(p)*.27+vec3(0.,-uT*.02,uS)).rgb-.5;
+ #ifndef PATLAMA
+ // boya: ekvatora yatık, geniş ve yavaş kıvrımlar; hacim yalnız ton ve kenar ışığıyla anlatılır (kabartma yok)
+ vec3 n1=normalize(vP),q1=n1;q1.xz=dn(uT*.10+uS*6.+n1.y*1.1)*q1.xz;vec3 w1=g(vec3(q1.xz*.20,q1.y*.34)+vec3(uS,-uT*.012,0.)).rgb-.5;
+ float s1=g(vec3(q1.xz*.24+w1.xy*.55,q1.y*.85+w1.z*.6)+vec3(0.,uS,uT*.010)).r,s2=g(vec3(q1.xz*.42+w1.yx*.8,q1.y*1.7+w1.x*.9)+vec3(uS,0.,uT*.014)).a;
+ float er1=s1*.62+g(q1*.45+uS).r*.38-uB*1.05+.001;if(er1<0.)discard;
+ if(!gl_FrontFacing){vec3 c=mix(uC1*.50,uC1*.95,smoothstep(.30,.75,s1));c=mix(c,uC2*.75,smoothstep(.70,.92,s2)*.30);c=mix(c,uC3,uE*.40*smoothstep(.35,.8,s1));gl_FragColor=vec4(c,1.);return;}
+ {float k1=1.-clamp(dot(n1,-d),0.,1.),i1=dot(n1,normalize(vec3(.38,.80,.42)))*.5+.5;
+ vec3 c=mix(uC1,uC2,smoothstep(.08,.92,i1*.72+s1*.42-.10));c=mix(c,uC1*.92,smoothstep(.52,.36,s1)*.42);c=mix(c,uC3,smoothstep(.62,.80,s1)*(.22+.30*i1)+smoothstep(.80,.95,s2)*.30);
+ c=mix(c,uC3,pow(k1,3.2)*.62);c=mix(c,uTk,smoothstep(.955,1.,k1)*.40);c=mix(c,uC3,uE*(.14+.60*smoothstep(.30,.95,k1)));c=mix(c,uC3,smoothstep(.05,0.,er1)*step(.001,uB));gl_FragColor=vec4(c,1.);return;}
+ #endif
+ float a=0.,s=0.,f0=0.;
+ for(int i=0;i<5;i++){s=1.-length(p);a=kaba(don(p));float f=a+s*2.7-.92;if(f>0.){if(i>0){p-=d*.052*clamp(f/max(f-f0,.001),0.,1.);s=1.-length(p);a=kaba(don(p));}break;}f0=f;if(i<4)p+=d*.052;}
+ vec3 q=don(p);float b=ince(q),h=a*.66+b*.34,e=.055;
+ vec3 qx=don(p+vec3(e,0.,0.)),qy=don(p+vec3(0.,e,0.)),qz=don(p+vec3(0.,0.,e));
+ vec3 gr=vec3(kaba(qx)*.66+ince(qx)*.34,kaba(qy)*.66+ince(qy)*.34,kaba(qz)*.66+ince(qz)*.34)-h;
+ vec3 n0=normalize(p),N=normalize(n0-gr/e*.34);
+ float oyuk=clamp(s*4.2,0.,1.),kab=smoothstep(.12,.66,h);          // oyuk: kabuğun ne kadar içinde · kab: kabarığın tepesi
+ #ifdef PATLAMA
+ float isi=oyuk*.42+(1.-kab)*.50+.50-uK*1.30+.12*max(0.,dot(N,-d));
+ vec3 c=mix(uC1,uC2,smoothstep(.10,.42,isi));c=mix(c,uC3,smoothstep(.45,.72,isi));c=mix(c,vec3(1.,.985,.92),smoothstep(.80,1.05,isi));
+ c*=mix(.45+.70*(dot(N,normalize(vec3(.35,.85,.3)))*.5+.5),1.,smoothstep(.45,.85,isi));
+ if(kab<uB*1.05)discard;gl_FragColor=vec4(c,1.);
+ #else
+ float er=kab-uB*1.05+.001;if(er<0.)discard;
+ float is=dot(N,normalize(vec3(.38,.80,.42)))*.5+.5,ust=smoothstep(-.75,.85,p.y);
+ float t=is*.70+kab*.26+ust*.18-oyuk*.26;
+ vec3 c=mix(uC1*.92,uC2,smoothstep(.18,.82,t));c=mix(c,uC3,smoothstep(.70,1.08,t)*.62);
+ c=mix(c,uC2*1.15,pow(clamp(1.-is,0.,1.),2.)*.18);                  // gölgede hafif geri sekme: siyaha düşmez
+ float ken=1.-clamp(dot(vN,-d),0.,1.);c=mix(c,uC3,smoothstep(.55,1.,ken)*.30);c=mix(c,uTk,smoothstep(.93,1.,ken)*.35);c=mix(c,uC3,uE*(.18+.60*smoothstep(.35,.95,ken)));
+ c=mix(c,uC3,smoothstep(.09,0.,er)*step(.001,uB));gl_FragColor=vec4(c,1.);
  #endif
 }
 `;
-// Dumanın dış tülü: kenarı yumuşatan, çekirdekten bağımsız akan yarı saydam katman (tam yarıçapta).
+// Dumanın dış tülü: silueti yumuşatan ince, akan katman.
 export const F_TUL = V_GENEL + /* glsl */`
-void main(){vec3 V=normalize(cameraPosition-vW);vec3 q=normalize(vP);q.xz=dn(-uT*.16+uS)*q.xz;
- vec3 w=g(q*.4+vec3(uS,-uT*.05,0.)).rgb-.5;float n=g(q*vec3(.8,1.3,.8)+w*.7).r;float h=g(q*1.9+w).g;
- float nv=abs(dot(normalize(vN),V));float ken=smoothstep(0.,.42,nv);
- float a=smoothstep(.46,.74,n*.75+h*.35)*ken*uA*(1.-uB);
- vec3 c=mix(uC2,uC3,smoothstep(.5,.8,n));gl_FragColor=vec4(c*a,a);}
+void main(){vec3 V=normalize(cameraPosition-vW);vec3 q=normalize(vP);q.xz=dn(-uT*.12+uS)*q.xz;
+ vec3 w=g(q*.35+vec3(uS,-uT*.04,0.)).rgb-.5;float n=g(q*vec3(.6,.9,.6)+w*.6).r;
+ float nv=abs(dot(normalize(vN),V));float a=smoothstep(0.,.30,nv)*smoothstep(.85,.25,nv)*smoothstep(.30,.80,n)*.8*uA*(1.-uB);
+ vec3 c=mix(uC2,uC3,n*.55);gl_FragColor=vec4(c*a,a);}
 `;
 
 // ---------- Enerji küreleri ----------
@@ -111,6 +116,28 @@ void main(){vec2 s=gl_FragCoord.xy/uEk;vec3 V=normalize(cameraPosition-vW);vec3 
 `;
 
 // ---------- Zemin alanları (birim kare, yarıçap uR metre) ----------
+// ---------- Boyanmış patlama: sivri çekirdek (ilk çeyrek) + ayrı ayrı şişen koyu loblar + opak yırtılarak sönme. uK 0-1, tek düzlem ----------
+export const V_PATLAK = /* glsl */`
+varying vec2 vU;
+void main(){vU=position.xz*2.;vec3 o=modelMatrix[3].xyz;float b=length(modelMatrix[0].xyz);vec3 sg=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),yk=normalize(mix(vec3(0.,1.,0.),vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]),.6));
+ vec3 kd=normalize(cameraPosition-o);gl_Position=projectionMatrix*viewMatrix*vec4(o+kd*b*.16+(sg*vU.x-yk*vU.y)*b,1.);vU.y=-vU.y;}
+`;
+export const F_PATLAK = /* glsl */`
+varying vec2 vU;
+float r1(float n){return fract(sin(n*91.345+uS*37.7)*47453.5);}
+// Yumuşak hacim: 11 bulanık öbeğin yoğunluğu üç kat ince gürültüyle aşınır; sıcaklık akkordan kora, sonra ise döner. uE=1: basınçlı hava (ateşsiz)
+void main(){vec2 u=vU+vec2(0.,.16);float k=uK,r=length(u);vec4 n=g(vec3(u*.40,uS+k*.22)),n2=g(vec3(u*1.05+n.rb*.35,uS*3.+k*.42)),n3=g(vec3(u*2.6+n2.rb*.3,uS*5.+k*.6)),n4=g(vec3(u*5.6,uS*7.+k*.8));
+ vec2 q=u+(n.rb-.5)*(.22+.25*k)+(n2.rb-.5)*(.16+.14*k)+(n3.rb-.5)*.09;float ge=1.-pow(1.-clamp(k*1.7,0.,1.),3.4),d=0.,dl=0.;
+ for(int i=0;i<11;i++){float f=float(i),z=r1(f),t=f*2.39996+uS*6.,h=sqrt((f+.3)/11.);vec2 m=vec2(cos(t),sin(t)*.62+.16)*h*(.10+.52*ge)+vec2(0.,k*k*.34*(.5+z));float R=(.17+.13*z)*(.35+.95*ge);vec2 e=q-m;d+=exp(-dot(e,e)/(R*R));e+=vec2(.10,-.17)*(.4+ge);dl+=exp(-dot(e,e)/(R*R));}
+ float fr=(n2.r-.5)*.95+(n3.r-.5)*.75+(n4.r-.5)*.42;float yo=d*.80-.20-r*r*.35+fr*(.55+.55*k);float a=smoothstep(.02,.62,yo);
+ float isi=1.30-k*3.3+d*.30-r*.55+fr*.85;
+ float ay=clamp(.62+(d-dl)*.42+(n3.r-.5)*.8+u.y*.22,0.,1.);vec3 du=mix(vec3(.050,.045,.043),vec3(.40,.37,.345),ay*ay);du=mix(du,du*uC1*3.,.12);
+ vec3 ko=mix(vec3(.30,.035,.008),uC2*vec3(1.05,.92,.8),smoothstep(.02,.42,isi));ko=mix(ko,uC3*vec3(1.35,1.15,.8),smoothstep(.40,.85,isi));ko=mix(ko,vec3(1.9,1.65,1.25),smoothstep(.85,1.35,isi));
+ vec3 c=mix(du,ko,smoothstep(-.06,.20,isi));vec3 hv=mix(mix(uC2,vec3(.55,.62,.70),.7),vec3(.95,.97,1.),ay);c=mix(c,hv,uE);
+ a*=1.-smoothstep(.34,1.,k+(n2.g-.5)*.25);a*=mix(1.,.55,uE)*smoothstep(-.80,-.42,u.y+(n2.r-.5)*.25);
+ float par=exp(-r*r*7.)*(1.-smoothstep(0.,.16,k))*(1.-uE);
+ if(a+par<.01)discard;gl_FragColor=vec4(c*a+mix(uC2,vec3(1.8,1.6,1.2),.6)*par*1.5,a);}
+`;
 export const F_ZEMIN = V_GENEL + /* glsl */`
 float k21(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
 vec2 k22(vec2 p){float n=k21(p);return vec2(n,k21(p+n+7.1));}
@@ -119,15 +146,16 @@ vec3 hucre(vec2 x){vec2 n=floor(x),f=fract(x);float md=8.;vec2 mr,mg;for(int j=-
  return vec3(sqrt(md),m2,k21(n+mg));}
 void main(){vec2 m=(vU-.5)*2.12*uR;float r=length(m),an=atan(m.y,m.x),rr=r/uR;vec3 c=vec3(0.);float a=0.;float ek=uE;
  if(rr>1.06)discard;
- float ken=cizgi(r,uR-.05,.055);            // oynanış sınırı: tam yarıçapta takım çizgisi
+ float ken=cizgi(r,uR-.04,.032);            // oynanış sınırı: tam yarıçapta ince takım çizgisi
  float kes=1.-smoothstep(uR-.06,uR-.02,r);
  #if MOD==0 // yanan zemin
- vec3 p=vec3(m*.10,uS);vec3 w=g(p+vec3(0.,0.,uT*.05)).rgb-.5;vec4 n=g(vec3(m*.13+w.xy*.35,uT*.07+uS));vec4 n2=g(vec3(m*.31-w.yx*.3,uT*.16));
- float yay=uK*1.25-rr*.9-(n.r-.5)*.5;float aci=smoothstep(0.,.12,yay)*smoothstep(uB*1.3-.1,uB*1.3+.04,n.r*.7+n2.g*.4);
- float dam=smoothstep(.60,.74,n.a)+.7*smoothstep(.66,.8,n2.a);float d=n.r*.7+n2.r*.4;
- dam=smoothstep(.70,.84,n.a)+.6*smoothstep(.76,.88,n2.a);c=mix(uC1*.62,uC2*.92,smoothstep(.40,.80,d));c=mix(c,uC3,clamp(dam,0.,1.)*.85);c=mix(c,uC1*.35,smoothstep(.40,.22,d)*.6);
- float kn=smoothstep(.16,.0,abs(yay-.06));c=mix(c,uC3,kn*.8*(1.-step(1.2,uK)));
- a=aci*kes*(.80+.2*dam);ek=.25;
+ // erimiş yüzey: sakin koyu gövde, iki katlı akan ince damar (çevresinde yumuşak ısı), kenarda yalayan kor; parlaklık yalnız damarda ve kenarda
+ vec3 w=g(vec3(m*.085,uT*.035+uS)).rgb-.5;vec2 q=m+w.xy*2.6;vec4 n=g(vec3(q*.085,uT*.05+uS));vec4 n2=g(vec3(q*.19-w.yx*.6,uT*.08+uS+.4));float ic0=g(vec3(q*.05,uS+uT*.02)).r;
+ float yay=uK*1.25-rr*.9-(n.r-.5)*.5;float ac=smoothstep(0.,.10,yay)*smoothstep(uB*1.3-.1,uB*1.3+.04,n.r*.7+n2.g*.4);
+ float dm=abs(n.b-.5),d2=abs(n2.b-.5);float ci=smoothstep(.030,.006,dm),c2=smoothstep(.020,.004,d2)*.75,isi=exp(-dm*17.)*.70+exp(-d2*24.)*.40;
+ float kd=1.-rr+(n2.r-.5)*.16;float kor=smoothstep(.17,.0,kd);float gel=.82+.18*sin(uT*2.2+n.r*14.);
+ vec4 n5=g(vec3(m*.62,uS+uT*.03));c=mix(vec3(.030,.022,.020),mix(uC1*.45,uC2*.55,.40),smoothstep(.38,.80,ic0+(n2.r-.5)*.45+(n5.r-.5)*.40));c*=.72+.56*n5.g;c=mix(c,uC2,clamp(isi*gel+kor*.55,0.,1.));c=mix(c,uC3,clamp(ci*.95+c2*.7+kor*kor*.70,0.,1.));c=mix(c,vec3(1.,.97,.86),ci*smoothstep(.55,.8,n.g)*.55);
+ float kn=smoothstep(.14,.0,abs(yay-.05));c=mix(c,uC3,kn*.9*(1.-step(1.2,uK)));a=ac*kes*(.86+.14*ci);ek=.10+.25*isi;
  #elif MOD==1 // donmuş/yapışkan kristal yüzey
  vec3 w=g(vec3(m*.09,uS)).rgb-.5;vec3 h=hucre(m*1.25+w.xy*1.4);vec3 h2=hucre(m*3.1+w.yx);float dal=uK*1.2-rr-(w.x)*.35;
  float ac=smoothstep(0.,.05,dal)*smoothstep(uB*1.2-.05,uB*1.2+.03,h.z*.7+.3*(1.-rr));
@@ -135,33 +163,31 @@ void main(){vec2 m=(vU-.5)*2.12*uR;float r=length(m),an=atan(m.y,m.x),rr=r/uR;ve
  c=mix(uC1,uC2,yz*.75+.25*pr);c=mix(c,uC3,dam*.85+smoothstep(.035,.0,h2.y)*.28);
  float isl=smoothstep(.9,1.,sin(h.z*40.+uT*1.7+r*.6));c+=uC3*isl*.30;c+=uC3*smoothstep(.10,.0,dal)*.9;
  a=ac*kes*(.78+.2*dam);
- #elif MOD==2 // taktik güçlendirici: devre halkaları + yukarı oklar
- float ac=smoothstep(uK*1.1,uK*1.1-.04,rr);float iz=0.;vec2 q=m*.9;vec2 id=floor(q);vec2 f=fract(q)-.5;float z=k21(id+3.);
- float l=z<.35?abs(f.x):z<.7?abs(f.y):min(max(abs(f.x),-f.y),max(abs(f.y),-f.x));iz=smoothstep(.055,.025,l)*smoothstep(.25,.8,rr);
- float ak=.35+.65*smoothstep(.75,1.,sin(r*2.4-uT*5.+z*2.));
- float h1=cizgi(r,uR*.36,.05)+cizgi(r,uR*.40,.02);float dis=smoothstep(.93,.935,rr)*kes*step(.35,fract((an+uT*.25)*12./PI));
- float dalga=smoothstep(.10,0.,abs(rr-fract(uT*.45)))*(1.-fract(uT*.45));
- c=mix(uC2,uC3,clamp(h1+dalga+ak*.4,0.,1.));a=ac*(iz*ak*.75+h1+dis*.8+dalga*.35+.10*(1.-rr)+.07)*kes;ek=.45;
- #elif MOD==3 // tehlike çemberi: dönen dişler + dolan daire
- float dol=smoothstep(uK+.01,uK-.01,rr);float pul=.6+.4*sin(uT*(8.+uK*16.));
- float dis=step(.84,rr)*step(rr,.93)*step(.42,fract((an-uT*.5)*10./PI));float ic=cizgi(r,uR*.80,.05)+cizgi(r,uR*uK,.10);
- float tar=smoothstep(.40,.5,abs(fract((m.x+m.y)*.9-uT*.6)-.5))*.30;float art=(step(abs(m.x),.05)+step(abs(m.y),.05))*step(.12,rr)*step(rr,.34);
- c=mix(uC2,uC3,clamp(ic+art,0.,1.));a=kes*(dis*pul+ic+dol*(.16+tar)+art+smoothstep(.80,1.,rr)*.18*pul);ek=.35;
+ #elif MOD==2 // güçlendirici alan: dışa akan ışık yolları, tek sınır
+ float ac=smoothstep(uK*1.1,uK*1.1-.10,rr);float dl=fract(an*6./PI);float ek6=abs(dl-.5);float gen=.055+.05*rr;float yol=smoothstep(gen,gen*.25,ek6);
+ float ak=pow(fract(rr*1.4-uT*.55+k21(vec2(floor(an*6./PI),2.))*.9),3.);float kn=pow(smoothstep(.62,1.,rr),3.);float ga=exp(-rr*rr*16.);float dg=fract(uT*.45);float hl=smoothstep(.035,0.,abs(rr-dg))*(1.-dg);
+ c=mix(uC1*1.3,uC2,kn*.8+.25);c=mix(c,uC3,clamp(yol*ak+ga*.7+hl*.6,0.,1.));a=ac*kes*(.10+yol*ak*.75*smoothstep(.10,.25,rr)+kn*.42+ga*.45+hl*.30);ek=.30;
+ #elif MOD==3 // tehlike alanı: dolgu kenardan içeri kapanır, ucu akkor; tek sınır
+ float yer=1.-uK,cep=rr-yer;float dol=smoothstep(-.01,.01,cep),uc=smoothstep(.030,0.,abs(cep)),kuy=exp(-max(cep,0.)*7.)*dol;float pul=.75+.25*sin(uT*(7.+uK*16.));float kn=pow(smoothstep(.70,1.,rr),2.5);
+ float cz=smoothstep(.10,.02,abs(fract((m.x+m.y)*1.1-uT*.35)-.5)*.9)*dol; // ince verev tarama: "tehlike" dili, su gibi görünmez
+ c=mix(uC2,uC3,clamp(uc+kuy*.35,0.,1.));a=kes*(.055+dol*.10+kuy*.30+uc*.85+cz*.10+kn*.30*pul);ek=.25;
  #elif MOD==4 // boya/kurum lekesi: dikenli sıçrama izi
  float s=g(vec3(cos(an)*.62,sin(an)*.62,uS)).r*.6+g(vec3(cos(an)*1.9,sin(an)*1.9,uS+.4)).a*.55;float sinir=.24+s*.72;
  float ic=smoothstep(sinir,sinir-.05,rr/max(uK,.01));float n=g(vec3(m*.22,uS)).r;float n2=g(vec3(m*.7,uS)).a;
  float damla=smoothstep(.79,.84,g(vec3(m*.30,uS+.2)).g)*step(rr,.95);ic=max(ic,damla*step(rr,uK));
  ic*=smoothstep(uB*1.2-.06,uB*1.2+.04,n*.6+n2*.5);
- c=mix(uC2,uC1,smoothstep(.42,.12,rr+(n-.5)*.3));c=mix(c,uC3,smoothstep(.60,.75,n2)*(1.-uK*.2)*uE);a=ic*.92;ek=uE*.4;ken=0.;
+ // is / yanık izi: rengin yalnız hafif bir iması kalır, düz boya lekesi gibi durmaz
+ c=mix(mix(uC1,uC2,.24)*(.6+.7*n2),uC1,smoothstep(.42,.12,rr+(n-.5)*.3));c=mix(c,uC3,smoothstep(.66,.80,n2)*uE*.55);a=ic*(.84-.5*rr);ek=uE*.4;ken=0.;
  #elif MOD==5 // yayılan basınç halkası
  float e=uK;float d=rr-e;float b=smoothstep(.0,.03,-d)*smoothstep(-.34*(1.-e*.5),0.,d)*step(d,0.)+smoothstep(.02,0.,abs(d));float n=g(vec3(cos(an)*.9,sin(an)*.9,r*.12-uT*.4)).a;
  b*=.35+.9*smoothstep(.4,.75,n);c=mix(uC2,uC3,smoothstep(.05,0.,abs(d)));a=b*(1.-e);ken=0.;
  #elif MOD==6 // yumuşak ışık lekesi
  a=pow(max(0.,1.-rr),2.);c=mix(uC2,uC3,a*a);a*=.9;ek=1.;ken=0.;
- #elif MOD==7 // dönen geçit / dönüş işareti
- float sp=g(vec3(cos(an+rr*3.2-uT*1.6)*.42,sin(an+rr*3.2-uT*1.6)*.42,rr*.5+uT*.10)).a;float kol=smoothstep(.55,.78,sp);
- float cz=cizgi(r,uR*.70,.035)+cizgi(r,uR*.965,.03);float rn=0.;for(int i=0;i<3;i++){float z=mod(an+uT*(.4+float(i)*.35)+float(i)*2.1,2.*PI);rn+=cizgi(r,uR*(.78+.075*float(i)),.05)*step(z,1.3+.5*float(i));}
- c=mix(uC1,uC2,kol);c=mix(c,uC3,clamp(cz+rn,0.,1.));float ac=smoothstep(uK,uK-.06,rr);a=ac*kes*((1.-rr)*.55+kol*.65*(1.-rr*.6)+cz+rn);ek=.15;
+ #elif MOD==7 // geçit: içe dönen iki kollu sarmal, ortası derin, tek yumuşak kenar
+ float a7=an+4.2*pow(1.-min(rr,1.),1.6)-uT*1.5;vec3 q7=vec3(cos(a7)*(.18+rr*.42),sin(a7)*(.18+rr*.42),uT*.09+uS);vec4 n7=g(q7);vec4 m7=g(vec3(cos(a7)*(.4+rr*1.1),sin(a7)*(.4+rr*1.1),uT*.14));
+ float kol=smoothstep(.42,.78,n7.r*.65+m7.a*.45);float ince=smoothstep(.76,.95,m7.a);float kn=smoothstep(.70,.95,rr)*(1.-smoothstep(.95,1.,rr));float der=smoothstep(.42,.05,rr);
+ c=mix(uC1*.55,uC2,kol*(.45+.55*rr));c=mix(c,uC3,clamp(ince*.7*rr+kn*kn*.75,0.,1.));c*=1.-der*.55;float ac=smoothstep(uK,uK-.10,rr);
+ a=ac*(1.-smoothstep(.94,1.,rr))*(.58+.30*kol+kn*.35);ek=.08;
  #elif MOD==8 // perde sınırı: kırık ayna halkası
  float ac=smoothstep(-.02,.02,uK-abs(fract(an/(2.*PI)+.25+uS)-.5)*2.);float f=floor(an*18./PI);float z=k21(vec2(f,3.+floor(uS*9.)));float fk=fract(an*18./PI);
  float kal=.012+.026*z;float kir=step(.10,fk)*smoothstep(kal,kal-.012,abs(rr-.955+(z-.5)*.03+(fk-.5)*(z-.5)*.06));float pr=.35+.65*smoothstep(.6,1.,sin(uT*1.3+z*30.));
@@ -175,19 +201,24 @@ void main(){vec2 m=(vU-.5)*2.12*uR;float r=length(m),an=atan(m.y,m.x),rr=r/uR;ve
  float ac=smoothstep(0.,.06,uK*1.15-rr);vec3 w=g(vec3(m*.09,uT*.05+uS)).rgb-.5;float kv=smoothstep(.66,.86,g(vec3(m*.13+w.xy*.9,uT*.04)).a);float tt=sin(an*22.+uT*17.)*.045+sin(an*9.-uT*11.)*.05;
  float fz=fract(r*.62-uT*1.25+tt);float hz=smoothstep(.0,.05,fz)*smoothstep(.20,.07,fz)*(1.-rr*.45);float hz2=smoothstep(.36,.39,fz)*smoothstep(.46,.41,fz)*.45;
  c=mix(uC2,uC3,clamp(hz*1.1+hz2,0.,1.));c=mix(c,uC1,kv*(1.-hz)*.75);a=ac*kes*(hz*.85+hz2*.7+kv*.42+.13+smoothstep(.8,1.,rr)*.14);ek=.25;
- #elif MOD==12 // yerçekimsiz alan: süzülen eş merkezli halkalar + nokta ızgarası
- float ac=smoothstep(0.,.08,uK*1.15-rr);float f12=fract(r*.55-uT*.42);float h12=smoothstep(.0,.04,f12)*smoothstep(.13,.05,f12);float ince12=smoothstep(.50,.52,f12)*smoothstep(.56,.54,f12);vec2 q12=vec2(an*18./PI,r*2.2);float nk=smoothstep(.20,.10,length((fract(q12)-.5)*vec2(r*.17+.1,.45)))*step(.35,k21(floor(q12)));
- float n12=g(vec3(m*.10,uT*.05)).r;c=mix(uC2,uC3,clamp(h12+nk*.8,0.,1.));a=ac*kes*(h12*(.45+.55*smoothstep(.3,.6,n12))+ince12*.4+nk*.35+.13+smoothstep(.75,1.,rr)*.16);ek=.4;
+ #elif MOD==12 // hız alanı: merkezden dışa akan altı ışık yolu, sakin dolgu
+ float ac=smoothstep(uK*1.15,uK*1.15-.10,rr);float yl=abs(fract(an*3./PI+rr*.35)-.5);float gn=.035+.045*rr;float yol=smoothstep(gn,gn*.2,yl);float ak=pow(fract(rr*1.5-uT*.7+k21(vec2(floor(an*3./PI+rr*.35),4.))),2.5);
+ float kn=pow(smoothstep(.66,1.,rr),3.),fz=fract(uT*.4),dg=smoothstep(.05,0.,abs(rr-fz))*(1.-fz),ga=exp(-rr*rr*22.);float cent=smoothstep(.10,.04,abs(fract(an*36./PI)-.5))*smoothstep(.028,.012,abs(rr-.90));
+ c=mix(uC1*1.4,uC2,.35+kn*.5);c=mix(c,uC3,clamp(yol*ak+dg*.6+ga*.8+cent,0.,1.));
+ a=ac*kes*(.10+yol*(.10+ak*.80)*smoothstep(.08,.22,rr)+kn*.36+dg*.30+ga*.4+cent*.6);ek=.28;
  #elif MOD==13 // gölge bataklığı: ağır, katran gibi dönen yüzey + soluk kırmızı damar + kabarcık
- vec3 w=g(vec3(m*.08,uT*.03+uS)).rgb-.5;vec2 q13=m*.14+w.xy*.9;vec4 n=g(vec3(q13,uT*.05));vec4 n2=g(vec3(m*.33+w.yx*.7,uT*.09));float ac=smoothstep(0.,.07,uK*1.2-rr-w.z*.35)*smoothstep(uB*1.25-.08,uB*1.25+.04,n.r*.6+(1.-rr)*.45);
- float dl=smoothstep(.72,.90,n.a);c=mix(uC1*.45,uC2*.75,smoothstep(.42,.85,n.r));c=mix(c,uC2*1.25,smoothstep(.62,.9,n2.a)*.55);c=mix(c,uC3,dl*.62);vec3 h13=hucre(m*1.7);float yas=fract(uT*.5+h13.z*7.);float kb13=smoothstep(.05,.02,abs(h13.x-.34*yas))*(1.-yas)*step(.55,h13.z);c=mix(c,uC3,kb13*.8);
- a=ac*kes*(.90+.08*dl);ek=.06;
+ vec3 w=g(vec3(m*.07,uS)).rgb-.5;vec2 q13=m+w.xy*1.1;vec3 h=hucre(q13*.62),h2=hucre(q13*1.9+3.);vec4 n=g(vec3(m*.09,uT*.03+uS));float ac=smoothstep(0.,.05,uK*1.2-rr-(h.z-.5)*.22)*smoothstep(uB*1.25-.06,uB*1.25+.02,h.z*.7+(1.-rr)*.3);
+ // ağır kristal zemin: iri düz levhalar, aralarında ince ışıyan yarık; levhalar hafif eğik durur
+ vec4 bz=g(vec3(m*.55,uS)),bz2=g(vec3(m*1.7,uS+.3));float ince=smoothstep(.35,.8,g(vec3(m*.16,uS+.7)).r);float yr=smoothstep(.022,.003,h.y)*(.15+.85*ince)*.55,yh=exp(-h.y*5.)*.6,kc=smoothstep(.016,.003,h2.y)*.30*bz.g;float ton=.35+.65*fract(h.z*7.31);float par=smoothstep(.93,1.,sin(h.z*50.+uT*.8+dot(m,vec2(.5,.8))));
+ c=mix(uC1*.75,uC2*.92,ton*.62+n.r*.22);c=mix(c,uC2*1.25,kc);c=mix(c,uC2*1.5+.08,yh*.42);c=mix(c,mix(uC2,vec3(.92,.84,1.),.72),yr);c+=uC2*par*.35;c=mix(c,uC2*1.7,smoothstep(.10,0.,uK*1.2-rr-(h.z-.5)*.22)*.8);
+ float kir=smoothstep(.55,.85,bz.r*.6+bz2.a*.5);c*=.55+.75*bz.g;c=mix(c,vec3(.80,.93,.95),kir*.34+smoothstep(.80,1.,rr)*.30*bz2.r);float pir=step(.86,bz2.a)*pow(max(0.,sin(uT*1.4+h2.z*40.)),8.);c+=pir*.6;
+ a=ac*kes*(.62+.26*bz.r+.2*kir);ek=.04;
  #elif MOD==14 // elektrik alanı: merkezden kenara atlayan arklar, kenarda çatırdayan halka
  float ark=0.,hl=0.;for(int i=0;i<7;i++){float fi=float(i),z=floor(uT*(7.+fi*.9)+fi*.37),h=k21(vec2(z,fi*3.7+1.));float kay=(g(vec3(r*.30,h*7.,.2)).r-.5)*1.9+(g(vec3(r*1.1,h*5.,.6)).r-.5)*.7;float dd=mod(an-h*2.*PI-kay+PI,2.*PI)-PI;float d=abs(dd)*r;float uz=smoothstep(.55+.45*k21(vec2(h,2.)),.45,rr);float s=1.-fract(uT*(7.+fi*.9)+fi*.37);ark+=smoothstep(.055,.012,d)*uz*s;hl+=exp(-d*9.)*uz*s;}
  float kr=(g(vec3(cos(an)*1.6,sin(an)*1.6,uT*1.7)).a-.5)*.09;float hk=smoothstep(.022,.004,abs(rr-.93-kr))*(.5+.5*step(.4,fract(uT*11.+an*2.)));ark=min(ark,1.);
  c=mix(uC2,uC3,clamp(ark+hk*.7,0.,1.));a=kes*smoothstep(uK*1.1,uK*1.1-.12,rr)*(ark+hl*.35+hk*.7+smoothstep(.55,1.,rr)*.12+.05)*(1.-uB);ek=.55;
  #elif MOD==9 // hedef/konum halesi (küçük)
- float d1=cizgi(r,uR*.9,.05)*step(.3,fract((an+uT*1.2)*3./PI));float d2=cizgi(r,uR*.6,.035);a=d1+d2*.8+(1.-rr)*.35;c=mix(uC2,uC3,d1+d2);ek=.6;ken=0.;
+ float d1=cizgi(r,uR*.88,.05);float n9=g(vec3(m*.5,uT*.2)).r;a=d1*(.55+.45*smoothstep(.2,.8,.5+.5*sin(an*2.-uT*3.)))+pow(smoothstep(.2,.88,rr),2.)*(1.-smoothstep(.88,.92,rr))*(.25+.35*n9);c=mix(uC2,uC3,d1);ek=.45;ken=0.;
  #endif
  #if MOD==0||MOD==1||MOD==2||MOD==3||MOD==8||MOD>=10
  float gor=smoothstep(.55,1.,uK);a=max(a,ken*gor*(1.-uB)*.95);c=mix(c,uTk,ken*gor);
@@ -232,9 +263,8 @@ void main(){float x=vU.x,y=vU.y;
  float on=smoothstep(0.,.25,uK*vP.z*1.04-x);// en alçak yeri 3,5 m: 1,22*uR yüksekliğin %72'si. Çekirdek OPAK: arkası hiçbir açıdan görünmez.
  vec4 n3=g(vec3(x*.62+w.x*.5,y*.34-uT*1.05,uS+.7));float ust=max(.72,.84+(n.r-.5)*.30+(n2.r-.5)*.24+(n3.r-.5)*.34);ust*=on*(1.-uB*1.15);
  if(y>ust)discard;float uz=(ust-y);
- float kiv=smoothstep(.60,.72,n.a)*(1.-y*.55)+smoothstep(.68,.82,n2.a)*.45;float dip=exp(-y*7.5);
- vec3 c=mix(uC1,uC2,clamp(n.r*.9-y*.35+.10,0.,1.));c=mix(c,uC2*1.12,clamp(kiv,0.,1.)*.8);c=mix(c,uC3,clamp(dip*1.25+smoothstep(.70,.86,n.a)*(1.-y)*.85,0.,1.));
- float ince=smoothstep(.56,.78,n3.a)*(1.-y*.6);c=mix(c,uC2*1.1,ince*.55);c=mix(c,uC3,ince*smoothstep(.45,.0,y)*.6);c*=1.-.30*smoothstep(.55,.30,n3.r)*smoothstep(.12,.5,y);c=mix(c,uC3,smoothstep(.05,.0,uz)*.6);c=mix(c,uTk,smoothstep(.10,.07,y*uR*1.22)*.85);gl_FragColor=vec4(c,1.);
+ float ky=g(vec3(x*.045+w.x*.5,y*.30-uT*.10+w.y*.4,uS+.2)).r;float m1=abs(n.b-.5),m2=abs(n2.b-.5);float kiv=smoothstep(.030,.007,m1)*smoothstep(.95,.25,y),ki2=smoothstep(.018,.004,m2)*smoothstep(.55,.05,y)*.7;float dip=exp(-y*uR*5.5),akk=exp(-y*uR*17.);
+ vec3 c=mix(uC1*.95,uC2*.92,smoothstep(.28,.76,ky+.16-y*.30));c=mix(c,uC2*1.05,smoothstep(.50,.74,n3.r+(.45-y)*.42)*.75);c=mix(c,uC3,smoothstep(.66,.86,n3.r+(.30-y)*.45)*.55);c=mix(c,uC2,exp(-m1*16.)*.35*(1.-y));c=mix(c,mix(uC2,uC3,.55),clamp(kiv*.75+ki2*.6,0.,1.));c=mix(c,uC3,dip*.55);c=mix(c,vec3(1.,.96,.80),akk*.95);{vec4 a1=g(vec3(x*.34+w.x*.6,y*.55-uT*.80,uS+1.)),a2=g(vec3(x*.85,y*1.15-uT*1.45,uS+2.)),a3=g(vec3(x*1.9,y*2.2-uT*2.2,uS+3.));float is=1.02-y*.95+(a1.r-.5)*1.25+(a2.r-.5)*.90+(a3.r-.5)*.50;c=mix(vec3(.075,.030,.022),vec3(.40,.060,.014),smoothstep(-.10,.28,is));c=mix(c,uC2*vec3(1.05,.85,.7),smoothstep(.24,.66,is));c=mix(c,uC3*vec3(1.25,1.1,.75),smoothstep(.70,1.10,is));c=mix(c,vec3(1.6,1.35,.95),clamp(akk*.8+smoothstep(1.15,1.5,is),0.,1.));c=mix(c,uC2,smoothstep(.05,.0,uz)*.5);}gl_FragColor=vec4(c,1.);
  #elif MOD==2 // alevin üstünde ısı kırılması
  vec2 s=gl_FragCoord.xy/uEk;vec3 w=g(vec3(x*.16,y*.6-uT*.75,uS)).rgb-.5;float a=smoothstep(0.,.2,y)*smoothstep(1.,.62,y)*smoothstep(0.,.06,uK*vP.z*1.04-x)*smoothstep(0.,.5,x)*smoothstep(0.,.5,vP.z-x)*(1.-uB)*uA;vec3 c=texture2D(uArka,s+w.xy*.045*a).rgb+uC2*.07*a;gl_FragColor=vec4(c*a,a);
  #elif MOD==3 // yanık iz + zemine vuran ışık
@@ -260,10 +290,13 @@ void main(){vec3 p=a0.xyz;float buy=smoothstep(a1.z,a1.z+.18,uK)*(1.-smoothstep(
 `;
 export const F_DIL = /* glsl */`
 varying vec2 vU;varying vec2 vI;
-void main(){float x=vU.x*2.-1.,y=vU.y;float s=vI.x;vec4 n=g(vec3(x*.20+s,y*.34-uT*.62,s*3.1));float n2=g(vec3(x*.5+s,y*.8-uT*1.25,s)).r;
- x+=(n.b-.5)*1.3*y+sin(y*4.2-uT*4.6+s*40.)*.26*y;float hw=1.12*pow(1.-y,1.45)*(.62+1.05*sqrt(y));float v=.12+(hw-abs(x))*1.35+(n.r-.5)*.70*(.2+y)+(n2-.5)*1.0*y*(1.-y)-smoothstep(.8,1.,y)*.4;
- float a=smoothstep(.12,.19,v);vec3 c=mix(uC1,uC2,smoothstep(.15,.33,v));c=mix(c,uC3,smoothstep(.50,.72,v)*(1.-y*.7));c=mix(c,vec3(1.,.97,.82)*max(uC3.r,max(uC3.g,uC3.b)),smoothstep(.78,.98,v)*.7*(1.-y));
- a*=uA*mix(.78,1.,smoothstep(.2,.45,v))*smoothstep(0.,.05,y);gl_FragColor=vec4(c*a,a*.78);}
+// Gerçek alev: tek damla değil, yükseldikçe kopan yırtık şeritler; kenarı saydam, tabanı akkor
+void main(){float x=vU.x*2.-1.,y=vU.y,s=vI.x,t=uT;vec4 a0=g(vec3(x*.22+s*5.,y*.30-t*.62,s*3.1));float X=x+(a0.r-.5)*1.25*y+sin(t*2.1+s*20.+y*3.)*.10*y;
+ vec4 n=g(vec3(X*.42+s*7.,y*.40-t*.95,s)),n2=g(vec3(X*.95+s*2.,y*.85-t*1.55,s*2.)),n3=g(vec3(X*2.1,y*1.7-t*2.3,s*4.));
+ float ek=(1.-pow(abs(X)*1.08,1.7))*(1.-y*.86);float gv=ek*1.05-y*.42+(n.r-.5)*(.45+1.1*y)+(n2.r-.5)*(.25+.95*y)+(n3.r-.5)*.40*y;
+ float a=smoothstep(.10,.55,gv)*smoothstep(0.,.10,y-X*X*.16+(n2.r-.5)*.06)*smoothstep(1.,.75,abs(x))*smoothstep(1.,.80,y);float is=gv*1.25-y*.50+.12;
+ vec3 c=mix(vec3(.42,.055,.012),uC2*vec3(1.1,.9,.75),smoothstep(.05,.40,is));c=mix(c,uC3*vec3(1.3,1.12,.75),smoothstep(.38,.78,is));c=mix(c,vec3(1.7,1.45,1.05),smoothstep(.80,1.15,is));
+ a*=uA*(.90-.45*y);gl_FragColor=vec4(c*a,a*.45);}
 `;
 
 // ---------- Dikey sütunlar (açık silindir; uv.y 0..1) ----------
@@ -271,15 +304,16 @@ export const F_SUTUN = V_GENEL + /* glsl */`
 void main(){vec3 V=normalize(cameraPosition-vW);float nv=abs(dot(normalize(vN),V));float an=vU.x,y=vU.y;float ek=uE,a=0.;vec3 c=uC2;
  #if MOD==0 // yörüngesel ışın
  float sr=g(vec3(cos(an*2.*PI)*.9,sin(an*2.*PI)*.9,y*.16+uT*1.5)).r;float ic=g(vec3(cos(an*2.*PI)*2.3,sin(an*2.*PI)*2.3,y*.10+uT*2.6)).a;
- float cz=smoothstep(.55,.70,ic);float g0=smoothstep(.15,.9,nv);float dip=exp(-y*16.);
- c=mix(uC1,uC2,smoothstep(.30,.60,sr));c=mix(c,uC3,clamp(cz+g0*g0*.55+dip,0.,1.));c=mix(c,vec3(1.),cz*g0*.55);
- a=(.62+.38*g0)*smoothstep(1.,.7,y)*uA*smoothstep(uB*1.1-.05,uB*1.1+.05,sr);a=max(a,smoothstep(.10,.02,nv)*.85*uA);ek=.18;
+ float dn7=an*46.;float kol=floor(dn7),z7=fract(sin(kol*12.9898+uS*7.)*43758.5453),f7=abs(fract(dn7)-.5);float st=step(.62,z7)*smoothstep(.10+.32*z7,.04,f7)*(.45+.55*smoothstep(.25,.7,fract(y*1.3+uT*(1.6+z7*1.8)+z7*9.)));
+ float dip=exp(-y*22.),gen=smoothstep(.02,.55,nv);c=mix(uC1,uC2,smoothstep(.18,.62,nv*.75+(sr-.5)*.7));c=mix(c,uC3,smoothstep(.50,.98,nv*.80+(ic-.5)*.55));c=mix(c,vec3(1.,.985,.93),smoothstep(.80,1.12,nv+(sr-.5)*.35)*.85);c=mix(c,uC1*1.1,smoothstep(.60,.72,ic)*smoothstep(.75,.35,nv)*.55);c=mix(c,vec3(1.,.97,.84),clamp(st*.92+dip*.85,0.,1.));c=mix(c,uC2,(1.-gen)*.7);
+ vec2 mq=vec2(an*26.,y*30.-uT*5.5);vec2 mi=floor(mq);float mz=fract(sin(dot(mi,vec2(41.3,289.1)))*4758.5);vec2 mf=fract(mq)-.5-vec2(mz-.5,fract(mz*7.)-.5)*.5;float ml=step(.90,mz)*smoothstep(.20,.13,abs(mf.x)*1.2+abs(mf.y)*.8+mz*.02)*smoothstep(.55,.05,y);
+ a=smoothstep(.0,.10,nv)*.97*smoothstep(1.,.7,y)*uA*smoothstep(uB*1.1-.05,uB*1.1+.05,sr);float lif=smoothstep(.42,.80,ic)*.55+smoothstep(.35,.7,sr)*.35;a*=smoothstep(0.,.70,nv)*(.34+.66*clamp(lif+dip+pow(nv,6.)*.35,0.,1.));ek=.38;
  #elif MOD==1 // rüzgâr sarmalı
  float s=fract(an*uR+y*(1.2+uR*.16)-uT*(2.4-uR*.1));float l=smoothstep(.0,.10,s)*smoothstep(uR>4.?.22:.46,.10,s);float n=g(vec3(cos(an*2.*PI)*.6,sin(an*2.*PI)*.6,y*.6-uT*.8)).a;
  l*=smoothstep(.38,.66,n);a=l*smoothstep(0.,.08,y)*smoothstep(1.,.45,y)*uA*(.45+.55*nv);c=mix(uC2,uC3,l*nv);
  #elif MOD==2 // iyileşme/diriltme: yükselen kristal kurdeleler
  float s=fract(an*4.-y*.7-uT*.35);float l=smoothstep(.0,.05,s)*smoothstep(.30,.24,s);float n=g(vec3(an*2.,y*.55-uT*.35,uS)).a;
- float isn=smoothstep(.62,.78,n);a=(l*.30+isn*.42+.05+exp(-y*9.)*.5)*smoothstep(1.,.35,y)*uA;c=mix(uC2,uC3,clamp(isn+exp(-y*7.),0.,1.));
+ float isn=smoothstep(.62,.78,n);a=(l*.20+isn*.42+.03+exp(-y*14.)*.35)*pow(1.-y,1.6)*smoothstep(0.,.03,y)*smoothstep(.02,.75,nv)*uA;c=mix(uC2,uC3,clamp(isn+exp(-y*7.),0.,1.));
  #elif MOD==3 // perde: zeminden yükselen ince ışık tülü
  float w=g(vec3(cos(an*2.*PI)*1.1,sin(an*2.*PI)*1.1,y*.10-uT*.05)).a;float kv=smoothstep(.42,.75,w);float in1=smoothstep(.93,1.,abs(sin(an*PI*34.+w*3.)));
  float ac=smoothstep(-.02,.02,uK-abs(fract(an+.25+uS)-.5)*2.);float yk=exp(-y*3.4);
@@ -304,9 +338,10 @@ varying vec2 vU;varying float vF;void main(){vU=uv;vF=float(gl_InstanceID);gl_Po
 `;
 export const F_HALKA = /* glsl */`
 varying vec2 vU;varying float vF;uniform float uKal;
-void main(){vec2 m=vU*2.-1.;float r=length(m),an=atan(m.y,m.x);float d=abs(r-.86);float k=uKal;float cek=smoothstep(k,k*.35,d);float hal=smoothstep(k*4.5,0.,d);
- float n=g(vec3(cos(an)*.5,sin(an)*.5,uT*.3+vF*.37)).a;float par=.55+.45*step(.25,fract(an*(2.+mod(vF,3.))/PI+uT*.35*(mod(vF,2.)*2.-1.)));
- float a=(cek*par+hal*hal*.45*(.5+n))*uA;if(a<.004)discard;vec3 c=mix(uC2,uC3,cek);gl_FragColor=vec4(c*a,a*(1.-uE));}
+void main(){vec2 m=vU*2.-1.;float r=length(m),an=atan(m.y,m.x);float n=g(vec3(cos(an+uT*.6)*.55,sin(an+uT*.6)*.55,uT*.25+vF*.37)).r;float n2=g(vec3(cos(an-uT)*1.4,sin(an-uT)*1.4,vF*.37)).a;
+ // keskin çizgi değil: gürültüyle kopan, içe doğru savrulan ince toz / enerji bandı
+ float d=r-.84-(n-.5)*.13;float k=uKal*(.8+2.6*n);float kop=smoothstep(.40,.74,n2*.6+n*.45);float cek=exp(-d*d/(k*k))*kop;float ic=d<0.?exp(d*11.):exp(-d*34.);
+ float a=(cek*.50+ic*.20*(.25+kop))*uA;if(a<.004)discard;vec3 c=mix(uC2,uC3,cek*.85);gl_FragColor=vec4(c*a,a*(1.-uE));}
 `;
 
 // ---------- İz şeridi: 24 noktalı, kameraya dönük ----------
@@ -351,10 +386,10 @@ export const F_KRISTAL = /* glsl */`
 varying vec3 vP,vW;varying vec4 vI;varying float vKr;
 void main(){vec3 V=normalize(cameraPosition-vW);vec3 N=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(N,V)<0.)N=-N;float nv=clamp(dot(N,V),0.,1.);
  float is=dot(N,normalize(vec3(.4,.8,.45)))*.5+.5;vec3 q=vW*.16-V*.14;vec4 n=g(q+vI.y);vec4 n2=g(vW*.33-V*.35);
- float yk=clamp(vP.y,0.,1.);vec3 c=mix(uC1*.72,uC2,clamp(is*1.15-.34+(n.r-.5)*.55+yk*.22+(vI.y-.5)*.22,0.,1.));
- float cat=g(vW*vec3(.8,.42,.8)-V*.30+vI.y).a;c=mix(c,uC3,smoothstep(.88,.97,cat)*(.25+.75*uK));c=mix(c,uC2*1.3+.08,smoothstep(.55,.85,n2.r)*.28*yk);                       // iç damarlar (kehribar)
- c=mix(c,uC3,exp(-yk*9.)*.45);float par=pow(max(0.,dot(reflect(-V,N),normalize(vec3(.4,.8,.45)))),18.);
- c+=vec3(1.,.98,.92)*par*.55;c=mix(c,vec3(.92,1.,.98),pow(1.-nv,3.)*.55);c+=uC3*uB*(.35+.65*smoothstep(.5,.8,n.a));
+ float yk=clamp(vP.y,0.,1.);vec3 c=mix(uC1*.80,uC2*.92,clamp(is*1.25-.50+(n.r-.5)*.26+yk*.30+(vI.y-.5)*.30,0.,1.));
+ float cat=g(vW*vec3(.8,.42,.8)-V*.30+vI.y).a;c=mix(c,uC3,smoothstep(.93,.99,cat)*(.06+.40*uK));c=mix(c,uC2*1.12,smoothstep(.55,.85,n2.r)*.25*yk);                       // iç damarlar (kehribar)
+ c*=mix(.62,1.08,smoothstep(0.,.75,yk));float par=pow(max(0.,dot(reflect(-V,N),normalize(vec3(.4,.8,.45)))),18.);
+ c+=vec3(1.,.98,.92)*par*.32;c=mix(c,mix(uC2,vec3(1.),.72),pow(1.-nv,3.)*.75);c=mix(c,mix(uC2,vec3(1.),.6),min(uB,1.)*(.05+.35*smoothstep(.70,.95,n.a)));
  c=mix(c,uTk,smoothstep(.10,.0,abs(vP.y-.965))*0.);gl_FragColor=vec4(c,1.);}
 `;
 
@@ -511,9 +546,9 @@ void main(){vec2 u=vU;float r=length(u),a=0.,ek=vI.y;vec3 c=vC.rgb;int t=int(vI.
  if(t==0){a=max(0.,1.-r);a*=a;c=mix(c,vec3(1.),a*a*.5*ek);}
  else if(t==1){float y=u.y*.5+.5;a=smoothstep(1.,.2,abs(u.x)/(.12+.88*y))*smoothstep(0.,.5,y)*smoothstep(1.,.93,y);c=mix(c,vec3(1.),smoothstep(.55,.0,abs(u.x))*.45);}
  else if(t==2){float n=g(vec3(u*.22+vI.z,vI.z*5.+vI.w*.5)).r;float v=1.-r+(n-.5)*.9-vI.w*.35;a=smoothstep(.16,.26,v);c*=.8+.5*smoothstep(.3,.7,v);}
- else if(t==3){float n=g(vec3(u*.20+vI.z,vI.z*3.+vI.w*.35)).g;float n2=g(vec3(u*.42-vI.z,vI.w*.5)).r;float v=1.-r+(n-.5)*.75+(n2-.5)*.3-vI.w*.30;a=smoothstep(.20,.42,v)*.85;c*=.72+.45*smoothstep(-.6,.8,u.y*.6+(n-.5)*1.6);}
+ else if(t==3){float n=g(vec3(u*.20+vI.z,vI.z*3.+vI.w*.35)).g;float n2=g(vec3(u*.42-vI.z,vI.w*.5)).r;float v=1.-r+(n-.5)*.75+(n2-.5)*.3-vI.w*.30;a=smoothstep(.10,.78,v)*.72;c*=.72+.45*smoothstep(-.6,.8,u.y*.6+(n-.5)*1.6);}
  else if(t==4){float z=fract(vI.z*7.3);vec2 q=u+vec2(z*.3,0.);float d=max(-q.y-.55,max(q.y*.55+q.x*(1.1+z*.5)-.5,q.y*.55-q.x*(1.2-z*.4)-.5));a=smoothstep(.03,-.03,d);c=mix(c*.72,min(c*1.25+.10,vec3(1.)),step(q.x*.7+q.y*.25,0.));c=mix(c,vec3(1.),smoothstep(-.12,-.02,d)*.4);}
- else if(t==5){a=smoothstep(.06,.015,abs(r-.9))+smoothstep(.32,0.,abs(r-.9))*.18*step(r,1.);}
+ else if(t==5){float n=g(vec3(u*.35+vI.z,vI.w*.6)).a;a=max(0.,1.-r);a=a*a*(.35+.9*smoothstep(.45,.8,n))*.8;} // eski düz halka yerine dağılan ışık tozu
  else if(t==6){float k1=smoothstep(.09,.0,abs(u.x)*(.4+abs(u.y)*3.))*smoothstep(1.,.1,abs(u.y));float k2=smoothstep(.09,.0,abs(u.y)*(.4+abs(u.x)*3.))*smoothstep(1.,.1,abs(u.x));vec2 q=dn(.785)*u*1.6;float k3=smoothstep(.09,.0,min(abs(q.x)*(.4+abs(q.y)*3.),abs(q.y)*(.4+abs(q.x)*3.)))*smoothstep(1.,.1,max(abs(q.x),abs(q.y)));float m=max(0.,1.-r*1.5);a=clamp(k1+k2+k3*.6+m*m*1.6,0.,1.);c=mix(c,vec3(1.),clamp(a*a,0.,1.)*.8);}
  else if(t==7){vec2 q=abs(u);float d=min(max(q.x-.22,q.y-.72),max(q.y-.22,q.x-.72));a=smoothstep(.05,-.03,d);}
  else if(t==8){float an=atan(u.y,u.x);float n=g(vec3(cos(an)*.6+vI.z,sin(an)*.6,vI.z*2.)).r;a=smoothstep(.0,-.06,r-.35-n*.6);c*=.85+.3*smoothstep(-.4,.5,u.y);}
@@ -560,6 +595,9 @@ void main(){float asp=uEk.x/uEk.y;vec2 m=(vU-.5)*vec2(asp,1.)*2.;float r=length(
   float gv=.030+.022*smoothstep(.10,.40,asg);float om=smoothstep(.006,-.006,abs(ax-kx)-gv)*smoothstep(.44,.40,asg);float uc=kx-.03-.13*max(0.,1.-asg*3.6);float dk=smoothstep(-.004,.006,ax-uc)*step(ax,kx)*step(asg,.277);
   vec3 kc=mix(vec3(.42,.36,.24),vec3(.95,.91,.79),smoothstep(.45,.0,asg));ust(o,kc,max(om,dk)*.95*w);
   if(kr>.001){float z=(g(vec3(m.y*.55,.31,.7)).r-.5)*.55+(g(vec3(m.y*1.7,.12,.2)).r-.5)*.16;float cx=abs(m.x+z);ust(o,uC2,smoothstep(.20,.0,cx)*.55*kr);ust(o,vec3(1.,1.,.94),smoothstep(.030*kr+.004,.002,cx)*kr);ust(o,uC3,.30*kr*kr);}}
- if(uKor>.001){float k=uKor;float lek=smoothstep(.55,.0,length(m-uKorY));vec3 c=mix(uKorC,vec3(1.),smoothstep(.55,1.,k)*.9);float a=smoothstep(0.,.62,k)*(.86+.14*lek)+lek*k*.4;ust(o,c,a);}
+ if(uKor>.001){float k=min(uKor,1.),kl=clamp(uKor-1.,0.,1.);float lek=smoothstep(.55,.0,length(m-uKorY));float n=g(vec3(m*.5,uT*.12)).r;
+  vec3 c=mix(uKorC,vec3(1.),.35+.45*lek+.15*n);float a=smoothstep(0.,.95,k);a=max(a,lek*smoothstep(0.,.6,k));
+  if(kl>.001){float y=.10+1.25*kl,q=length(m-uKorY*.35);float dis=smoothstep(y*.55,y*1.15+.12,q+(n-.5)*.18);c=mix(vec3(1.),uKorC*(.72+.10*n),dis*.85);} // tam körken parlak leke küçülür: ne zaman biteceği okunur
+  ust(o,c,a);}
  gl_FragColor=o;}
 `;
