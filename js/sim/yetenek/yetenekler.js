@@ -339,7 +339,7 @@ function eleAl(w, o, s, t, sure = t.kusanma) { o.elde = s.yuva; s.erken = null; 
 function kusan(w, o, s, t, i) {
   if (mesgulMu(s) || !hazirMi(s, t)) return RET.hazir;
   if (t.ruh && o.ruh < t.ruh) return RET.ruh;
-  const n = (t.aninda && H[t.tur].denetle?.(w, o, s, t, i)) || eldekiniBirak(w, o);
+  const n = (t.aninda && H[t.tur].denetle?.(w, o, s, t, i)) || (t.ultiyle && o.elde === 'X' && o.set.X.kusanincaHarca ? null : eldekiniBirak(w, o)); // çanta atarken roket elde kalır: kombo
   if (n) return n;
   if (t.aninda) return atisaGec(w, o, s, t, i);
   if (t.kusanincaHarca) { const r = kullanimAc(w, o, s, t); if (r) return r; s.kalan = t.adet || 1; if (t.pencere) s.pencere = t.pencere; if (t.tur === 'canliHat') hatBaslat(w, o); }

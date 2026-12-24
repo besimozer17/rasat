@@ -44,7 +44,7 @@ export function patlat(w, p, t, b) {
     if (u >= t.r || !gorulen(w, p, o)) continue;
     const ben = o === sahip, pay = ben ? t.kendine : o.takim === sahip.takim ? t.dosta : 1;
     if (t.itme && !sabitMi(o)) patlamaItmesi(o, p, t.r, t.itme * (ben ? 1 : t.itmeBaskasi ?? 0), t.azamiDikey, t.itmeTam, ben ? t.tusPay : 0);
-    if (!b.hasarsiz && pay > 0) w.hasarUygula(o.no, Math.round(hasar(u) * pay), { kaynak: b.sahip, ornek: b.ornek, tur: b.tur, tekSefer: true });
+    if (!b.hasarsiz && pay > 0) w.hasarUygula(o.no, ben && t.oldurmez ? Math.min(Math.round(hasar(u) * pay), Math.ceil(o.can) - 1) : Math.round(hasar(u) * pay), { kaynak: b.sahip, ornek: b.ornek, tur: b.tur, tekSefer: true });
   }
   if (b.hasarsiz) return;
   for (const n of w.vurulabilirler()) {

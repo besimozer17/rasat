@@ -174,7 +174,7 @@ export function vurusKutulari(h) {
   const k = h.comel || 0, s = Math.sin(h.yaw || 0), c = Math.cos(h.yaw || 0), bas = 1.66 - 0.52 * k, on = 0.1 * k + 0.03;
   const p = (sag, y, ileri) => [h.x + c * sag - s * ileri, h.y + y, h.z - s * sag - c * ileri];
   return [
-    { bolge: 'kafa', a: p(0, bas + 0.02, on), b: p(0, bas + 0.05, on), r: 0.138 },
+    { bolge: 'kafa', a: p(0, bas + 0.02, on), b: p(0, bas + 0.05, on), r: 0.15 },
     { bolge: 'govde', a: p(0, 1.02 - 0.42 * k, 0), b: p(0, 1.36 - 0.5 * k, 0), r: 0.23 },
     { bolge: 'bacak', a: p(0.11, 0.1, 0.12 * k), b: p(0.1, 0.86 - 0.4 * k, 0), r: 0.1 },
     { bolge: 'bacak', a: p(-0.11, 0.1, 0.12 * k), b: p(-0.1, 0.86 - 0.4 * k, 0), r: 0.1 },

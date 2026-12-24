@@ -56,7 +56,7 @@ export const ACIKLAMA = {
 };
 // Nasıl kullanılır: en çok iki kısa satır (\n ile ayrılır). 'Tuş' yeteneğin kendi tuşudur.
 export const KULLANIM = {
-  canta: 'Tuş: fırlat; yeniden bas ya da tekerleği aşağı çevir: anında patlat. 5 sn yaşar, 1,5 sn sonra hasar da verir.\nErken patlat: yukarı; düşerken: uzağa. Havada aşağı bakıp ikinciyi bırak, hemen patlat: daha uzağa.',
+  canta: 'Tuş ya da aşağı tekerlek: fırlat; yeniden: anında patlat. 5 sn yaşar, 1,5 sn sonra hasar da verir.\nErken patlat: yukarı; düşerken: uzağa. Havada aşağı bakıp ikinciyi bırak, hemen patlat: daha uzağa.',
   cekimCekirdegi: 'Sol tık: at (3 sn uçar, seker). Sağ tık: yanında beklet (8 sn). Yön: tuşa yeniden bas, baktığın yere bir kez döner.\n0,8 sn sonra 6 m içini çeker; çarpan 1,4 sn sersemler, hemen ateş et.',
   atilma: 'Yön: tuşa bas, bastığın hareket tuşu yönüne anında 11 m atılırsın; dururken ileri. Zıplayıp havada da kullanılır.\nSersem ya da ağır kristaldeyken yarı yol gidersin.',
   enerjiBicaklari: 'Sol tık: tek kesici, öldürünce beşi de yenilenir. Sağ tık: kalanların hepsi, yenilenmez.\nKoşarken ve havada da tam isabet, 80 m menzil; süzülmeyle birleştir.',
@@ -67,7 +67,7 @@ export const KULLANIM = {
   takipRobotu: 'Tuşa bas: baktığın yöne anında salınır. Yön: sonradan verilemez; duvardan seker, 15 m içinde gördüğünü kovalar.\n5 sn yaşar; son saniyede düşman görüyorsa ona gidip patlar. 60 canı var, 6 m patlar.',
   atesKuresi: 'Sol tık: uzağa at. Sağ tık: alttan, kısa at. En çok 1,5 sn uçar.\n4,5 m alan 4 sn yanar. Kombo: köşedekini ateşle çıkar, roketle vur.',
   kavisliDuman: 'Tuşa dokun: düz at. Yön: tuşu basılı tut, fareyle çevir (en çok 2 sn); bırakınca düşer, bir daha dönmez.\n3,35 m duman 2,5 sn sürer; geçerken kullan.',
-  roketatar: 'Tuş: eline al (10 sn süren var), sol tık: ateşle. Düz gider, 7 m patlar, seni geri iter.\nKristal seti ve robotları tek vuruşta kırar.',
+  roketatar: 'Tuş: eline al (10 sn süren var), sol tık: ateşle. Düz gider, 7 m alanda patlar.\nAyağının dibine sık: seni göğe fırlatır, canını alır ama öldürmez. Kombo: çantayla birlikte çok uzağa.',
   hareketCapasi: 'Yön: çekilmek istediğin yere bak, tuşa bas. 14 m menzil; 0,3 sn sonra saniyede 22,5 m hızla çekilirsin.\nHavadayken basarsan beklerken asılı kalırsın.',
   karanlikDalga: 'Sol tık: baktığın yöne yolla, sonradan dönmez. 25 m gider, duvardan geçer, 2 sn 7 m’den ötesini gizler.\nTakım arkadaşını da etkiler. Kombo: hemen arkasından gir.',
   gucAlani: 'Tuş: baktığın yere anında fırlat, eline almazsın. 6 m alan 12 sn sürer.\nÇıkınca etkisi 4 sn daha sürer; içinden geçip saldır.',

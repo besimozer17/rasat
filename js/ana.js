@@ -285,10 +285,10 @@ let dolumO = 0; const DOLUM_SES = [[0.16, 'cikar'], [0.57, 'tak'], [0.73, 'kurma
 function dolumSesi() {
   const f = w.dolum > 0 ? 1 - w.dolum / SILAHLAR[w.elde].dolum : 0; if (SILAHLAR[w.elde].dolumTur !== 'fisek') for (const [t, s] of OZEL_DOLUM[w.elde] || DOLUM_SES) if (dolumO < t && f >= t) { ses.el(w.elde, s, { guc: 0.5 }); if (s === 'kir') for (let i = 0; i < (w.elde === 'sihap' ? 2 : 5); i++) bekle(0.05 + i * 0.03, kovanAt); } dolumO = f; zamanliAdim();
 }
-// Çanta zinciri: havada ya da yapışık çantan varken aşağı tekerlek onu patlatır, hemen ardından sıradakini atar; zincir dışında tekerlek silah değiştirir. Q aynı işi yapar.
-let zincirT = -9; g.tekerOzel = () => {
-  const t = performance.now() / 1000; if (!ben?.canli || oyuncu.can <= 0) return null;
-  for (const y of ['C', 'Q', 'E']) { const s = ben.yuva?.[y]; if (ben.set?.[y]?.tur !== 'canta' || !s) continue; if (s.durum === DURUM.YENIDEN || (s.hak > 0 && t - zincirT < 1.5)) { zincirT = t; return 'yet' + y; } if (t - zincirT < 0.5) return 'yut'; }
+// Çanta: aşağı tekerlek Q ile aynı işi yapar (at, patlat, sıradakini at...). Çanta bitince tekerlek yine silah değiştirir. Tek çevirişin art arda çentikleri tek iş sayılır.
+let zincirT = -9, centikT = -9; g.tekerOzel = () => {
+  const t = performance.now() / 1000, ayni = t - centikT < 0.13 && t - zincirT < 0.35; centikT = t; if (!ben?.canli || oyuncu.can <= 0 || yd.kilitli) return null;
+  for (const y of ['C', 'Q', 'E']) { const s = ben.yuva?.[y]; if (ben.set?.[y]?.tur !== 'canta' || !s) continue; if (ayni || t - zincirT < 0.12) return 'yut'; if (s.durum === DURUM.YENIDEN || s.hak > 0) { zincirT = t; return 'yet' + y; } if (t - zincirT < 0.6) return 'yut'; }
   return null;
 };
 function zamanliAdim() { for (let i = zamanli.length - 1; i >= 0; i--) if ((zamanli[i][0] -= ADIM) <= 0) zamanli.splice(i, 1)[0][1](); }

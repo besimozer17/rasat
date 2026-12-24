@@ -41,12 +41,12 @@ export const YETENEKLER = {
     ad: 'Patlayan Çanta', tur: 'canta', aninda: true, hak: 2, fiyat: 200, atma: 0.02, toparlanma: 0.35, ardisik: 0.1, omur: 5, kurulma: 1.5, can: 20, // ardisik: patlatınca ikinci çanta bu kadar sonra atılabilir (silaha dönüş yine toparlanma)
     mermi: { hiz: 16.5, cekim: 14.3, r: 0.12, temas: 'yapis' },
     // azamiDikey: patlamanın çıkarabileceği en yüksek yukarı hız (m/sn); yatay hız sınırsız birikir
-    patlama: { r: 5, ic: 2, hasar: [15, 50], kendine: 0, dosta: 0, itme: 11, itmeTam: 3.2, tusPay: 0.7, itmeBaskasi: 0.5, azamiDikey: 13.3 }, miras: 0.8, // itmeTam: bu uzaklığa dek tam kuvvet · miras: havada atılan çantanın aldığı oyuncu hızı payı
+    patlama: { r: 5, ic: 2, hasar: [15, 50], kendine: 0, dosta: 0, itme: 8, itmeTam: 3.2, tusPay: 0.7, itmeBaskasi: 0.5, azamiDikey: 11 }, miras: 0.8, ultiyle: true, // ultiyle: ulti elden düşmeden atılır · itmeTam: bu uzaklığa dek tam kuvvet · miras: havada atılan çantanın aldığı oyuncu hızı payı
   },
   roketatar: {
     ad: 'Barut Topu', tur: 'roketatar', ulti: 8, kusanma: 0.55, atma: 0.05, toparlanma: 0.35, kusanincaHarca: true, pencere: 10, geriTepme: 8,
     mermi: { hiz: 38, cekim: 0, r: 0.15, temas: 'patla', omur: 6, oyuncuyaCarpar: true },
-    patlama: { r: 7, ic: 4, hasar: [30, 150], nesne: 10, kendine: 1, dosta: 0, itme: 9, itmeBaskasi: 1 },
+    patlama: { r: 7, ic: 4, hasar: [30, 150], nesne: 10, kendine: 0.35, oldurmez: true, dosta: 0, itme: 16, itmeTam: 3.5, tusPay: 0.6, itmeBaskasi: 0.6, azamiDikey: 14.5 }, // yere vurunca sahibini ~7 m fırlatır; canını alır ama öldürmez
   },
   parcaliBomba: {
     ad: 'Parçalı Çekirdek', tur: 'firlat', son: 'parcali', hak: 1, oldurme: 2, fiyat: 250, kusanma: 0.45, atma: 0.04, toparlanma: 0.45,

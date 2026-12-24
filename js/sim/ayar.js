@@ -19,7 +19,7 @@ export const HAREKET = {
   basamak: 0.45, comelmeSuresi: 0.25, kalkmaSuresi: 0.25,
   inisCezaSn: 0.225,     // inişten sonra isabetsiz süre
   inisHizCarpan: 0.86,   // iniş anında yatay hız kaybı
-  dusmeGuvenli: 8, dusmeTaban: 15, dusmeHasar: 9.44, // 8 m'ye dek hasarsız; 8 m'de 15, ~17 m'de 100
+  dusmeGuvenli: 4, dusmeTaban: 10, dusmeHasar: 10, // 4 m'ye dek hasarsız; 4 m'de 10, 8 m'de 50, 13 m'de 100 (haritalarda en büyük düşüş 4,2 m: kaynaktaki 8 m bizde hiç işlemiyordu)
   adimBoyu: 2.15,        // kaç metrede bir ayak sesi
   sesEsigi: 0.62,        // hızın bu oranı üstünde ayak sesi duyulur
   vurulmaYavas: 0.725, vurulmaSure: 0.4, // oran kaynaktan; süre kaynakta kesin değil (bizim değer)

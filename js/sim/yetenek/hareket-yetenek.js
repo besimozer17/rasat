@@ -13,7 +13,7 @@ export const CIKIS_HIZ = 5.4;   // atılma sonunda kalan yatay hız (koşu hız�
 
 const SUZ_FREN = 80; // süzülme freni m/sn² (yerçekimi 20,4 düşülünce net ~60)
 const HAVA_FREN = 25; // m/sn² (bizim: kaynak yalnız 'havadaki hız düşer' der)
-export const hareketYetenekKur = () => ({ atilma: null, capa: null, cekim: null, affi: 0, suzuluyor: false, silahT: 0, kos: null });
+export const hareketYetenekKur = () => ({ atilma: null, capa: null, cekim: null, affi: 0, kalkis: null, suzuluyor: false, silahT: 0, kos: null });
 export const govde = (d) => [d.x, d.y + boy(d) / 2, d.z]; // gövde merkezi
 
 // Yerçekimsiz, sürekli çarpışmalı taşıma. Dönen: yüzeylerde kaybedilen hızlar ve kalan hız.
@@ -58,7 +58,8 @@ export function itme(o, ix, iy, iz) {
 export function patlamaItmesi(o, p, r, guc, azamiDikey = Infinity, tam = 0, tusPay = 0) {
   const g = govde(o.h), v = [g[0] - p[0], g[1] - p[1], g[2] - p[2]], u = uz(v), f = sinirla(1 - (u - tam) / (r - tam), 0, 1);
   let b = u > 1e-6 ? birim(v) : [0, 1, 0]; const tus = o.g?.d & (D.ileri | D.geri | D.sag | D.sol);
-  if (tusPay && tus && !o.h.yerde) { // havadayken kendi çantan: açı ne kadar yatay / dikey gideceğini, basılı yön tuşu hangi yöne gideceğini belirler
+  if (tusPay) o.hy.kalkis ??= o.h.y; // kendi patlaması / çapasıyla kazandığı yükseklik düşme hasarına sayılmaz, yalnız kalktığı yerden aşağısı sayılır
+  if (tusPay && tus && (!o.h.yerde || b[1] > 0.5)) { // havadayken kendi çantan: açı ne kadar yatay / dikey gideceğini, basılı yön tuşu hangi yöne gideceğini belirler
     const y = tusYonu(o.g.d, o.yaw), h = Math.hypot(b[0], b[2]) || 1e-6, q = [b[0] / h * (1 - tusPay) + y[0] * tusPay, b[2] / h * (1 - tusPay) + y[1] * tusPay], n = Math.hypot(...q) || 1, H2 = Math.min(u < 1.6 ? 0.85 : 1, Math.max(h, 0.45)); // yeni bırakılan çanta daha göz hizasındayken de aşağı itmez
     b = [q[0] / n * H2, (u < 1.6 ? 1 : Math.sign(b[1] || 1)) * Math.sqrt(1 - Math.min(1, H2 * H2)), q[1] / n * H2];
   }
@@ -77,14 +78,14 @@ export function tusYonu(d, yaw) {
 export function atilmaBasla(o, dugme, t) { o.hy.atilma = { yon: tusYonu(dugme, o.yaw), kalan: t.sure, hiz: t.mesafe / t.sure }; o.hy.capa = null; }
 
 // cikis: tepeye varış süresi (sn). Sert fırlar, tepeye yakın hızla yavaşlar; düşüş olağan yerçekimiyledir.
-const CIKIS = 0.6;
+const CIKIS = 0.6, UCUS_CEKIM = 0.6;
 export function dikeySicra(o, yukseklik, cikis = CIKIS) {
   const d = o.h;
   d.vy = 2 * yukseklik / cikis; d.yerde = false; d.tepeY = Math.min(d.tepeY, d.y); o.hy.affi = yukseklik; // yatay hız korunur
 }
 
 export function capaBasla(o, hedef, t) {
-  const havada = !o.h.yerde;
+  const havada = !o.h.yerde; o.hy.kalkis ??= o.h.y;
   o.hy.capa = { hedef, havada, bekle: havada ? t.askiSure : t.yerGecikme, ucus: t.ucusSure, hiz: 0, t };
   o.hy.atilma = null;
 }
@@ -179,6 +180,7 @@ export function hareketliAdim(o, g, w, silahHiz = 5.4, olaylar = [], nisan = fal
     d.vx = c.vx / pf; d.vz = c.vz / pf; v = Math.hypot(d.vx, d.vz);
     if (v > TEK_ADIM_HIZ) { kat = v / TEK_ADIM_HIZ; d.vx /= kat; d.vz /= kat; }
   }
+  if (hy.kalkis != null && !d.yerde && !hy.suzuluyor) d.vy += H.yercekimi * (1 - UCUS_CEKIM) * ADIM; // kendi patlamasıyla / çapasıyla uçarken hafif yerçekimi: havada asılı kalma hissi
   if (hy.affi && !d.yerde && d.vy > 0) d.vy = Math.max(0, d.vy - (2 * hy.affi / CIKIS ** 2 - H.yercekimi) * ADIM);
   const bas = olaylar.length, yerdeydi = d.yerde;
   hareketAdim(d, g, w, hiz, olaylar, nisan);
@@ -188,7 +190,7 @@ export function hareketliAdim(o, g, w, silahHiz = 5.4, olaylar = [], nisan = fal
     const u = Math.hypot(d.vx, d.vz), f = u > hiz ? Math.max(hiz, u - HAVA_FREN * ADIM) / u : 1; d.vx *= f; d.vz *= f;
   }
   if (hy.suzuluyor && !d.yerde && d.vy > -suz - pay * 2) d.vy = Math.max(d.vy, -suz);
-  for (let i = bas; i < olaylar.length; i++) if (olaylar[i].tip === 'inis') olaylar[i].hasar = dusmeHasari(olaylar[i].dusme - hy.affi); // kendi sıçramasının yüksekliği düşme hasarına sayılmaz
-  if (d.yerde) hy.affi = 0;
+  for (let i = bas; i < olaylar.length; i++) if (olaylar[i].tip === 'inis') olaylar[i].hasar = dusmeHasari(hy.kalkis == null ? olaylar[i].dusme - hy.affi : Math.min(olaylar[i].dusme, hy.kalkis - d.y)); // kendi sıçramasının yüksekliği düşme hasarına sayılmaz
+  if (d.yerde) { hy.affi = 0; hy.kalkis = null; }
   return olaylar;
 }

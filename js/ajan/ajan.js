@@ -21,7 +21,7 @@ const GEO = {};
 export const ortakDoku = () => dokuDizisi(KADRO.map((k) => MODEL[k.kimlik].yuz));
 export const yuzKati = (kimlik) => DETAY + KADRO.findIndex((k) => k.kimlik === kimlik);
 // Bütün karakterlerde kafa aynı yuvarlak kalıba oturur: vuruş kutusuyla (vurus-kutusu.js) örtüşsün, uzaktan net okunsun. basW: köşenin kafaya bağlılığı (düşman kafası açık renkte çizilir)
-const KAFA = { y: 1.697, z: 0.008, r: [0.136, 0.145, 0.138] };
+const KAFA = { y: 1.697, z: 0.008, r: [0.148, 0.157, 0.15] };
 function kafaEsitle(g) {
   const P = g.attributes.position, Nr = g.attributes.normal, I = g.attributes.skinIndex, W = g.attributes.skinWeight, n = P.count, w = new Float32Array(n), xs = [], [rx, ry, rz] = KAFA.r;
   for (let i = 0; i < n; i++) { for (let j = 0; j < 4; j++) if (I.getComponent(i, j) === KN.bas) w[i] += W.getComponent(i, j); if (w[i] > 0.7 && P.getY(i) > 1.6 && P.getY(i) < 1.76) xs.push(Math.abs(P.getX(i))); }
