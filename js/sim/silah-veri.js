@@ -9,7 +9,8 @@
 //  yuruHata/kosHata/havaHata/comelHata: ilk değere EKLENEN hata. Hız oranı `esik`i (yoksa ISABET.esik) aşınca yuruHata, `kosEsik`i aşınca kosHata BİR ANDA gelir
 //  sapma: [[atış sırası, derece]...] art arda atışta yayılım (0 = ilk mermi, arası doğrusal) · nisanAzami: nişanda aynı eğrinin tavanı · nisanSapma: nişana özel eğri
 //  toparlanma: son atıştan tam sıfırlanmaya kadar sn (yoksa kaynakta yok: ISABET kuralı)
-//  ikincil: sağ tık dağınık seri {mermi, hiz: seri/sn, ilk, comelCarpan, yuruHata, kosHata, havaHata, comelHata}
+//  ilkTepme: ilk mermilerin tepme payları (yoksa ISABET.ilkTepme)
+//  ikincil: sağ tık: birden çok mermi AYNI ANDA, dağınık {mermi, hiz: seri/sn, ilk, comelCarpan, yuruHata, kosHata, havaHata, comelHata}
 //  nisan: {tur: gez|durbun, zum: [kademeler], atis: hız çarpanı, hareket: hız çarpanı, sure: açılma sn (DOĞRULANMADI), seri, seriHiz, hassas}
 //  delme: dusuk|orta|yuksek · dolumTur: sarjor|fisek (fisek: her fişek `dolum` sn) · surguSure: sürgü/pompa süresi
 //  dikey: k. atışın eklediği tekme · yatay: [[atış sırası, BİRİKMİŞ yan sapma]...] (birim kaynakta yazmıyor, derece sayıldı)
@@ -30,36 +31,36 @@ export const SILAHLAR = {
   tabanca: S({ kimlik: 'fecir', ad: 'Fecir', sinif: 'tabanca', yuva: 2, fiyat: 0, rol: 'Bedava başlangıç silahı',
     tur: 'yari', atisHizi: 6.75, sarjor: 12, yedek: 36, dolum: 1.75, cekme: 0.75, hiz: 5.73, delme: 'dusuk',
     hasar: [[30, 78, 26, 22], [45, 66, 22, 18]],
-    ilk: 0.4, azami: 1.8, comelCarpan: 0.75, yuruHata: 1.1, kosHata: 2.3, havaHata: 7, comelHata: 0.5, kosEsik: 0.6,
-    sapma: [[0, 0.4], [1, 0.8], [3, 1.8]], toparlanma: 0.3,
+    ilk: 0.4, azami: 0.9, comelCarpan: 0.75, yuruHata: 1.1, kosHata: 2.3, havaHata: 7, comelHata: 0.5, kosEsik: 0.6,
+    sapma: [[0, 0.4], [1, 0.5], [3, 0.9]], toparlanma: 0.3,
     ikincil: { mermi: 3, hiz: 2.22, ilk: 1.9, comelCarpan: 0.9, yuruHata: 0.6, kosHata: 1.5, havaHata: 2.25, comelHata: 0 },
-    dikey: [0, 0.33, 0.33, 0.33, 0] }),
+    dikey: [0, 0.3, 0.3, 0.3, 0] }), // tabancaların en yumuşağı; sekme Zuhal'den aşağı doğru azalır (bizim his kararımız)
   sihap: S({ kimlik: 'sihap', ad: 'Şihap', sinif: 'tabanca', yuva: 2, fiyat: 300, rol: 'Köşede bir kişilik ucuz pusu',
     tur: 'yari', sacma: 15, atisHizi: 3, sarjor: 2, yedek: 6, dolum: 1.75, cekme: 0.75, hiz: 5.4, delme: 'dusuk',
     hasar: [[7, 22, 11, 9], [15, 12, 6, 5], [45, 6, 3, 2]],
     ilk: 4, azami: 4, comelCarpan: 0.85, yuruHata: 1, kosHata: 2, havaHata: 4, comelHata: 0.5, kosEsik: 0.67,
     sapma: [[0, 4], [0.1, 4.5]],
-    dikey: [0, 3.4, 3],
+    dikey: [0, 1.9, 1.6], ilkTepme: [1, 1],
     yatay: [[0, 0], [1, 0.6]] }), // tekme: kaynakta yok, bizim değer
   simsek: S({ kimlik: 'simsek', ad: 'Şimşek', sinif: 'tabanca', yuva: 2, fiyat: 450, rol: 'Koşarak yaklaşan otomatik tabanca',
     tur: 'oto', atisHizi: 10, sarjor: 15, yedek: 45, dolum: 1.5, cekme: 1, hiz: 5.73, delme: 'dusuk',
     hasar: [[20, 78, 26, 22], [45, 63, 21, 17]],
-    ilk: 0.65, azami: 1.7, comelCarpan: 0.85, yuruHata: 0.8, kosHata: 2, havaHata: 7, comelHata: 0.5, kosEsik: 0.62,
-    sapma: [[0, 0.65], [1, 0.85], [2, 1.05], [4, 1.7]], toparlanma: 0.45,
-    dikey: [0, 0.4, 0.5, 2.3, 2.3, 0],
-    yatay: [[0, 0], [2, 0], [5, 1.25]] }),
+    ilk: 0.65, azami: 1.35, comelCarpan: 0.85, yuruHata: 0.8, kosHata: 2, havaHata: 7, comelHata: 0.5, kosEsik: 0.62,
+    sapma: [[0, 0.65], [1, 0.75], [2, 0.9], [4, 1.35]], toparlanma: 0.45,
+    dikey: [0, 0.5, 0.6, 0.9, 0.9, 0.5, 0],
+    yatay: [[0, 0], [2, 0], [5, 0.7]] }),
   suha: S({ kimlik: 'suha', ad: 'Süha', sinif: 'tabanca', yuva: 2, fiyat: 500, rol: 'Sessiz; kalkansıza tek kafa',
     tur: 'yari', atisHizi: 6.75, sarjor: 13, yedek: 39, dolum: 1.5, cekme: 0.75, hiz: 5.73, delme: 'orta', susturucu: true,
     hasar: [[30, 105, 30, 25], [45, 87, 25, 21]],
-    ilk: 0.3, azami: 1.65, comelCarpan: 0.75, yuruHata: 1.1, kosHata: 2.3, havaHata: 7, comelHata: 0.5, kosEsik: 0.6,
-    sapma: [[0, 0.3], [1, 0.65], [3, 1.65]], toparlanma: 0.3,
+    ilk: 0.3, azami: 1, comelCarpan: 0.75, yuruHata: 1.1, kosHata: 2.3, havaHata: 7, comelHata: 0.5, kosEsik: 0.6,
+    sapma: [[0, 0.3], [1, 0.45], [3, 1]], toparlanma: 0.3,
     dikey: [0, 0.4, 0.4, 0.4, 0.4, 0.4, 0] }),
   zuhal: S({ kimlik: 'zuhal', ad: 'Zuhal', sinif: 'tabanca', yuva: 2, fiyat: 800, rol: 'Parasız rauntta her kalkana tek kafa',
-    tur: 'yari', atisHizi: 4, sarjor: 6, yedek: 24, dolum: 2.25, cekme: 1, hiz: 5.4, delme: 'yuksek',
+    tur: 'yari', atisHizi: 2.6, sarjor: 6, yedek: 24, dolum: 2.25, cekme: 1, hiz: 5.4, delme: 'yuksek', // ağır tabanca: arka arkaya hızlı sıkılamaz, tepmesi serttir
     hasar: [[30, 159, 55, 46], [45, 145, 50, 42]],
     ilk: 0.25, azami: 2.75, comelCarpan: 0.75, yuruHata: 1.2, kosHata: 3, havaHata: 7, comelHata: 0.5, kosEsik: 0.6,
-    sapma: [[0, 0.25], [1, 1.1], [2, 2.75]], toparlanma: 0.5,
-    dikey: [0, 1, 1, 0] }),
+    sapma: [[0, 0.25], [1, 1.3], [2, 2.75]], toparlanma: 0.6,
+    dikey: [0, 2.6, 2.4, 1.6, 0], ilkTepme: [1, 1, 1] }),
   // --- HAFİF MAKİNELİLER
   ulker: S({ kimlik: 'ulker', ad: 'Ülker', sinif: 'hafif', yuva: 1, fiyat: 1100, rol: 'İkinci raunt, yakın baskın',
     tur: 'oto', atisHizi: 16, sarjor: 20, yedek: 60, dolum: 2.25, cekme: 0.75, hiz: 5.73, delme: 'dusuk',
@@ -132,7 +133,7 @@ export const SILAHLAR = {
     sapma: [[0, 1], [0.05, 1.25]],
     nisan: durbun(3.5, 0.8, 0.9, { sure: 0.2 }),
     dikey: [0, 0] }),
-  kutup: S({ kimlik: 'kutup', ad: 'Kutup', sinif: 'nisanci', yuva: 1, fiyat: 2400, rol: 'Hafif kalkanı tek gövdede kırar',
+  kutup: S({ kimlik: 'kutup', ad: 'Kutup', sinif: 'nisanci', yuva: 1, fiyat: 2400, rol: 'İkinci raunt nişancısı; ağır kalkan yoksa tek gövde',
     tur: 'yari', atisHizi: 2.75, sarjor: 2, yedek: 10, dolum: 3.8, cekme: 1.25, hiz: 5.4, delme: 'yuksek',
     hasar: [[45, 238, 140, 119]],
     ilk: 3.5, nisanIlk: 0, nisanAzami: 2.25, azami: 3.5, comelCarpan: 0.9, yuruHata: 10, kosHata: 15, havaHata: 20, comelHata: 7.5, kosEsik: 0.62,

@@ -48,7 +48,8 @@ export function kosuAdim(o, g, serbest, olaylar) {
 export function kaymaAdim(o, g, w, silahHiz, olaylar, carpan) {
   const d = o.h, a = o.hy.atilma, t = kosuTanimi(o)?.kayma; if (!t) { o.hy.atilma = null; return; }
   const f = Math.max(0, a.kalan / t.sure), hiz = (t.hiz[1] + (t.hiz[0] - t.hiz[1]) * f) * carpan;
-  const bitir = (carpti, kalan) => { o.hy.atilma = null; d.vx = a.yon[0] * kalan; d.vz = a.yon[1] * kalan; olaylar.push({ tip: 'hareketBitti', tur: 'kayma', carpti }); };
+  if (g.d & D.ates) a.ates = 1;
+  const bitir = (carpti, kalan) => { o.hy.atilma = null; const k = o.hy.kos; if (!carpti && !a.ates && k && !k.on && k.pil >= kosuTanimi(o).enAzPil && g.d & D.ileri) { k.on = true; olaylar.push({ tip: 'kosuBasladi', pil: k.pil }); } d.vx = a.yon[0] * kalan; d.vz = a.yon[1] * kalan; olaylar.push({ tip: 'hareketBitti', tur: 'kayma', carpti }); };
   if (g.d & D.zipla && !d.zipBasili && d.yerde) { bitir(false, hiz * t.zipla); hareketAdim(d, g, w, silahHiz, olaylar); return; }
   d.zipBasili = !!(g.d & D.zipla); d.comel = Math.min(1, d.comel + ADIM / 0.12); a.kalan -= ADIM;
   const yerdeydi = d.yerde, vy = yerdeydi ? 0 : Math.max(-H.azamiDusme, d.vy - H.yercekimi * ADIM), c = tasi(d, a.yon[0] * hiz, vy, a.yon[1] * hiz, ADIM, w);

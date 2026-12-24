@@ -328,7 +328,7 @@ export class YetenekDunyasi {
   izYolu(no) { return izYolu(this, no); } // İz Süren: [[x,y,z], ...] (yerde, ~1 m arayla); yalnız sahibinin ekranı için
 
   // --- ana sim'in okuyacağı kilit ve çarpanlar
-  atesKilidi(no) { const o = this.oyuncu(no); return !o.canli || !!o.elde || o.tetikBekle || (!!o.hy.atilma && !o.hy.atilma.kay) || !!o.hy.kos?.on || !!o.hy.cekim || o.hy.silahT > 0 || yonlendiriyor(o) || kisit(o).atesKilidi || YUVALAR.some((y) => o.yuva[y]?.durum === DURUM.ATIYOR); }
+  atesKilidi(no) { const o = this.oyuncu(no); return !o.canli || !!o.elde || Object.values(o.yuva).some((s) => s.sira) || o.tetikBekle || (!!o.hy.atilma && !o.hy.atilma.kay) || !!o.hy.kos?.on || !!o.hy.cekim || o.hy.silahT > 0 || yonlendiriyor(o) || kisit(o).atesKilidi || YUVALAR.some((y) => o.yuva[y]?.durum === DURUM.ATIYOR); }
   // Azman'ın alanında mı: {oyuncu (Azman), takim, x, y, z, r} | null. atesKilidi'nden ayrı: yalnız ateşli silah susar (silahAdim, carpanlar().susturma ile uygular)
   susturma(no) { const o = this.oyuncu(no); return !o?.canli || o.tepe ? null : susturmaYeri(this, govde(o.h)); }
   sesDuyar(no, olay) { return !(kisit(this.oyuncu(no)).sagir && (olay.tip === 'ayakSesi' || olay.tip === 'kristalAdim')); } // ses katmanı ve botlar süzer

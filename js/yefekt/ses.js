@@ -62,6 +62,7 @@ const T = {
   uyari(S, o, c, s) { const n = Math.max(2, Math.round(s * 5)); for (let i = 0; i < n; i++) { const k = i / n, z = s * (1 - Math.pow(1 - k, 1.7)); S.ton(o, (560 + 420 * k) * c ** .3, (560 + 420 * k) * c ** .3, .08, .15 + .1 * k, 'square', z, .004); } if (s > .6) S.ton(o, 80, 320, s, .16, 'sawtooth', 0, .5); },
   inis(S, o, c, s) { S.ton(o, 1500, 210, s, .16, 'sine', 0, .1); S.his(o, 'bandpass', 2600, 420, 1.2, s, .35, 0, s * .7); },
   robot(S, o, c, s) { S.alan(o, s, (g, t, u) => { S.tel(g, t, u, 118, 'sawtooth', .07, 14, .08); S.tel(g, t, u, 236, 'square', .025, 9, .1); }); for (let i = 0; i < s * 4; i++) S.ton(o, 900 + (i % 3) * 180, 1100, .05, .07, 'square', i / 4); },
+  bip(S, o) { S.ton(o, 1240, 1180, .06, .3, 'square', 0, .003); }, // çantanın süresi biterken
   alarm(S, o, c) { for (let i = 0; i < 5; i++) S.ton(o, i % 2 ? 1480 : 1110, i % 2 ? 1480 : 1110, .09, .2, 'square', i * .10, .003); },
   ruzgar(S, o, c, s) { S.alan(o, s, (g, t, u) => { S.dongu(g, t, u, 'bandpass', 620, 1.1, .34, 1.7, .4); S.dongu(g, t, u, 'highpass', 4200, .6, .035, 0, 0); }); },
   atilma(S, o, c) { S.his(o, 'bandpass', 380, 3600, 1, .42, .75, 0, .05); S.ton(o, 210, 62, .32, .4, 'sine', 0, .01); S.his(o, 'highpass', 5200, 2400, .7, .35, .14, .1, .05); },

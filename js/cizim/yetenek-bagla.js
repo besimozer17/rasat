@@ -78,7 +78,9 @@ export class YetenekBagi {
   }
   mermiDogdu(o) {
     const kar = this.kar(o.sahip), q = UCUS[o.tur] || {}, y = UCUS_YETENEK[this.kimlik(o)] || q; if (!o.bekleyen && o.tur !== 'altBomba') this.sesCal(ON_SES[o.tur] || 'firlat', o.sahip, [o.x, o.y, o.z]);
-    const canli = () => { const m = this.dunya().mermiler.find((p) => p.no === o.mermi); return m ? [m.x, m.y, m.z] : null; };
+    let bipT = 0; const canli = () => { const m = this.dunya().mermiler.find((p) => p.no === o.mermi); if (!m) return null;
+      if (o.tur === 'canta' && m.omur) { const kal = m.omur - m.yas, u = this.ucus.get(o.mermi); if (kal < 1.6 && m.yas - bipT > 0.08 + kal * 0.2) { bipT = m.yas; yses.cal('bip', kar, [m.x, m.y, m.z], { guc: 0.8 }); } if (u && kal < 1.6) u.sec.boy = 1.15 + 0.35 * Math.max(0, 1 - (m.yas - bipT) * 7) + 0.25 * (1 - kal / 1.6); } /* süre biterken hızlanan bip, atan gövde */
+      return [m.x, m.y, m.z]; };
     this.ucus.set(o.mermi, this.oynat(kar + '_izle', o.sahip, { konum: [o.x, o.y, o.z], ...y, boy: (y.boy || 1.2) * (o.bekleyen ? 0.3 : 1), canli, yatay: y.yatay ? () => Math.atan2(-o.vx, -o.vz) : undefined }));
   }
   mermiYon(o) {

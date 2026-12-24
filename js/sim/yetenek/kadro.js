@@ -38,10 +38,10 @@ export const YETENEKLER = {
 
   // --- patlayıcı ve ateş
   canta: {
-    ad: 'Patlayan Çanta', tur: 'canta', aninda: true, hak: 2, fiyat: 200, atma: 0.02, toparlanma: 0.35, ardisik: 0.1, omur: 5, kurulma: 1.5, can: 20, // ardisik: patlatınca ikinci çanta bu kadar sonra atılabilir (silaha dönüş yine toparlanma)
+    ad: 'Patlayan Çanta', tur: 'canta', aninda: true, hak: 2, fiyat: 200, atma: 0.02, toparlanma: 0.35, ardisik: 0.1, omur: 3, kurulma: 1.5, can: 20, // ardisik: patlatınca ikinci çanta bu kadar sonra atılabilir (silaha dönüş yine toparlanma)
     mermi: { hiz: 16.5, cekim: 14.3, r: 0.12, temas: 'yapis' },
     // azamiDikey: patlamanın çıkarabileceği en yüksek yukarı hız (m/sn); yatay hız sınırsız birikir
-    patlama: { r: 5, ic: 2, hasar: [15, 50], kendine: 0, dosta: 0, itme: 9, itmeR: 12, itmeTam: 7.5, dikeyPay: 0.8, tusPay: 0.7, itmeBaskasi: 0.5, azamiDikey: 13 }, miras: 0.8, ultiyle: true, sirala: true, // sirala: patlatmanın hemen ardından gelen basış kaybolmaz, sıradaki çantayı atar · itmeR: kendini itme alanı (hasar alanından geniş) · dikeyPay: itişin en az bu kadarı yukarı · ultiyle: ulti elden düşmeden atılır · itmeTam: bu uzaklığa dek tam kuvvet · miras: havada atılan çantanın aldığı oyuncu hızı payı
+    patlama: { r: 5, ic: 2, hasar: [15, 50], kendine: 0, dosta: 0, itme: 9, itmeR: 9, itmeTam: 3, dikeyPay: 0.8, tusPay: 0.7, itmeBaskasi: 0.5, azamiDikey: 13 }, miras: 0.8, ultiyle: true, // itmeR: kendini itme alanı (hasar alanından geniş) · dikeyPay: itişin en az bu kadarı yukarı · ultiyle: ulti elden düşmeden atılır · itmeTam: bu uzaklığa dek tam kuvvet · miras: havada atılan çantanın aldığı oyuncu hızı payı
   },
   roketatar: {
     ad: 'Barut Topu', tur: 'roketatar', ulti: 8, kusanma: 0.55, atma: 0.05, toparlanma: 0.35, kusanincaHarca: true, pencere: 10, geriTepme: 8,
@@ -224,12 +224,12 @@ export const YETENEKLER = {
     alan: { r: 5, gecikme: 1, sure: 0.35, sersem: 2.5, yuk: 2.6 }, // sersem süresi, yuk (bizim)
   },
   simsekKosu: {
-    ad: 'Şimşek Koşu', tur: 'simsekKosu', hak: 1, oldurme: 2, fiyat: 0, hiz: 8.4, enAzPil: 4, tut: 0.25, // hak: kayma hakkı; koşu yalnız pil harcar · tut: bundan uzun basış bırakınca biter
-    kayma: { sure: 0.7, hiz: [13, 7], cikis: 6, zipla: 0.85, tampon: 0.25 }, // ortalama 10 m/sn × 0,7 sn = 7 m
+    ad: 'Şimşek Koşu', tur: 'simsekKosu', hak: 2, bekleme: 5, oldurme: 2, fiyat: 0, hiz: 12, enAzPil: 4, tut: 0.25, // hak: kayma hakkı; koşu yalnız pil harcar · tut: bundan uzun basış bırakınca biter
+    kayma: { sure: 0.7, hiz: [18, 12], cikis: 11, zipla: 0.85, tampon: 0.25 }, // ortalama 15 m/sn × 0,7 sn = 10,5 m · iki hak; bekleme: biri 5 sn'de kendiliğinden dolar · kayma bitince koşu sürer (kayarken ateş edilmediyse)
   },
   canliHat: {
     ad: 'Canlı Hat', tur: 'canliHat', ulti: 8, kusanma: 0.333, yeniKusanma: 0.333, kusanincaHarca: true, surekli: true, pencere: 10, toparlanma: 0.25,
-    tik: 0.1, menzil: 100, hasar: { kafa: 18, govde: 15, bacak: 10 },
+    tik: 0.1, menzil: 100, hasar: { kafa: 45, govde: 28, bacak: 20 }, // gövdeye saniyede 280: tam kalkanlı ~0,5 sn (bizim)
   },
 
   // --- tütsü (Tütsü; kurallar tutsu.js'te)

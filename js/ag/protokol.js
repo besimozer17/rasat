@@ -5,7 +5,7 @@
 // Biçim değişirse SURUM artar; host farklı sürümü odaya almaz.
 import { SILAHLAR } from '../sim/silah-veri.js';
 
-export const SURUM = 13;
+export const SURUM = 14;
 export const PAKET = { GIRDI: 1, GORUNTU: 2 };
 export const YEDEK = 5;               // her pakette son 5 girdi: %10 kayıpta bir girdinin hiç varmama olasılığı 1e-5
 export const GORUNTU_ARA = 2;         // kaç tickte bir görüntü: 60 / 2 = 30/sn

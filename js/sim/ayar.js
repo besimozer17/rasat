@@ -30,6 +30,7 @@ export const ISABET = {
   inisHata: 7,           // inişte eklenen hata, inisCezaSn boyunca söner (havadaki cezayı aşmaz)
   yonOlasilik: 0.1,      // yan tekmenin yön değiştirme olasılığı (atış başına)
   dengeYayilim: 0.45, dengeYan: 0.4, // seride fareyi geri çekip dikey tepmeyi karşılayan oyuncuda dağılma ve yana kayma en çok bu kadar azalır (24.12 kullanıcı isteği)
+  ilkTepme: [0.35, 0.4, 0.4, 0.5, 0.75], ilkYayilim: [1, 0.55, 0.7], // serinin ilk mermileri: tepmenin ve dağılma artışının bu kadarı uygulanır, tam güce 6. mermide varır (bizim his kararımız: kısa seri kontrollü, uzun seri zor)
   comelCarpan: 0.85,     // çömelince yayılım ve tepme
   toparlanma: 0.375,     // silahın kendi `toparlanma`sı yoksa: beklemeden sonra desenin sıfırlanma süresi
   toparlanmaGecikme: 1.25, // atış aralığının bu katı kadar bekleyip toparlanır

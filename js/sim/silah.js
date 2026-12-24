@@ -25,9 +25,9 @@ export function desen(s, i, tohum = 1) {
   const r = rastgele(karma(tohum, 77)), t = s.yatay; let yon = r() < 0.5 ? 1 : -1;
   const adim = t ? Math.max(...t.slice(1).map(([x, v], j) => Math.abs((v - t[j][1]) / (x - t[j][0])))) : 0;
   for (let k = 1; k <= i; k++) {
-    p += s.dikey[Math.min(k, s.dikey.length - 1)]; if (!t) continue;
+    p += s.dikey[Math.min(k, s.dikey.length - 1)] * ((s.ilkTepme || I.ilkTepme)[k - 1] ?? 1); if (!t) continue;
     if (s.yonSure && r() < I.yonOlasilik && k > (s.yonBas || 0) && (k - son) / s.atisHizi >= s.yonSure) { yon = -yon; son = k; }
-    const f = yon * egri(t, k) - y; y += Math.sign(f) * Math.min(Math.abs(f), adim);
+    const f = yon * egri(t, k) * ((s.ilkTepme || I.ilkTepme)[k - 1] ?? 1) - y; y += Math.sign(f) * Math.min(Math.abs(f), adim);
   }
   return { p, y };
 }
@@ -39,7 +39,7 @@ export function vurulmaYavasi(silah, uzak = 0, duvar = false) {
 // O anki yayılım yarı açısı (derece). Dürbün, TAM açılana dek isabet vermez. ikincil: sağ tık dağınık seri
 export function yayilim(s, d, seri = 0, nisan = 0, ikincil = false) {
   const oran = yatayHiz(d) / s.hiz; if (ikincil) s = s.ikincil; const n = s.nisan?.tur === 'durbun' ? (nisan >= 1 ? 1 : 0) : nisan;
-  let a = egri(s.sapma, seri); if (n) { const b = nisanSapma(s, seri, a); a = n >= 1 ? b : a + (b - a) * n; }
+  let a = egri(s.sapma, seri); if (s.tur === 'oto' && seri > 0 && a > s.ilk) a = s.ilk + (a - s.ilk) * (I.ilkYayilim[seri] ?? 1); if (n) { const b = nisanSapma(s, seri, a); a = n >= 1 ? b : a + (b - a) * n; }
   if (d.comel > 0.5) a *= s.comelCarpan ?? I.comelCarpan;
   if (!d.yerde) return a + s.havaHata;
   if (d.inisT > 0) a += Math.min(I.inisHata, s.havaHata) * (d.inisT / H.inisCezaSn);
@@ -153,7 +153,10 @@ function atesEt(w, s, m, g, d, olaylar, tohum, ikincil = false) {
   const sac = () => { const f = r() * Math.PI * 2, q = a * Math.sqrt(r()); return { yaw: g.yaw + (w.tepmeY + Math.cos(f) * q) * rad, pitch: g.pitch + (w.tepmeP + Math.sin(f) * q) * rad }; };
   const o = { tip: 'atis', silah: w.elde, no: i, yayilim: a, delme: s.delme, nisan: w.nisan };
   if (ikincil) o.ikincil = true;
-  if (ikincil || s.sacma > 1) { o.sacmalar = Array.from({ length: ikincil ? harca : s.sacma }, sac); o.yaw = g.yaw + w.tepmeY * rad; o.pitch = g.pitch + w.tepmeP * rad; } else Object.assign(o, sac());
+  if (ikincil || s.sacma > 1) {
+    o.sacmalar = Array.from({ length: ikincil ? harca : s.sacma }, sac);
+    if (ikincil) { const f0 = r() * Math.PI * 2; o.sacmalar = o.sacmalar.map((_, j) => { const f = f0 + (j + (r() - 0.5) * 0.5) * Math.PI * 2 / harca, q = a * (0.5 + 0.5 * r()); return { yaw: g.yaw + (w.tepmeY + Math.cos(f) * q) * rad, pitch: g.pitch + (w.tepmeP + Math.sin(f) * q) * rad }; }); } // üç mermi üç ayrı yana açılır, aynı tarafa yığılmaz
+    o.yaw = g.yaw + w.tepmeY * rad; o.pitch = g.pitch + w.tepmeP * rad; } else Object.assign(o, sac());
   olaylar.push(o);
   m.sarjor -= harca; m.atildi = true; w.atisNo++; w.seri = i + harca; w.atistan = 0;
   const sonra = desen(s, i + harca, w.tohum); // kamera bir sonraki merminin yerine tırmanır

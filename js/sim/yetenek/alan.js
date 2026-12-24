@@ -184,9 +184,9 @@ const TUR = {
   ates(w, a) { for (const o of [...w.oyuncular.values()]) if (icinde(o, a, 1.3) && w.carp.goruyor([a.x, a.y + 0.4, a.z], [o.h.x, o.h.y + 0.5, o.h.z])) yak(w, a, o); nesneYak(w, a, dairede(a, 1.3)); },
   atesDuvari(w, a) { duvarIlerlet(w, a); for (const o of [...w.oyuncular.values()]) if (o.canli && duvardaMi(a, o.h)) yak(w, a, o); nesneYak(w, a, (n) => duvardaMi(a, n)); },
   akimDuvari(w, a) { const c = a.cekirdek; if (c.kalan <= 1e-6) return; duvarIlerlet(w, a); if (c.kopuk && a.yas > 0.05) c.kalan = 0; }, // yalnız görüşü keser; katı engelde durur
-  sarsinti(w, a) { // işaretlenen yer bir kez çarpar: dost, düşman, kendisi
+  sarsinti(w, a) { // işaretlenen yer bir kez çarpar: dost ve düşman; atanın kendisini etkilemez
     if (a.vurdu) return; a.vurdu = true;
-    for (const o of w.oyuncular.values()) if (o.canli && !o.tepe && yatay(o, a) <= a.r + H.yaricap && Math.abs(o.h.y - a.y) <= a.yuk) w.etkiVer(o, 'sersem', a.sersem, {}, a);
+    for (const o of w.oyuncular.values()) if (o.canli && !o.tepe && o.no !== a.sahip && yatay(o, a) <= a.r + H.yaricap && Math.abs(o.h.y - a.y) <= a.yuk) w.etkiVer(o, 'sersem', a.sersem, {}, a);
   },
   yavas(w, a) { if (a.yas < (a.kurulma || 0)) return; for (const o of w.oyuncular.values()) if (icinde(o, a)) w.etkiVer(o, 'yavas', 0.25, { carpan: a.carpan, agir: true }, a); }, // zıplayan da yavaşlar
   agit(w, a) { // ses gibi yayılır: duvar korumaz, yalnız düşmanı etkiler

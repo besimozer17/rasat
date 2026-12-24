@@ -56,7 +56,7 @@ export const ACIKLAMA = {
 };
 // Nasıl kullanılır: en çok iki kısa satır (\n ile ayrılır). 'Tuş' yeteneğin kendi tuşudur.
 export const KULLANIM = {
-  canta: 'Tuş ya da aşağı tekerlek: fırlat; yeniden: anında patlat. 5 sn yaşar, 1,5 sn sonra hasar da verir.\nÇift uçuş: Q + tekerlek birlikte → ilki patlar, ikincisi atılır; istediğin an yeniden patlat.',
+  canta: 'Tuş ya da aşağı tekerlek: fırlat; yeniden: anında patlat. 3 sn sonra kendi patlar, 1,5 sn’den sonra hasar verir.\nÇift uçuş: Q + tekerlek birlikte → ilki patlar, ikincisi atılır; istediğin an yeniden patlat.',
   cekimCekirdegi: 'Sol tık: at (3 sn uçar, seker). Sağ tık: yanında beklet (8 sn). Yön: tuşa yeniden bas, baktığın yere bir kez döner.\n0,8 sn sonra 6 m içini çeker; çarpan 1,4 sn sersemler, hemen ateş et.',
   atilma: 'Yön: tuşa bas, bastığın hareket tuşu yönüne anında 11 m atılırsın; dururken ileri. Zıplayıp havada da kullanılır.\nSersem ya da ağır kristaldeyken yarı yol gidersin.',
   enerjiBicaklari: 'Sol tık: tek kesici, öldürünce beşi de yenilenir. Sağ tık: kalanların hepsi, yenilenmez.\nKoşarken ve havada da tam isabet, 80 m menzil; süzülmeyle birleştir.',
@@ -100,9 +100,9 @@ export const KULLANIM = {
   izSuren: 'Tuş: 0,5 sn’de dönüş, 6 sn boyunca çizgiyi izle; yarım saniyede bir yenilenir. Yeniden bas: erken çık.\nAteş edemezsin; izlenen rakip izlendiğini bilir, uzaklık yazmaz.',
   gulle: 'Tuş: toplan, 3 sn yuvarlan. Yön: fareyle bak, yavaş döner. Yeniden bas: erken çık; duvara dik çarparsan açılırsın.\n3 m içi elektriklidir; çarptığın 2,5 sn sersemler, hemen çık ve vur.',
   azman: 'Tuş: 0,8 sn’de dönüş; ölene ya da raunt bitene kadar geri dönemezsin. Yalnız pençe, yetenek yok; Nova kurup çözebilirsin.\n15 m içinde takımının silahı da susar; dışarıdakiler sana ateş edebilir.',
-  akimKoridoru: 'Tuş: baktığın yöne anında iki duvar akar, 46 m gider, 4 sn durur. Yön: basmadan önce bak, sonradan dönmez.\nHasar vermez, görüşü keser; hemen ardından koş.',
-  sekenSarj: 'Tuş: anında fırlat. İki kez seker, değdiği iki yer 1 sn sonra patlar: 5 m içi 2,5 sn sersemler, seni de.\nİkisini aynı köşeye düşür, sonra gir.',
-  simsekKosu: 'Tuşa dokun: aç ya da kapa; basılı tutarsan bırakınca biter. Ateş edince silah hemen elinde.\nKoşarken sağ tık ya da çömel: 7 m kay. İki öldürme kaymayı yeniler.',
+  akimKoridoru: 'Tuş: baktığın yöne anında iki duvar akar, 46 m gider, 4 sn durur. Yön: basmadan önce bak, sonradan dönmez.\nYalnız görüşü keser, geçene etkisi yok; hemen ardından koş.',
+  sekenSarj: 'Tuş: anında fırlat. İki kez seker, değdiği iki yer 1 sn sonra patlar: 5 m içi 2,5 sn sersemler, seni etkilemez.\nİkisini aynı köşeye düşür, sonra gir.',
+  simsekKosu: 'Tuşa dokun: aç ya da kapa; basılı tutarsan bırakınca biter. Ateş edince silah hemen elinde.\nKoşarken sağ tık: 10 m kay (iki hak), kayarken ateş edebilirsin. Hak 5 sn’de ya da iki öldürmeyle dolar.',
   canliHat: 'Tuş: ellerini şarj et (10 sn), sol tık basılı: ışın. Koşarken ve zıplarken de tam isabet.\nHer öldürme süreyi, pilini ve kaymanı yeniler.',
   canPayi: 'Vurduğun düşman öldükten sonra 10 sn içinde tuşa bas: 50 geçici can ve hız, 10 sn sürer.\nSüre bitince geçici can söner; hemen ikinci düşmana git.',
   curutenTutsu: 'Sol tık: uzağa at. Sağ tık: alttan, kısa at. 0,75 sn sonra patlar, 4 m içinde 90 can eritir.\nTek başına öldürmez, can 5 sn’de geri gelir; hemen vur.',
