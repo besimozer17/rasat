@@ -1,5 +1,5 @@
 import { Yuzey, M, TAKIM_MAL, yum, can, ara, renk, karis } from './govde-orgu.js';
-import { govdeAg, kolAg, bacakAg, etekAg, dalga, govdeYuzey, kolYuzey, bacakYuzey, basYuzey, KOL_Y, BACAK_Y, GOVDE_Y, basKoy, sakalKoy, biyikKoy, boyunKoy, sacKep, tutam, elKoy, botKoy, giysi, isaretKoy, kolY } from './ortak.js';
+import { govdeAg, kolAg, bacakAg, etekAg, dalga, govdeYuzey, kolYuzey, bacakYuzey, basYuzey, KOL_Y, BACAK_Y, GOVDE_Y, basKoy, sakalKoy, biyikKoy, boyunKoy, sacKep, tutam, elKoy, botKoy, giysi, isaretKoy, kolY, panel } from './ortak.js';
 import { yuzCiz } from './doku.js';
 // MAREŞAL: başka bir çağın savaş komutanı. Törensel ağır zırh, altın işleme, yarım pelerin, kolunda holografik harita.
 // Yüz: ihtiyar, uzun, çökük yanak, kartal burun, derin çizgiler, sol gözü perdeli ve yaralı; kel tepe, yana kıvrık bıyık, göğse inen kır sakal
@@ -29,11 +29,11 @@ export default {
     for (const [a, b] of [[1.09, 1.15], [1.035, 1.095]]) o.loft(gz, { y: [a, a + 0.008, b - 0.006, b], dil: 16, off: (u, y) => (y < a + 0.004 ? 0.022 : 0.015), mal: a > 1.06 ? yesil : yesilA, ag: govdeAg }); // karın lamelleri
     o.loft(gz, { y: [0.98, 0.99, 1.035, 1.045], dil: 16, off: (u, y) => (y > 0.985 && y < 1.04 ? 0.034 : 0.024), mal: koyu, ag: govdeAg }); o.otur(gz, 0, 1.01, 0.036, () => o.levha([[-0.05, -0.03], [0.05, -0.03], [0.062, 0.008], [0.03, 0.034], [-0.03, 0.034], [-0.062, 0.008]], 0.02, { mal: altin, ag: 'kok', pah: 0.006 }));
     // zırh etek yaprakları
-    for (const [u, w, L] of [[0, 0.13, 0.27], [0.15, 0.12, 0.31], [-0.15, 0.12, 0.31], [0.29, 0.11, 0.28], [-0.29, 0.11, 0.28]]) { o.yama(etek, { u: [u - w / 2, u + w / 2], y: [0.985 - L, 0.985], nu: 3, nv: 3, off: 0.014, kal: 0.012, mal: Math.abs(u) === 0.15 ? yesilA : yesil, ag: etekAg(0.75), sekil: (s, t) => [0.5 + (s - 0.5) * (0.72 + 0.28 * yum(0, 0.3, t)), t] }); o.serit(etek, [[u - w * 0.33, 0.99 - L], [u + w * 0.33, 0.99 - L]], { en: 0.012, off: 0.0275, mal: altin, ag: etekAg(0.75, 1), n: 3, enCok: 1 }); }
+    for (const [u, w, L] of [[0, 0.13, 0.27], [0.15, 0.12, 0.31], [-0.15, 0.12, 0.31], [0.29, 0.11, 0.28], [-0.29, 0.11, 0.28]]) { panel(o, etek, { u: [u - w / 2, u + w / 2], ust: 0.985, alt: 0.985 - L, uc: 0.8, us: 3, nu: 3, nv: 3, off: Math.abs(u) === 0.15 ? 0.022 : 0.014, kat: 0.002, mal: Math.abs(u) === 0.15 ? yesilA : yesil, arkaMal: koyu, kenar: altin, kenarEn: 0.011, ag: etekAg(0.75) }); }
     // sol omuzdan inen yarım pelerin
     o.oynak(dalga(1.15, 0.4, [0.014, 0.003, 0.03]), () => { const ag = (x, y) => { const w = yum(1.3, 0.85, y); return ['gogus', 1 - w * 0.75, 'kok', w * 0.5, 'ek', w * 0.25]; }; o.loft(pel, { y: [0.38, 0.52, 0.68, 0.85, 1.02, 1.2, 1.35, 1.45, 1.483], dil: 13, u: [0.42, 0.86], off: (u, y) => 0.016 * Math.sin(u * 62) * yum(1.46, 0.9, y), mal: kadife, arkaMal: astar, ag, cift: true }); o.serit(pel, [[0.425, 0.4], [0.54, 0.39], [0.65, 0.395], [0.76, 0.39], [0.855, 0.4]], { en: 0.026, off: 0.013, mal: altin, ag, n: 10, enCok: 1 }); o.serit(pel, [[0.853, 0.4], [0.853, 0.8], [0.853, 1.2], [0.853, 1.45]], { en: 0.014, off: 0.006, mal: altin, ag, n: 8, enCok: 1 }); });
     // omuzluklar: üç katlı, solda daha büyük + yükselen kanat
-    pul(o, -0.235, 1.475, 0.42, 1.12, 0.125, yesil, 'kopruL'); pul(o, -0.272, 1.415, 0.62, 0.92, 0.112, yesilA, 'ustkolL'); pul(o, 0.23, 1.47, -0.42, 0.98, 0.115, yesil, 'kopruR'); pul(o, 0.262, 1.41, -0.62, 0.82, 0.104, yesilA, 'ustkolR');
+    pul(o, -0.235, 1.475, 0.42, 1.26, 0.142, yesil, 'kopruL'); pul(o, -0.272, 1.415, 0.62, 1.06, 0.126, yesilA, 'ustkolL'); pul(o, 0.23, 1.47, -0.42, 1.1, 0.13, yesil, 'kopruR'); pul(o, 0.262, 1.41, -0.62, 0.94, 0.116, yesilA, 'ustkolR');
     o.yer({ p: [-0.2, 1.54, 0.0], r: [0, 1.57, 0] }, () => o.yer({ r: [0.18, 0, 0] }, () => { o.levha([[-0.12, -0.02], [0.11, -0.02], [0.13, 0.05], [0.05, 0.075], [-0.03, 0.12], [-0.13, 0.13], [-0.15, 0.05]], 0.02, { mal: yesil, ag: 'kopruL', pah: 0.006 }); o.yer({ p: [0, 0.012, 0] }, () => o.levha([[-0.125, 0.105], [-0.03, 0.095], [0.05, 0.052], [0.125, 0.03], [0.05, 0.075], [-0.03, 0.12], [-0.13, 0.13]], 0.026, { mal: altin, ag: 'kopruL', pah: 0.004, enCok: 1 })); }));
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) o.yer({ p: [s * (0.225 + i * 0.026), 1.535 - i * 0.017, -0.075], r: [0.5, 0, -s * 0.5] }, () => o.blok(0.016, 0.006, 0.03, { mal: sari, ag: s > 0 ? 'kopruR' : 'kopruL', pah: 0.002, enCok: 0 }));
     // yüksek gerdanlık
@@ -46,7 +46,7 @@ export default {
         o.loft(bz, { y: BACAK_Y, dil: 12, off: 0.004, mal: kumas, ag: bacakAg }); o.yama(bz, { u: [-0.12, 0.34], y: [0.59, 0.82], nu: 5, nv: 3, off: 0.007, kal: 0.014, mal: yesil, ag: 'uyluk' });
         const g = new Yuzey([[0.09, 0.058, 0.064, 0.07, 0, 0.012], [0.2, 0.066, 0.072, 0.084, 0, 0.012], [0.34, 0.076, 0.078, 0.094, 0, 0.01], [0.45, 0.074, 0.08, 0.08, 0, 0.004]].map((r) => [...r.slice(0, 6), 2.6])); o.loft(g, { y: [0.09, 0.19, 0.3, 0.4, 0.45], dil: 12, mal: yesil, ag: 'baldir', kapak: [0, 1] }); o.loft(g, { y: [0.432, 0.436, 0.45, 0.454], dil: 12, off: (u, y) => (y > 0.434 && y < 0.452 ? 0.007 : 0), mal: altin, ag: 'baldir', enaz: 6 });
         o.yama(g, { u: [-0.17, 0.17], y: [0.42, 0.57], nu: 4, nv: 4, off: 0.002, kal: (s, t) => 0.014 + 0.014 * can(t - 0.45, 0.2), mal: yesilA, ag: 'baldir', sekil: (s, t) => [0.5 + (s - 0.5) * (1 - 0.7 * t * t), t] }); o.serit(g, [[0, 0.13], [0, 0.4]], { en: 0.012, off: 0.004, mal: altin, ag: 'baldir', enCok: 1 });
-        botKoy(o, { mal: koyu, taban: M('#101714', 'deri', 0.75), uc: yesilA, en: 1.2, tabanY: 0.034 });
+        botKoy(o, { mal: koyu, taban: M('#101714', 'deri', 0.75), uc: yesilA, en: 1.3, tabanY: 0.04 });
       });
     }
     basKoy(o, hz, kat, ten); const cz = (u) => { const a = Math.abs(u); return ara(1.752, 1.715, yum(0.09, 0.15, a)) - 0.045 * yum(0.18, 0.23, a) - 0.05 * yum(0.3, 0.44, a); };

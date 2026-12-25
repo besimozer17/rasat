@@ -1,7 +1,7 @@
 // Yetenek girdileri. Ana sim'in girdi nesnesindeki 'd' bitlerinin boş üst bölümünü kullanır.
 // Kuşanma, kullanma, yeniden etkinleştirme ve iptal ayrı isteklerdir; tuş kenarları burada isteğe çevrilir.
 import { DUGME as D } from '../girdi.js';
-import { DURUM, YUVALAR } from './durum.js';
+import { DURUM, YUVALAR, yaninda } from './durum.js';
 
 export const YETENEK_DUGME = { C: 1 << 16, Q: 1 << 17, E: 1 << 18, X: 1 << 19, iptal: 1 << 20 };
 const SILAH_TUSLARI = D.silah1 | D.silah2 | D.silah3 | D.silah4;
@@ -42,6 +42,7 @@ export function istekleriCikar(o, g) {
   for (const y of YUVALAR) {
     const s = o.yuva[y], t = o.set[y];
     if (!s || !(yeni & YETENEK_DUGME[y]) || t.tur === 'simsekKosu' || s.sira) continue; // koşu hareket adımında yürür (cakin.js)
+    if (t.tur === 'yonluCekirdek' && s.durum === DURUM.YENIDEN && !yaninda(o, y)) continue; // uçan cisim: tuş yalnız yönlendirir
     let tur = 'kusan';
     if (s.durum === DURUM.YENIDEN || (s.durum === DURUM.ETKIN && SURERKEN_BASILAN.includes(t.tur))) tur = 'yeniden';
     else if (s.durum === DURUM.NISAN || s.durum === DURUM.KUSANIYOR) tur = t.tekrar === 'dondur' ? 'dondur' : t.tekrar === 'onay' ? 'kullan' : 'iptal';

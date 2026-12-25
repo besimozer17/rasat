@@ -5,7 +5,7 @@
 // Biçim değişirse SURUM artar; host farklı sürümü odaya almaz.
 import { SILAHLAR } from '../sim/silah-veri.js';
 
-export const SURUM = 14;
+export const SURUM = 15;
 export const PAKET = { GIRDI: 1, GORUNTU: 2 };
 export const YEDEK = 5;               // her pakette son 5 girdi: %10 kayıpta bir girdinin hiç varmama olasılığı 1e-5
 export const GORUNTU_ARA = 2;         // kaç tickte bir görüntü: 60 / 2 = 30/sn
@@ -54,10 +54,12 @@ export function girdiCoz(b) { // bozuksa null
 }
 
 // --- anlık görüntü. Oyuncu alanları tam sayıdır: [x, y, z (1/256 m), yaw, pitch, can, kalkan, bitler]
+// Can bir bayttır: 255'i aşan can hilesinde ikişer ikişer gider, alıcı aynı oranla açar
+export const canOlcek = (azami = 100) => (azami > 255 ? 2 : 1);
 const ALAN = 8, k256 = (v) => Math.max(-32768, Math.min(32767, Math.round(v * 256)));
 export function kisiAlan(o, silah) {
   const h = o.h, b = (o.canli ? 1 : 0) | (h.yerde ? 2 : 0) | (Math.round(h.comel * 7) << 2) | (o.hy.suzuluyor ? 32 : 0) | (silah.nisan > 0.5 ? 64 : 0) | (Math.max(0, SILAH_LISTE.indexOf(silah.elde)) << 7);
-  return [k256(h.x), k256(h.y), k256(h.z), yawKodla(o.yaw), Math.round(pitchKodla(o.pitch) / 258), Math.ceil(Math.max(0, o.can)), Math.ceil(Math.max(0, o.kalkan)), b];
+  return [k256(h.x), k256(h.y), k256(h.z), yawKodla(o.yaw), Math.round(pitchKodla(o.pitch) / 258), Math.ceil(Math.max(0, o.can) / canOlcek(o.azamiCan)), Math.ceil(Math.max(0, o.kalkan)), b];
 }
 export const alanCoz = (a) => ({ x: a[0] / 256, y: a[1] / 256, z: a[2] / 256, yaw: yawCoz(a[3]), pitch: pitchCoz(a[4] * 258), can: a[5], kalkan: a[6], canli: !!(a[7] & 1), yerde: !!(a[7] & 2), comel: ((a[7] >> 2) & 7) / 7, suzuluyor: !!(a[7] & 32), nisan: a[7] & 64 ? 1 : 0, silah: SILAH_LISTE[a[7] >> 7] || SILAH_LISTE[0] });
 const alanYaz = (y, i, v) => (i < 3 ? y.i16(v) : i === 3 || i === 7 ? y.u16(v) : i === 4 ? y.i8(v) : y.u8(Math.min(255, v)));

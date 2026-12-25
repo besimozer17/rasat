@@ -9,6 +9,7 @@ export const hareketDurumu = (x = 0, y = 0, z = 0) => ({
 
 export const boy = (d) => H.boy + (H.boyComel - H.boy) * d.comel;
 export const gozY = (d) => d.y + H.goz + (H.gozComel - H.goz) * d.comel + d.gozSapma;
+export const cekimi = (d) => H.yercekimi * (d.cekim ?? 1); // d.cekim: yerçekimi çarpanı (yalnız hile açıkken vardır)
 export const dusmeHasari = (h) => (h < H.dusmeGuvenli ? 0 : Math.round(H.dusmeTaban + (h - H.dusmeGuvenli) * H.dusmeHasar));
 export const yatayHiz = (d) => Math.hypot(d.vx, d.vz);
 
@@ -94,8 +95,8 @@ export function hareketAdim(d, g, dunya, silahHiz, olaylar = [], nisan = false) 
       }
     } else { d.yerde = false; d.vy = 0; d.tepeY = d.y; }
   } else {
-    d.vy = Math.max(-H.azamiDusme, d.vy - H.yercekimi * dt);
-    let y = d.y + (d.vy + H.yercekimi * dt * 0.5) * dt;
+    d.vy = Math.max(-H.azamiDusme, d.vy - cekimi(d) * dt);
+    let y = d.y + (d.vy + cekimi(d) * dt * 0.5) * dt;
     if (d.vy > 0) {
       const t = dunya.tavan(d.x, d.z, H.yaricap * 0.92, d.y + boy(d));
       if (y + boy(d) > t) { y = Math.max(d.y, t - boy(d)); d.vy = 0; }
@@ -111,7 +112,7 @@ export function hareketAdim(d, g, dunya, silahHiz, olaylar = [], nisan = false) 
       if (f > 0.06) d.gozSapma -= Math.min(0.3, f);
       d.y = z.y; d.yerde = true; d.inisT = H.inisCezaSn; d.zemin = z.parca.m || 'tas';
       d.vx *= H.inisHizCarpan; d.vz *= H.inisHizCarpan;
-      olaylar.push({ tip: 'inis', hiz: -d.vy, dusme, hasar: dusmeHasari(dusme) });
+      olaylar.push({ tip: 'inis', hiz: -d.vy, dusme, hasar: dusmeHasari(dusme * (d.cekim ?? 1)) });
       d.vy = 0; d.tepeY = d.y;
     } else d.y = y;
   }

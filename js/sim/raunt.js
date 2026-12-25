@@ -14,13 +14,14 @@ import { DUGME as D } from './girdi.js';
 import { hareketDurumu } from './hareket.js';
 import { karma, rastgele } from './rastgele.js';
 import { kalkanTak } from './silah.js';
-import { VARSAYILAN_TABANCA, BICAK } from './silah-veri.js';
+import { SILAHLAR, VARSAYILAN_TABANCA, BICAK } from './silah-veri.js';
 import { doluMermi, enIyi, silahCek, silahDurumu, silahKoy, yereKoy, yuvadanCikar } from './envanter.js';
-import { ALIM_SURESI, KREDI, alimAdim, alimBitti, geriSat, hesapKur, odul, rauntBasla, rauntBitir, satinAl, yariSifirla } from './ekonomi.js';
+import { ALIM_SURESI, KREDI, alimAcik, alimAdim, alimBitti, geriSat, hediyeEt, hesapKur, odul, rauntBasla, rauntBitir, satinAl, yariSifirla } from './ekonomi.js';
 import { alinirMi } from './yetenek/durum.js';
 import { kisit } from './yetenek/durum-etkisi.js';
 import { donebilir } from './yetenek/tutsu.js';
 import { goz } from './yetenek/hedefleme.js';
+import { HILE_YOK, YENIDEN_SN, hileAyari, hileOyuncu, hileTemizle } from './hile.js';
 
 // Süreler saniye, uzaklıklar metre. Kaynak: replica/recon.md bölüm 1 ve 5.
 export const RAUNT = {
@@ -29,7 +30,7 @@ export const RAUNT = {
   alim: ALIM_SURESI.normal, alimIlk: ALIM_SURESI.ilk, oyun: 100, sayac: 45, son: 7,
   kurma: 4, cozme: 7, cozmeYari: 3.5, kure: 3,
   almaUzak: 1.1, birakmaBekle: 1, cozmeUzak: 1.7, kureUzak: 1.5,
-  patlamaOlum: 18, patlamaUzak: 26, // ilkine dek öldürür, ikincisinde sıfıra iner; duvar engellemez
+  patlamaOlum: 24, patlamaHiz: 20, // Nova çemberi: merkezden bu hızla (m/sn) açılır, değdiğini öldürür, sınırda söner; duvar engellemez
   uzatmaUltiEksik: 3,    // uzatmaya ulti dolmasına bu kadar puan kala girilir
 };
 export const EVRE = { ALIM: 'alim', OYUN: 'oyun', KURULDU: 'kuruldu', SON: 'son', BITTI: 'bitti' };
@@ -43,9 +44,9 @@ const yakin = (h, p, u, dy = 1.4) => Math.hypot(h.x - p.x, h.z - p.z) <= u && Ma
 
 export class Raunt {
   constructor({ w, V, tohum = 1, ayar = {}, takimlar = ['a', 'b'], yer = [] }) {
-    Object.assign(this, { w, V, tohum, takimlar, yer, ayar: { ...RAUNT, ...ayar } });
+    const hile = hileTemizle(ayar.hile); Object.assign(this, { w, V, tohum, takimlar, yer, ayar: { ...RAUNT, ...hileAyari(hile), ...ayar, hile } }); w.hile = hile; // ayar.hile: js/sim/hile.js
     this.yari = this.ayar.kazan - 1; this.no = 0; this.skor = { [takimlar[0]]: 0, [takimlar[1]]: 0 }; this.saldiran = takimlar[0]; // ilk yarıda ilk takım saldırır
-    this.uzatma = false; this.evre = null; this.kalan = 0; this.kayit = new Map(); this.olaylar = []; this.bariyerler = []; this.sonuc = null; this.kazanan = null;
+    this.uzatma = false; this.evre = null; this.kalan = 0; this.kayit = new Map(); this.istekler = []; this.olaylar = []; this.bariyerler = []; this.sonuc = null; this.kazanan = null;
     this.spike = this.bosSpike(); this.kureler = [];
   }
   get savunan() { return this.diger(this.saldiran); }
@@ -58,16 +59,28 @@ export class Raunt {
   bosSpike() { return { durum: 'yok', tasiyan: null, x: 0, y: 0, z: 0, bolge: null, kalan: 0, kayit: 0, islem: null }; }
 
   // o: w.oyuncuEkle ile eklenmiş oyuncu. hesap ve silah verilmezse kurulur; k.silah nesnesi maç boyu aynı kalır.
-  oyuncuEkle(no, { hesap = hesapKur(), silah = silahDurumu([VARSAYILAN_TABANCA, BICAK]) } = {}) {
+  oyuncuEkle(no, { hesap = hesapKur(), silah = silahDurumu(this.basSilah) } = {}) {
     const o = this.w.oyuncu(no); if (!o) throw new Error('Önce w.oyuncuEkle: ' + no); if (!this.takimlar.includes(o.takim)) throw new Error('Bilinmeyen takım: ' + o.takim);
-    const k = { no, o, hesap, silah, ham: o.g, tur: null, maske: false, almaz: 0, canliydi: o.canli, dusen: null, les: 0, olum: 0, kurma: 0, cozme: 0 };
+    const k = { no, o, hesap, silah, ham: o.g, tur: null, maske: false, almaz: 0, canliydi: o.canli, dusen: null, les: 0, olum: 0, kurma: 0, cozme: 0, dogT: 0 }, { hile } = this.ayar;
+    hileOyuncu(o, hile); if (hile.para) Object.assign(hesap, { sinirsiz: true, kredi: KREDI.azami }); if (hile.bicak) hesap.silahYok = true;
     // Alım menüsü bu listeyi okur; hak doğrudan yetenek yuvasına bağlıdır
     hesap.yetenekler = ['C', 'Q', 'E'].filter((y) => o.yuva[y] && alinirMi(y, o.set[y])).map((y) => ({ yuva: y, ad: o.set[y].ad, fiyat: o.set[y].fiyat, azami: o.set[y].hak, simge: o.set[y].id, get hak() { return o.yuva[y].hak; }, set hak(n) { o.yuva[y].hak = n; } }));
     o.silah = silah; // Küçük Yoldaş sahibinin elindeki silah türünü buradan okur
     kalkanTak(o, null); this.kayit.set(no, k); return k;
   }
+  get basSilah() { return this.ayar.hile.bicak ? [BICAK] : [VARSAYILAN_TABANCA, BICAK]; }
   alimNesnesi(k) { return { hesap: k.hesap, w: k.silah, oyuncu: k.o, yer: this.yer, d: k.o.h }; }
   satinAl(no, tur, ad, olaylar) { return satinAl(this.alimNesnesi(this.kayit.get(no)), tur, ad, olaylar); }
+  // Takımdan silah isteme (kişi başına tek istek; aynısını yeniden istemek geri alır) ve isteği karşılama. Yalnız alım evresinde.
+  silahIste(no, ad) {
+    const k = this.kayit.get(no); if (!k?.o.canli || this.evre !== EVRE.ALIM || !alimAcik(k.hesap, k.o)) return { ok: false, neden: 'kapali' }; if (k.hesap.silahYok) return { ok: false, neden: 'bicak' }; if (typeof ad !== 'string' || !Object.hasOwn(SILAHLAR, ad) || !(SILAHLAR[ad].fiyat > 0)) return { ok: false, neden: 'yok' };
+    const eski = this.istekler.find((q) => q.no === no); this.istekler = this.istekler.filter((q) => q !== eski); if (eski?.silah === ad) return { ok: true, geri: true }; if (k.silah.yuva[SILAHLAR[ad].yuva] === ad) return { ok: false, neden: 'sahip' };
+    this.istekler.push({ no, silah: ad, t: 0 }); return { ok: true };
+  }
+  silahVer(no, alan) {
+    const v = this.kayit.get(no), a = this.kayit.get(alan), q = this.istekler.find((i) => i.no === alan); if (!v || !a || !q || no === alan || v.o.takim !== a.o.takim || !v.o.canli || !a.o.canli || this.evre !== EVRE.ALIM) return { ok: false, neden: 'yok' };
+    const r = hediyeEt(this.alimNesnesi(v), this.alimNesnesi(a), q.silah); if (r.ok || r.neden === 'sahip') this.istekler = this.istekler.filter((i) => i !== q); return r;
+  }
   geriSat(no, tur, ad, olaylar) { return geriSat(this.alimNesnesi(this.kayit.get(no)), tur, ad, olaylar); }
 
   basla() { this.rauntKur(); return this.bosalt(); }
@@ -80,12 +93,12 @@ export class Raunt {
     for (const t of this.takimlar) this.yerlestir(t);
     const sag = new Set([...this.kayit.values()].filter((k) => k.o.canli && !sifir).map((k) => k.no)); // w.rauntBasi herkesi canlandırmadan önce
     this.w.rauntBasi({ yariBasi });
-    this.yer.length = 0; this.sonuc = null;
+    this.yer.length = 0; this.sonuc = null; this.istekler = [];
     for (const k of this.kayit.values()) {
-      Object.assign(k, { tur: null, maske: false, almaz: 0, canliydi: true, dusen: null });
+      Object.assign(k, { tur: null, maske: false, almaz: 0, canliydi: true, dusen: null, dogT: 0 });
       if (!sag.has(k.no)) this.silahSifirla(k);
       else { for (const ad of Object.keys(k.silah.mermi)) k.silah.mermi[ad] = doluMermi(ad); silahCek(k.silah, enIyi(k.silah)); }
-      if (sifir) yariSifirla(k.hesap, { uzatma });
+      if (sifir) yariSifirla(k.hesap, { uzatma }); if (k.hesap.sinirsiz) k.hesap.kredi = KREDI.azami;
       if (ilkUzatma && k.o.yuva.X) k.o.yuva.X.puan = Math.max(0, k.o.set.X.ulti - this.ayar.uzatmaUltiEksik);
     }
     const sure = yariBasi && !uzatma ? this.ayar.alimIlk : this.ayar.alim;
@@ -105,7 +118,7 @@ export class Raunt {
     }
     const e = l[n >> 1]; return { durum: 'yerde', ilk: true, x: e.x, y: e.y, z: e.z }; // ilk: bu raunt daha kimse almadı
   }
-  silahSifirla(k) { const { tohum, atisNo } = k.silah; Object.assign(k.silah, silahDurumu([VARSAYILAN_TABANCA, BICAK]), { gorunum: {}, tohum, atisNo }); /* atış sırası sürer: her raunt aynı saçılım çıkmasın */ kalkanTak(k.o, null); }
+  silahSifirla(k) { const { tohum, atisNo } = k.silah; Object.assign(k.silah, silahDurumu(this.basSilah), { gorunum: {}, tohum, atisNo }); /* atış sırası sürer: her raunt aynı saçılım çıkmasın */ kalkanTak(k.o, null); }
   yerlestir(t) { // doğma noktaları tohumla karılır
     const taraf = t === this.saldiran ? 'saldiran' : 'savunan', n = [...this.V.DOGMA[taraf]], r = rastgele(karma(this.tohum, this.no, taraf === 'saldiran' ? 1 : 2));
     for (let i = n.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [n[i], n[j]] = [n[j], n[i]]; }
@@ -116,9 +129,9 @@ export class Raunt {
   }
   evreGec(evre, sn) { this.evre = evre; this.kalan = adet(sn); this.olay('evreDegisti', { evre, sure: sn }); }
   oyunBasla() {
-    for (const p of this.bariyerler) this.w.carp.cikar(p); this.bariyerler = []; this.w.kilitli = false;
-    for (const k of this.kayit.values()) { k.hesap.evre = { acik: false, kalan: 0 }; alimBitti(k.silah); }
-    this.evreGec(EVRE.OYUN, this.ayar.oyun);
+    for (const p of this.bariyerler) this.w.carp.cikar(p); this.bariyerler = []; this.w.alimBitti();
+    for (const k of this.kayit.values()) { k.hesap.evre = { acik: false, kalan: 0 }; if (!k.hesap.silahYok) alimBitti(k.silah); }
+    this.istekler = []; this.evreGec(EVRE.OYUN, this.ayar.oyun);
   }
 
   // --- etkileşim (F): spike > küre > karakterin kendi etkileşimi (Yas ruhu, yerden silah)
@@ -158,12 +171,13 @@ export class Raunt {
     return this.bosalt();
   }
   oyunAdim() {
-    this.spikeAlma(); this.kureAdim(); this.kalan--;
+    if (this.spike.dalga !== undefined) { if (this.dalgaAdim()) this.bitir(this.saldiran, NEDEN.PATLAMA); return; } // çember açılırken başka hiçbir şey raundu bitirmez
+    if (this.ayar.hile.yeniden) this.dogusAdim(); this.spikeAlma(); this.kureAdim(); this.kalan--;
     if (this.evre === EVRE.KURULDU) this.w.spikeKristali(this.spike);
     const son = this.islemAdim(), s = this.spike; // aynı adımda çözme patlamadan önce gelir
     if (son === 'cozme') return this.bitir(this.savunan, NEDEN.COZME);
-    if (this.evre === EVRE.KURULDU && --s.kalan <= 0) { this.patlat(); return this.bitir(this.saldiran, NEDEN.PATLAMA); }
-    const bitti = (t) => { const l = this.takim(t); return l.length > 0 && l.every((k) => !k.o.canli && !donebilir(k.o)); }; // dirilmekte olan yaşıyor sayılır
+    if (this.evre === EVRE.KURULDU && --s.kalan <= 0) return this.patlat();
+    const bitti = (t) => { if (this.ayar.hile.yeniden) return false; /* herkes geri gelir: raundu süre ya da Nova bitirir */ const l = this.takim(t); return l.length > 0 && l.every((k) => !k.o.canli && !donebilir(k.o)); }; // dirilmekte olan yaşıyor sayılır
     const sal = bitti(this.saldiran), sav = bitti(this.savunan);
     if (this.evre === EVRE.KURULDU) { if (sav) this.bitir(this.saldiran, NEDEN.ELENME); return; } // saldıran bitse de raunt sürer
     if (sal) return this.bitir(this.savunan, NEDEN.ELENME); // ikisi birden biterse savunan alır
@@ -184,12 +198,21 @@ export class Raunt {
       if (k.canliydi === k.o.canli) continue; k.canliydi = k.o.canli; const p = k.o.sonYer, w = k.silah;
       if (!k.o.canli) { // ana silahı (yoksa satın alınmış tabancası) ve spike yere düşer
         if (this.spike.tasiyan === k.no) this.spikeDusur(k, 'olum');
+        if (this.ayar.hile.yeniden) continue; // silahıyla geri doğacak
         const y = w.yuva[1] ? 1 : w.yuva[2] && w.yuva[2] !== VARSAYILAN_TABANCA ? 2 : 0; if (!y) continue;
         k.dusen = yereKoy(this.yer, yuvadanCikar(w, y), { x: p.x, y: p.y + 0.6, z: p.z, yaw: k.o.yaw }); silahCek(w, enIyi(w));
       } else { // diriltildi: silahı hâlâ yerdeyse geri alır
-        const i = this.yer.indexOf(k.dusen); if (i >= 0) { this.yer.splice(i, 1); silahKoy(w, k.dusen.ad, { mermi: k.dusen.mermi, skin: k.dusen.skin }); } k.dusen = null; alimBitti(w);
+        const i = this.yer.indexOf(k.dusen); if (i >= 0) { this.yer.splice(i, 1); silahKoy(w, k.dusen.ad, { mermi: k.dusen.mermi, skin: k.dusen.skin }); } k.dusen = null; if (!k.hesap.silahYok) alimBitti(w);
       }
     }
+  }
+
+  // --- hile: ölünce yeniden doğma. Kendi doğma noktalarından boş ve düşmana en uzak olanı; silah, kalkan ve kalan haklar korunur
+  dogusAdim() { for (const k of this.kayit.values()) if (k.o.canli || k.o.diriliyor) k.dogT = 0; else if (++k.dogT >= adet(YENIDEN_SN)) this.yenidenDogur(k); }
+  yenidenDogur(k) {
+    const { o } = k, taraf = this.taraf(k.no), canli = [...this.kayit.values()].filter((q) => q !== k && q.o.canli).map((q) => q.o), uzak = (p, l) => l.reduce((a, q) => Math.min(a, Math.hypot(q.h.x - p.x, q.h.z - p.z)), 99), puan = (p) => uzak(p, canli.filter((q) => q.takim !== o.takim)) - (uzak(p, canli) < 1 ? 1000 : 0);
+    const p = this.V.DOGMA[taraf].reduce((a, q) => (puan(q) > puan(a) ? q : a)); this.w.dogur(o, p); kalkanTak(o, o.kalkanTur); Object.assign(k, { dogT: 0, canliydi: true, dusen: null, tur: null, maske: false }); k.ham = o.g;
+    for (const ad of Object.keys(k.silah.mermi)) k.silah.mermi[ad] = { ...doluMermi(ad), atildi: true }; silahCek(k.silah, enIyi(k.silah)); this.olay('dogdu', { oyuncu: k.no, taraf, x: o.h.x, y: o.h.y, z: o.h.z, yaw: p.yaw });
   }
 
   // --- spike
@@ -230,12 +253,14 @@ export class Raunt {
     this.olay('islemKesildi', { oyuncu: i.no, tur: i.tur, kayitli: i.tur === 'cozme' ? s.kayit * ADIM : 0 });
   }
   patlat() {
-    const s = this.spike, a = this.ayar; this.islemKes(); s.durum = 'patladi'; this.olay('spikePatladi', { x: s.x, y: s.y, z: s.z, bolge: s.bolge });
+    const s = this.spike, a = this.ayar; this.islemKes(); s.durum = 'patladi'; s.dalga = 0; this.olay('spikePatladi', { x: s.x, y: s.y, z: s.z, bolge: s.bolge, r: a.patlamaOlum, hiz: a.patlamaHiz });
+  }
+  dalgaAdim() { // true: çember sınırına vardı
+    const s = this.spike, a = this.ayar; s.dalga = Math.min(a.patlamaOlum, s.dalga + a.patlamaHiz * ADIM);
     for (const { no, o } of this.kayit.values()) {
-      const u = Math.hypot(o.h.x - s.x, o.h.y - s.y, o.h.z - s.z), n = u <= a.patlamaOlum ? 999 : 100 * (a.patlamaUzak - u) / (a.patlamaUzak - a.patlamaOlum);
-      if (o.canli && n > 0) this.w.hasarUygula(no, n, { tur: 'spike', zirhsiz: true });
+      if (o.canli && Math.hypot(o.h.x - s.x, o.h.y - s.y, o.h.z - s.z) <= s.dalga) this.w.hasarUygula(no, 999, { tur: 'spike', zirhsiz: true });
     }
-    this.olumleriIsle();
+    this.olumleriIsle(); return s.dalga >= a.patlamaOlum;
   }
 
   // --- ulti küreleri
@@ -274,9 +299,9 @@ export class Raunt {
     const tas = s.tasiyan ? this.kayit.get(s.tasiyan).o.h : s, canli = (t) => this.takim(t).filter((k) => k.o.canli).length;
     return {
       evre: this.evre, raunt: this.no, kalan: this.evre === EVRE.KURULDU ? s.kalan * ADIM : Math.max(0, this.kalan) * ADIM, skor: { ...this.skor }, saldiran: this.saldiran, savunan: this.savunan,
-      uzatma: this.uzatma, canli: { [this.takimlar[0]]: canli(this.takimlar[0]), [this.takimlar[1]]: canli(this.takimlar[1]) }, sonuc: this.sonuc, kazanan: this.kazanan,
+      uzatma: this.uzatma, canli: { [this.takimlar[0]]: canli(this.takimlar[0]), [this.takimlar[1]]: canli(this.takimlar[1]) }, sonuc: this.sonuc, kazanan: this.kazanan, istekler: this.istekler.filter((q) => takim === null || this.kayit.get(q.no)?.o.takim === takim).map((q) => ({ oyuncu: q.no, silah: q.silah })),
       spike: gizli ? { durum: 'bilinmiyor' } : {
-        durum: s.durum, tasiyan: s.tasiyan, x: tas.x, y: tas.y, z: tas.z, bolge: s.bolge, kayit: takim === this.saldiran ? 0 : s.kayit / adet(a.cozme), bip: s.durum === 'kurulu' ? bipHizi(a.sayac - s.kalan * ADIM) : 0,
+        durum: s.durum, tasiyan: s.tasiyan, x: tas.x, y: tas.y, z: tas.z, bolge: s.bolge, kayit: takim === this.saldiran ? 0 : s.kayit / adet(a.cozme), bip: s.durum === 'kurulu' ? bipHizi((a.sayac - s.kalan * ADIM) * (a.hile.sayac === HILE_YOK.sayac ? 1 : HILE_YOK.sayac / a.sayac)) : 0, // kısa ya da uzun sayaçta tempo orantılı artar
         islem: cozGizli ? null : i && { oyuncu: i.no, tur: i.tur, oran: i.t / adet(a[i.tur]), yetisir: i.tur !== 'cozme' || adet(a.cozme) - i.t <= s.kalan },
       },
       kureler: this.kureler.map((q) => ({ id: q.id, x: q.x, y: q.y, z: q.z, alindi: q.alindi, oyuncu: q.islem?.no ?? null, oran: q.islem ? q.islem.t / adet(a.kure) : 0 })),

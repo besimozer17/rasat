@@ -1,7 +1,7 @@
 import { Yuzey, M, yum, can, ara, renk, karis } from './govde-orgu.js';
-import { govdeAg, kolAg, bacakAg, etekAg, dalga, govdeYuzey, kolYuzey, bacakYuzey, basYuzey, BACAK_TAM, boyunKoy, elKoy, botKoy, giysi, isaretKoy, kolY, yirtik } from './ortak.js';
+import { govdeAg, kolAg, bacakAg, etekAg, dalga, govdeYuzey, kolYuzey, bacakYuzey, basYuzey, BACAK_TAM, boyunKoy, panel, elKoy, botKoy, giysi, isaretKoy, kolY, yirtik } from './ortak.js';
 // OMURGAKIRAN: ölü bir devin omurgasını zırh diye taşıyan avcı. Sırttan taşan omur dizisi, arkaya açılan kaburga kemerleri, kemik kuyruk, yüzsüz maske; omurga boyunca soluk ışık.
-const kz = kolYuzey(0.9, 0.95), bz = bacakYuzey(0.92), gz = govdeYuzey({ omuz: 1.02, gogus: 1.0, bel: 0.8, kalca: 0.92, der: 0.98 }), hz = basYuzey({ duz: 1, en: 0.95, cene: 0.86 });
+const kz = kolYuzey(0.95, 1.0), bz = bacakYuzey(0.95), gz = govdeYuzey({ omuz: 1.1, gogus: 1.05, bel: 0.8, kalca: 0.92, der: 0.98 }), hz = basYuzey({ duz: 1, en: 0.95, cene: 0.86 });
 const deri = M('#12211f', 'deri', 0.42), deriA = M('#1d332e', 'kumas', 0.6), bez = M('#26382f', 'kumas', 0.75), bezI = M('#59702b', 'kumas', 0.7), kemikK = M('#a3906a', 'seramik', 0.5), isik = M('#b8f25a', 'seramik', 0.4, 0, 0.95), isikS = M('#8fc046', 'seramik', 0.4, 0, 0.6);
 // kemik: dipte koyu, uçta ağaran (omurgadan uzaklaştıkça açılır)
 const kemik = { ...M('#e6dcc0', 'seramik', 0.3), r: (x, y, z) => karis(renk('#b7a57e'), renk('#f0e8d0'), yum(0.09, 0.26, z + Math.abs(x) * 0.45)) }, kemikD = M('#ddd1b2', 'seramik', 0.34);
@@ -44,7 +44,7 @@ export default {
     o.loft(gz, { y: [0.99, 1.0, 1.03, 1.04], dil: 16, off: (u, y) => (y > 0.995 && y < 1.035 ? 0.014 : 0.008), mal: deriA, ag: govdeAg }); for (const u of [0.1, 0.2, 0.3, -0.1, -0.2, -0.3]) o.otur(gz, u, 1.015, 0.018, () => o.blok(0.036, 0.034, 0.016, { mal: kemikK, ag: govdeAg, pah: 0.006, enCok: 0 }));
     o.otur(gz, 0, 1.005, 0.02, () => { o.levha([[0, -0.07], [0.03, -0.02], [0.05, 0.03], [0.016, 0.02], [0, 0.034], [-0.016, 0.02], [-0.05, 0.03], [-0.03, -0.02]], 0.014, { mal: kemikD, ag: 'kok', enCok: 2 }); o.yer({ p: [0, -0.012, -0.009] }, () => o.kristal(0.008, 0.03, { mal: isik, ag: 'kok', enCok: 1 })); });
     // yırtık bel örtüsü (önde ve yanlarda; arkada kuyruğa yer açık)
-    const K = { mal: bez, arkaMal: bezI, uc: isikS, ag: etekAg(0.5), ust: 1.01 }; o.oynak(dalga(0.92, 0.2, [0.018, 0.004, 0.034]), () => { yirtik(o, etek, { ...K, u: [-0.075, 0.075], alt: 0.36, dis: 0.14, nu: 5, nv: 5, off: 0.012 }); yirtik(o, etek, { ...K, u: [0.13, 0.4], alt: 0.5, dis: 0.16, nu: 7, nv: 4 }); yirtik(o, etek, { ...K, u: [-0.4, -0.13], alt: 0.3, dis: 0.18, nu: 7, nv: 5 }); });
+    const K = { mal: bez, arkaMal: bezI, uc: isikS, ag: etekAg(0.5), ust: 1.01 }; o.oynak(dalga(0.92, 0.2, [0.018, 0.004, 0.034]), () => { yirtik(o, etek, { ...K, u: [-0.085, 0.085], alt: 0.4, dis: 0.16, nu: 5, nv: 5, off: 0.012 }); for (const s of [-1, 1]) { panel(o, etek, { u: s > 0 ? [0.12, 0.38] : [0.62, 0.88], ust: 1.01, alt: 0.76, uc: 0.45, nu: 4, nv: 3, off: 0.004, mal: bez, arkaMal: bezI, ag: etekAg(0.6) }); for (let i = 0; i < 3; i++) panel(o, etek, { u: s > 0 ? [0.15 + i * 0.02, 0.35 - i * 0.02] : [0.65 + i * 0.02, 0.85 - i * 0.02], ust: 0.99 - i * 0.075, alt: 0.895 - i * 0.075, uc: 0.62, nu: 3, nv: 2, off: 0.036 - i * 0.004, kat: 0, mal: i % 2 ? kemikK : kemikD, arkaMal: bezI, kenar: bezI, kenarEn: 0.007, ag: etekAg(0.6), enCok: 2 }); } });
     // KUYRUK: omurganın kalçadan sarkan devamı
     { const N = [], n = 8, kp = (t) => [0.02 * Math.sin(t * 5), 0.92 - 0.6 * t + 0.09 * t * t, 0.125 + 0.24 * Math.sin(t * 1.9)]; for (let i = 0; i <= n; i++) { const t = i / n; N.push([...kp(t), 0.021 * (1 - t) + 0.0015]); } o.boru(N, { dil: 6, mal: deri, ag: kuyrukAg, ref: [1, 0, 0] });
       for (let i = 0; i < 7; i++) { const t = 0.06 + i * 0.13, p = kp(t), k = 1 - 0.62 * t; o.yer({ p, r: [-0.5 - t * 0.35, 0, 0] }, () => { o.blok(0.052 * k, 0.036 * k, 0.05 * k, { mal: i % 2 ? kemikK : kemikD, ag: kuyrukAg, pah: 0.009 * k, ust: [0.75, 0.8], enCok: 1 }); o.boru([[0, 0, 0.012, 0.009 * k, 0.012 * k], [0, -0.012, 0.045 * k, 0.006 * k], [0, -0.03, 0.085 * k, 0.001]], { dil: 4, mal: kemikD, ag: kuyrukAg, ref: [1, 0, 0], enCok: i % 2 ? 1 : 3 }); }); }
@@ -52,9 +52,9 @@ export default {
     for (const yan of ['L', 'R']) {
       o.kol(yan, () => { this.kolGiydir(o, yan); elKoy(o, deri, { ust: kemikK, parmakMal: kemikD, sivri: 1, kalin: 0.92 }); });
       o.bacak(yan, () => { o.loft(bz, { y: BACAK_TAM, dil: 11, off: 0.001, mal: deri, ag: bacakAg });
-        o.yama(bz, { u: [-0.16, 0.16], y: [0.15, 0.47], nu: 3, nv: 5, off: 0.004, kal: (s, t) => 0.01 + 0.012 * can(s - 0.5, 0.12), mal: kemikD, ag: 'baldir', sekil: (s, t) => [0.5 + (s - 0.5) * (0.4 + 0.6 * Math.sin(t * 2.6)), t] }); o.yama(bz, { u: [-0.14, 0.14], y: [0.5, 0.6], nu: 3, nv: 3, off: 0.006, kal: 0.017, mal: kemikK, ag: bacakAg, enCok: 2 });
+        o.yama(bz, { u: [-0.16, 0.16], y: [0.15, 0.47], nu: 3, nv: 5, off: 0.004 + 0.012 * Math.min(1, o.sev), kal: (s, t) => 0.01 + 0.012 * can(s - 0.5, 0.12), mal: kemikD, ag: 'baldir', sekil: (s, t) => [0.5 + (s - 0.5) * (0.4 + 0.6 * Math.sin(t * 2.6)), t] }); o.yama(bz, { u: [-0.14, 0.14], y: [0.5, 0.6], nu: 3, nv: 3, off: 0.006, kal: 0.017, mal: kemikK, ag: bacakAg, enCok: 2 });
         o.yama(bz, { u: [0.12, 0.4], y: [0.66, 0.86], nu: 3, nv: 3, off: 0.004, kal: 0.01, mal: kemikK, ag: 'uyluk', enCok: 1, sekil: (s, t) => [s, t + 0.4 * (s - 0.5) * (1 - t)] }); for (const s of [-1, 1]) o.serit(bz, [[s * 0.19, 0.18], [s * 0.21, 0.32], [s * 0.17, 0.46]], { en: 0.006, off: 0.006, mal: isikS, ag: 'baldir', n: 4 });
-        botKoy(o, { mal: deri, taban: kemikK, uc: kemikD, en: 0.88, topuk: 0.02, sivri: 1.1, tabanY: 0.014 }); });
+        botKoy(o, { mal: deri, taban: kemikK, uc: kemikD, en: 1.0, topuk: 0.02, sivri: 0.8, tabanY: 0.014 }); });
     }
     // --- BAŞ: yüzsüz koyu maske, ortadan ikiye ayrılan kemik yanak levhaları, eğik iki ışık yarığı ---
     boyunKoy(o, gz, deriA, 1.45); o.loft(hz, { y: [1.541, 1.57, 1.62, 1.68, 1.73, 1.765, 1.7925], dil: 14, off: 0.004, mal: deri, ag: 'bas' });

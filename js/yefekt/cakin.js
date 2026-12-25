@@ -33,14 +33,14 @@ float simsek(vec2 p,float w,float hz,float s,float yog,out float hal){float z=uT
 void main(){float x=vU.x,y=vP.y,m=vU.y,on0=uK*vP.z*1.04-x;if(on0<0.)discard;
  vec4 n=g(vec3(x*.055-uT*.16,m*.10,uS)),n2=g(vec3(x*.17-uT*.55,m*.26+uT*.05,uS+.4));float n3=g(vec3(x*.9,uT*1.3,uS+.2)).r;float h0,h2;
  #if MOD==0
- float ust=(.93+(n2.r-.5)*.09+(n3-.5)*.10)*smoothstep(0.,.45,on0);ust=mix(ust,ust*step(uB*1.1,g(vec3(x*.35,m*.35,uS+.6)).r+.08),step(.001,uB));if(y>ust)discard;
+ float ust=(.93+(n2.r-.5)*.06+(n3-.5)*.03)*smoothstep(0.,.45,on0);ust=mix(ust,ust*step(uB*1.1,g(vec3(x*.35,m*.35,uS+.6)).r+.08),step(.001,uB));if(y>ust)discard;
  float a1=simsek(vec2(x,m),2.6,5.5,.13,.30,h0),a2=simsek(vec2(x+1.3,m),1.35,8.,.57,.52,h2);
  vec3 kom=mix(uC1*.38,uC1*1.45,smoothstep(.25,.85,n.r*.75+n2.g*.35));                                          // kömür rengi, akan plazma
  float ak=smoothstep(.86,.97,n.a)*.22+smoothstep(.88,.97,n2.a)*.40;vec3 c=mix(kom,uC2*.80,ak*(.30+.70*pow(1.-y,1.5)));
  float ds=fract(x/5.8+.5)-.5,dx=abs(ds)*5.8,sk=1.-4.*pow(abs(fract(x/5.8)-.5),2.);float ray=0.,tl=0.;for(int i=0;i<6;i++){float fi=float(i),yy=.10+fi*.155-sk*(.030+.006*fi),hz=fract(x*(.085+.017*fi)-uT*(1.7+.35*fi)+fi*.37);tl=max(tl,smoothstep(.0060,.0030,abs(y-yy)));ray+=smoothstep(.0065,.0015,abs(y-yy))*smoothstep(.35,.98,hz)*(.5+.5*step(.5,fract(fi*.5)));} // ileri akan akım çizgileri
- c+=uC2*(h0*.26+h2*.13);c=mix(c,uC2*.30,tl*.9);c=mix(c,uC2,clamp(ray*.95,0.,1.));c=mix(c,uC3,clamp(a1+a2*.75,0.,1.));
+ c+=uC2*(h0*.18+h2*.08);c=mix(c,uC2*.30,tl*.45);c=mix(c,uC2,clamp(ray*.30,0.,1.));c=mix(c,uC3,clamp(a1+a2*.75,0.,1.));
  {float iz=step(3.05,m)*step(m,3.85),gen=mix(.075,.13+.05*smoothstep(.15,.35,abs(fract(m*7.5)-.5)),iz),dir=smoothstep(gen,gen-.015,dx);vec3 dc=uC1*(.75+1.5*smoothstep(gen,0.,abs(ds*5.8+gen*.35)));dc=mix(dc,mix(uC2*.55,uC3,.35),iz*.75);c=mix(c,dc,dir);c+=uC2*exp(-abs(dx-gen)*16.)*.22*(1.-dir);}
- float dip=exp(-m*2.6),tepe=smoothstep(.055,.0,ust-y);c+=uC2*dip*.55;c=mix(c,uC3,exp(-m*16.)*.85);c=mix(c,mix(uC2,uC3,n3),tepe*.95);c=mix(c,vec3(1.,1.,.94),exp(-on0*2.4)*step(uK,.985));
+ float dip=exp(-m*2.6),tepe=smoothstep(.055,.0,ust-y);c+=uC2*dip*.12;c=mix(c,uC2,exp(-m*16.)*.25);c=mix(c,uC2*.55,tepe*.30);c=mix(c,vec3(1.,1.,.94),exp(-on0*2.4)*step(uK,.985));
  gl_FragColor=vec4(c,1.);
  #else
  float a1=simsek(vec2(x+uS*5.,m),3.4,7.,.31,.55,h0);float kes=smoothstep(0.,.5,on0)*smoothstep(1.,.80,y)*(1.-uB);float a=(a1*.95+h0*.16)*kes*uA;gl_FragColor=vec4(mix(uC2,uC3,a1)*a,a*.25);
@@ -91,7 +91,7 @@ const Y = {
       const yerles = (u) => { nok.forEach((q, i) => u.uYol.value[i].set(...q)); u.uL.value = boy(); u.uR.value = p.r; };
       e.parca('akimduvar', 0, son + .55, (a, u) => yerles(u), (a, u, k, tl) => { u.uK.value = kis(tl / d); u.uB.value = yum(son, son + .5, tl); });
       for (const y of [-1, 1]) e.parca('akimtul', 0, son + .3, (a, u) => { yerles(u); u.uE.value = y; }, (a, u, k, tl) => { u.uE.value = y; u.uK.value = kis(tl / d); u.uB.value = yum(son - .1, son + .25, tl); });
-      e.parca('yanikiz', 0, son + .9, (a, u) => { yerles(u); e.boya(a, e.c.k, e.c.a, e.c.p); }, (a, u, k, tl) => { u.uE.value = .8 * (1 - yum(son, son + .3, tl)); u.uK.value = kis(tl / d); u.uB.value = yum(son, son + .9, tl); });
+      e.parca('yanikiz', 0, son + .9, (a, u) => { yerles(u); e.boya(a, e.c.k, e.c.a, e.c.p); }, (a, u, k, tl) => { u.uE.value = .3 * (1 - yum(son, son + .3, tl)); u.uK.value = kis(tl / d); u.uB.value = yum(son, son + .9, tl); });
       // hattın önünde koşan kıvılcım başı
       arklar(e, 0, d, .07, (yaz, k) => { const q = yol(k), g = yol(Math.max(0, k - .05)); for (let i = 0; i < 7; i++) yaz([q[0], q[1] + e.r(.2, p.r), q[2]], [g[0] + e.r(-1.1, 1.1), g[1] + e.r(0, p.r * .8), g[2] + e.r(-1.1, 1.1)]); }, { ara: .035 });
       e.sur(0, d, (k) => { const q = yol(k); e.pc([q[0], q[1] + p.r * .45, q[2]], [0, 0, 0], { tip: 0, omur: .09, b0: 2.6, b1: 2, c0: e.c.a, eki: 1 }); kivilcim(e, [q[0], q[1] + e.r(.1, 2), q[2]], e.R() < .7 ? 2 : 1, 5, { yer: q[1] + .02 }); });

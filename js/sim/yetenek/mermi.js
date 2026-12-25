@@ -15,14 +15,16 @@ export function hizVer(m, v, hiz) { m.vx = v[0] * hiz; m.vy = v[1] * hiz; m.vz =
 export function yonlendir(m, v, hiz = mermiHiz(m)) { hizVer(m, v, hiz); m.bekleyen = false; m.durdu = false; }
 
 // Fareyi izleme: nişan çizgisinin mermiden biraz ilerisindeki noktaya döner; böylece nişangâha oturur
-function kavisAdim(m, dt, nisan) {
+function kavisAdim(m, dt, nisan, dunya) {
   const k = m.kavis, hiz = mermiHiz(m);
   if (hiz < 1e-6) return;
   const v = [m.vx / hiz, m.vy / hiz, m.vz / hiz];
   if (k.kip === 'sabit') { hizVer(m, yatayDon(v, k.donus * dt), hiz); return; }
   if (!nisan) return;
+  if (k.kip === 'tut' && !nisan.basili && !nisan.sag) return; // tuş ya da sağ tık basılı tutuldukça döner, bırakınca düz gider
   if (k.kip === 'tus' && (m.birakildi ||= !nisan.basili)) return; // bir kez bırakılan yeniden yönlendirilemez
-  const p = [m.x, m.y, m.z], h = ileri(nisan.goz, nisan.yon, uzaklik(nisan.goz, p) + 5);
+  const p = [m.x, m.y, m.z], c = k.kip === 'tut' ? dunya.isin(...nisan.goz, ...nisan.yon, 60) : null; // 'tut': fırlatıldığı andaki gibi nişangâhın değdiği yere; kısa basış yolu saptırmaz
+  const h = ileri(nisan.goz, nisan.yon, Math.max(uzaklik(nisan.goz, p) + 5, k.kip === 'tut' ? c?.t ?? 60 : 0));
   hizVer(m, dondur(v, birim([h[0] - p[0], h[1] - p[1], h[2] - p[2]]), k.donus * dt), hiz);
 }
 
@@ -33,7 +35,7 @@ export function mermiAdim(m, dunya, dt, nisan = null, hedefBul = null) {
   if (m.yas >= m.omur - 1e-9) return 'sure';
   if (m.yapisik) { if (!m.parca?.kalkti) return null; m.yapisik = false; m.parca = null; } // tutunduğu parça kırıldı: düşer
   if (m.bekleyen) return null;
-  if (m.kavis) kavisAdim(m, dt, nisan);
+  if (m.kavis) kavisAdim(m, dt, nisan, dunya);
   if (m.durdu) return m.yerPay ? 'sure' : null;
   if (m.yerPay && m.vy < 0 && dunya.isin(m.x, m.y, m.z, 0, -1, 0, m.yerPay)) return 'sure'; // düşerken yere yaklaşınca patlar
   let sonuc = null, kalan = dt;

@@ -11,6 +11,7 @@ import { kendiligindenAl } from './envanter.js';
 import { Raunt, EVRE } from './raunt.js';
 import { BotGozleri, botOlustur, rauntGorusu } from './bot.js';
 import { varsayilanGezinme } from './gezinme.js';
+import { HILE_YOK } from './hile.js';
 
 export const BEN = 1;
 const SUSTURUCU_MENZIL = 14; // m: susturuculu silah bundan uzakta duyulmaz
@@ -48,16 +49,24 @@ export class Mac {
       for (const i of b.istekleriAl()) w.istek(no, i);
       for (const [tur, ad] of b.alimAl()) r.satinAl(no, tur, ad);
     }
-    this.g = r.once(g); w.once(this.g); return this.g.get(BEN);
+    this.botVer(!!q); this.g = r.once(g); w.once(this.g); return this.g.get(BEN);
+  }
+  // Takımdan silah isteme: 1 numaranın istekleri. İnsanın isteğini 1 sn içinde kimse karşılamazsa parası en çok kalan bot alır
+  silahIste(ad) { return this.r.silahIste(BEN, ad); }
+  silahVer(no) { return this.r.silahVer(BEN, no); }
+  botVer(insanBen) {
+    const { r } = this, bot = (no) => this.botlar.has(no) && !(no === BEN && insanBen); for (const i of [...r.istekler]) {
+      if (bot(i.no) || ++i.t < 60 || i.t % 30) continue; const t = r.kayit.get(i.no).o.takim, l = [...r.kayit.values()].filter((k) => k.o.takim === t && bot(k.no) && k.o.canli).sort((a, b) => b.hesap.kredi - a.hesap.kredi || a.no - b.no); if (l[0]) r.silahVer(l[0].no, i.no);
+    }
   }
   hareket() { // herkes aynı yoldan: w.hareket (duvar, kristal ve oyuncu çarpışması orada)
     let ben = []; for (const k of this.r.kayit.values()) { k.o.silahHiz = yuruHizi(k.silah); const l = this.w.hareket(k.o); if (k.no === BEN) ben = l; } return ben;
   }
-  dusmanlar(o) { const l = []; for (const h of this.w.oyuncular.values()) if (h.canli && !h.tepe && h.takim !== o.takim) l.push({ no: h.no, x: h.h.x, y: h.h.y, z: h.h.z, yaw: h.yaw, comel: h.h.comel, can: h.can }); return l; }
+  dusmanlar(o) { const l = []; for (const h of this.w.oyuncular.values()) if (h.canli && !h.tepe && (h.takim !== o.takim || (this.w.hile.dost && h !== o))) l.push({ no: h.no, x: h.h.x, y: h.h.y, z: h.h.z, yaw: h.yaw, comel: h.h.comel, can: h.can }); return l; }
   atisSesi(o, silah) { this.sesler.push({ tip: 'atis', oyuncu: o.no, x: o.h.x, y: o.h.y, z: o.h.z, menzil: SILAHLAR[silah].susturucu ? SUSTURUCU_MENZIL : undefined }); }
   // Silah hasarının tek kapısı. liste: tek hasar ya da saçma listesi. Alım evresinde null döner.
   vur(kaynak, no, liste, { bolge = 'govde', silah, v = null, duvar = false } = {}) {
-    if (!this.r.hasarAcik) return null; const h = this.w.oyuncu(no), kalkan = h.kalkan > 0; let oldu = false, n = 0; this.sonVurus.set(no, { kaynak, silah, kafa: bolge === 'kafa', duvar, v });
+    if (!this.r.hasarAcik || this.w.kafaDisi({ tur: 'silah', bolge })) return null; const h = this.w.oyuncu(no), kalkan = h.kalkan > 0; let oldu = false, n = 0; this.sonVurus.set(no, { kaynak, silah, kafa: bolge === 'kafa', duvar, v });
     for (const q of [].concat(liste)) { if (!h.canli) break; const e = this.w.hasarUygula(no, q, { kaynak, tur: 'silah', bolge }); n += q; oldu = e.oldu; }
     return { oldu, n, kalkan, kirildi: kalkan && h.kalkan <= 0 };
   }
@@ -82,7 +91,7 @@ export class Mac {
   savur(o, e) {
     const a = [o.h.x, gozY(o.h), o.h.z], l = this.dusmanlar(o), isabetler = [];
     for (const f of [0, 0.16, -0.16, 0.3, -0.3]) { const y = mermiYolu(this.w.carp, a, e.yaw + f, e.pitch, l, e.menzil), q = y.isabet; if (!q || q.delik) continue; const arka = Math.cos(q.hedef.yaw - o.yaw) > 0.5, s = this.vur(o.no, q.hedef.no, e.hasar * (arka ? 2 : 1), { silah: 'bicak', v: y.v }); if (s) isabetler.push({ no: q.hedef.no, bolge: 'govde', nokta: q.nokta, v: y.v, ...s }); break; }
-    return { tip: 'savur', no: o.no, silah: 'bicak', a, isabetler };
+    return { tip: 'savur', no: o.no, silah: 'bicak', agir: !!e.agir, sira: e.sira || 0, a, isabetler }; // sira: savurma çeşidi (çizim)
   }
   sonra() {
     const dunya = this.w.sonra(), raunt = this.r.sonra(dunya); this.olaylar = dunya;
@@ -97,6 +106,6 @@ export class Mac {
   // Skor tablosu satırları (takım içinde leşe göre)
   tablo(takim) { return [...this.kisi.values()].filter((k) => k.takim === takim).map((k) => { const q = this.kayit(k.no); return { ...k, ben: k.no === BEN, les: q.les, olum: q.olum, kurma: q.kurma, cozme: q.cozme, kredi: q.hesap.kredi, canli: q.o.canli, can: q.o.can, silah: q.silah.yuva[1] || q.silah.yuva[2], tasiyor: this.r.spike.tasiyan === k.no }; }).sort((a, b) => b.les - a.les || a.olum - b.olum || a.no - b.no); }
   // Dünyayı antrenmana geri verir
-  kapat() { for (const p of this.r.bariyerler) this.w.carp.cikar(p); this.r.bariyerler = []; this.w.temizle(); this.w.kilitli = false; for (const no of this.kisi.keys()) this.w.oyuncular.delete(no); this.yer.length = 0; }
+  kapat() { for (const p of this.r.bariyerler) this.w.carp.cikar(p); this.r.bariyerler = []; this.w.temizle(); this.w.kilitli = false; this.w.hile = HILE_YOK; for (const no of this.kisi.keys()) this.w.oyuncular.delete(no); this.yer.length = 0; }
 }
 export { D as DUGME };

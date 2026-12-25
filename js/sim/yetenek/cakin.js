@@ -2,7 +2,7 @@
 // Koşu durumu o.hy.kos: {pil, on, t: tuş basılı süresi, hak: kayma hakkı, p: önceki adımın tuşları, ara: havada istenen kaymanın kalan süresi}. Pil raunt içinde o.pil'de yaşar.
 import { ADIM, HAREKET as H } from '../ayar.js';
 import { DUGME as D } from '../girdi.js';
-import { hareketAdim } from '../hareket.js';
+import { boy, cekimi, hareketAdim } from '../hareket.js';
 import { mermiAt } from '../silah.js';
 import { DURUM, harca } from './durum.js';
 import { kisit } from './durum-etkisi.js';
@@ -11,6 +11,7 @@ import { YETENEK_DUGME } from './girdi.js';
 import { bakis, goz } from './hedefleme.js';
 import { ileri } from './vektor.js';
 
+const YON = D.ileri | D.geri | D.sol | D.sag;
 const kosuTanimi = (o) => (o.set?.E?.tur === 'simsekKosu' ? o.set.E : null);
 export const cakinMi = (o) => !!kosuTanimi(o);
 export const kosuyor = (o) => !!o?.hy?.kos?.on;
@@ -20,45 +21,51 @@ export const pilOrani = (o) => (o.hy.kos?.pil ?? o.pil ?? 100) / (o.set.pasif?.a
 // Her hareket adımının başında. serbest: kısıtlayan etki yok. Dönen: koşarken kullanılacak hız ya da 0.
 export function kosuAdim(o, g, serbest, olaylar) {
   const t = kosuTanimi(o); if (!t) return 0;
-  const p = o.set.pasif, k = o.hy.kos ||= { pil: o.pil ?? p.azami, on: false, t: 0, hak: o.yuva?.E?.hak || 0, p: g.d, ara: 0 }, yeni = g.d & ~k.p, birak = k.p & ~g.d, d = o.h, E = YETENEK_DUGME.E;
-  k.p = g.d; k.yut = false;
+  const p = o.set.pasif, k = o.hy.kos ||= { pil: o.pil ?? p.azami, on: false, t: 0, hak: o.yuva?.E?.hak || 0, p: g.d, ara: 0 }, yeni = g.d & ~k.p, dolu = () => { if (o.yetSinirsiz) { k.pil = p.azami; k.hak = o.set.E.hak; } } /* hile: host ve konuk aynı yerden doldurur */, birak = k.p & ~g.d, d = o.h, E = YETENEK_DUGME.E;
+  k.p = g.d; k.yut = false; dolu();
   const yaz = (on, neden) => { if (k.on === on) return; k.on = on; olaylar.push(on ? { tip: 'kosuBasladi', pil: k.pil } : { tip: 'kosuBitti', neden }); };
   if (!serbest) { yaz(false, 'etki'); k.ara = 0; } else {
     if (yeni & E) { if (k.on) yaz(false, 'tus'); else if (k.pil >= t.enAzPil) { k.t = 0; yaz(true); } }
     else if (g.d & E) k.t += ADIM;
     if (birak & E && k.on && k.t > t.tut) yaz(false, 'tus'); // kısa dokunuş aç / kapa, uzun basış bırakınca biter
-    if (k.on && yeni & (D.nisan | D.comel)) k.ara = t.kayma.tampon; // koşarken sağ tık ya da çömelme: kay
+    if ((k.on || (kayiyor(o) && !o.hy.atilma.ates)) && yeni & (D.nisan | D.comel)) k.ara = t.kayma.tampon; // koşarken sağ tık ya da çömelme: kay; kayarken basılırsa ikinci kayma birincinin ucuna eklenir
     else if (yeni & D.ates) yaz(false, 'ates'); // tetik silahı aynı adımda geri getirir
     if (k.ara > 0) {
       k.ara = Math.max(0, k.ara - ADIM);
-      if (d.yerde && k.hak > 0 && !o.kilitli) {
+      if (d.yerde && k.hak > 0 && !o.hy.atilma) {
         k.ara = 0; k.hak--; k.yut = true; /* kaymayı başlatan sağ tık gezi açmasın */ const yon = tusYonu(g.d, o.yaw); yaz(false, 'kayma');
         o.hy.atilma = { yon, kalan: t.kayma.sure, hiz: t.kayma.hiz[0], kay: 1 }; o.hy.capa = null; olaylar.push({ tip: 'kaymaBasladi', yon });
       }
     }
   }
   const yuruyor = g.d & (D.ileri | D.geri | D.sol | D.sag);
-  if (k.on && yuruyor) { k.pil = Math.max(0, k.pil - p.harcama * ADIM); if (k.pil <= 0) yaz(false, 'pil'); }
+  if (k.on && yuruyor && !(g.d & D.yuru)) { k.pil = Math.max(0, k.pil - p.harcama * ADIM); if (k.pil <= 0) yaz(false, 'pil'); }
   else if (!k.on && !o.hy.atilma) k.pil = Math.min(p.azami, k.pil + p.dolum * ADIM);
-  o.pil = k.pil;
+  const sessiz = k.on && !!(g.d & D.yuru); // koşarken Shift: koşu kapanmaz, sesi ve şimşeği kesilir; bırakınca geri gelir
+  if (sessiz !== !!k.sessiz) { k.sessiz = sessiz; if (k.on) olaylar.push(sessiz ? { tip: 'kosuBitti', neden: 'sessiz' } : { tip: 'kosuBasladi', pil: k.pil }); }
+  dolu(); o.pil = k.pil;
   return k.on ? t.hiz : 0;
 }
 
 // Kayma: yerçekimli, hızı sürerken azalır; zıplamak kaymayı keser ama hızı taşır.
 export function kaymaAdim(o, g, w, silahHiz, olaylar, carpan) {
   const d = o.h, a = o.hy.atilma, t = kosuTanimi(o)?.kayma; if (!t) { o.hy.atilma = null; return; }
+  if (g.d & YON) { // yön tuşu ve bakışla hafif kavis
+    const [x, z] = tusYonu(g.d, o.yaw), [ax, az] = a.yon, aci = Math.atan2(ax * z - az * x, ax * x + az * z); if (Math.abs(aci) < 1.9) { const b = Math.max(-t.donus * ADIM, Math.min(t.donus * ADIM, aci)), c = Math.cos(b), s = Math.sin(b); a.yon = [ax * c - az * s, ax * s + az * c]; }
+  }
   const f = Math.max(0, a.kalan / t.sure), hiz = (t.hiz[1] + (t.hiz[0] - t.hiz[1]) * f) * carpan;
   if (g.d & D.ates) a.ates = 1;
-  const bitir = (carpti, kalan) => { o.hy.atilma = null; const k = o.hy.kos; if (!carpti && !a.ates && k && !k.on && k.pil >= kosuTanimi(o).enAzPil && g.d & D.ileri) { k.on = true; olaylar.push({ tip: 'kosuBasladi', pil: k.pil }); } d.vx = a.yon[0] * kalan; d.vz = a.yon[1] * kalan; olaylar.push({ tip: 'hareketBitti', tur: 'kayma', carpti }); };
+  const bitir = (carpti, kalan) => { o.hy.atilma = null; const k = o.hy.kos; if (!a.ates && k && !k.on && k.pil >= kosuTanimi(o).enAzPil && g.d & YON) { k.on = true; olaylar.push({ tip: 'kosuBasladi', pil: k.pil }); } d.vx = a.yon[0] * kalan; d.vz = a.yon[1] * kalan; olaylar.push({ tip: 'hareketBitti', tur: 'kayma', carpti }); };
   if (g.d & D.zipla && !d.zipBasili && d.yerde) { bitir(false, hiz * t.zipla); hareketAdim(d, g, w, silahHiz, olaylar); return; }
-  d.zipBasili = !!(g.d & D.zipla); d.comel = Math.min(1, d.comel + ADIM / 0.12); a.kalan -= ADIM;
-  const yerdeydi = d.yerde, vy = yerdeydi ? 0 : Math.max(-H.azamiDusme, d.vy - H.yercekimi * ADIM), c = tasi(d, a.yon[0] * hiz, vy, a.yon[1] * hiz, ADIM, w);
+  d.zipBasili = !!(g.d & D.zipla); // son anlarda doğrulur: kayma bitince çömelik kalırsa hız 12'den 5'e çakılıyordu
+  if (a.kalan > t.kalkis || w.tavan(d.x, d.z, H.yaricap - 0.02, d.y + boy(d)) < d.y + H.boy) d.comel = Math.min(1, d.comel + ADIM / 0.12); else d.comel = Math.max(0, d.comel - ADIM / t.kalkis); a.kalan -= ADIM;
+  const yerdeydi = d.yerde, vy = yerdeydi ? 0 : Math.max(-H.azamiDusme, d.vy - cekimi(d) * ADIM), c = tasi(d, a.yon[0] * hiz, vy, a.yon[1] * hiz, ADIM, w);
   d.vx = c.vx; d.vz = c.vz; d.vy = d.yerde ? 0 : c.vy; if (d.yerde || yerdeydi) d.tepeY = d.y;
   if (c.duvar > hiz * 0.6) bitir(true, 0); else if (a.kalan <= 1e-6) bitir(false, t.cikis * carpan);
 }
 
 // Host: kayma hakkı yuvada durur, tahmin için hy'ye yansır
-export function kosuEsitle(w, o) { if (cakinMi(o)) { o.kilitli = w.kilitli; if (o.hy.kos) o.hy.kos.hak = o.yuva.E?.hak || 0; } }
+export function kosuEsitle(w, o) { if (cakinMi(o)) { if (o.hy.kos) o.hy.kos.hak = o.yuva.E?.hak || 0; } }
 export function kosuOlayi(w, o, e) { // hareket adımının olayı -> dünya olayı ve öbür oyunculara görünen etki
   if (e.tip === 'kosuBasladi') { w.etkiVer(o, 'simsek', 60, {}, { sahip: o.no }); w.olay('kosuBasladi', { oyuncu: o.no }); }
   else if (e.tip === 'kosuBitti') { w.etkiKaldir(o, 'simsek'); w.olay('kosuBitti', { oyuncu: o.no, neden: e.neden }); }

@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const ELD = new THREE.MeshStandardMaterial({ color: '#3a3f45', roughness: 0.78, metalness: 0.05 }), DERI = new THREE.MeshStandardMaterial({ color: '#8a5a3a', roughness: 0.7 }), KOL = new THREE.MeshStandardMaterial({ color: '#c9b896', roughness: 0.92 }), SERIT = new THREE.MeshStandardMaterial({ color: '#d9762f', roughness: 0.7 });
 // Silah tutan eldiven seçili karakterin rengini alır
 const _r = new THREE.Color();
-export function elRengi(ana, ikinci) { ELD.color.set(ana).lerp(_r.set('#23272c'), 0.62); KOL.color.set(ana).lerp(_r.set('#8b8a86'), 0.45); SERIT.color.set(ikinci || ana); }
+export function elRengi(ana, ikinci, kimlik) { if (kimlik === 'cakin') { ELD.color.set('#1b1d22'); KOL.color.set('#24272d'); SERIT.color.set('#c8702e'); return; } /* yalıtkan siyah kol + bakır bant: koşudaki kollarla aynı */ ELD.color.set(ana).lerp(_r.set('#23272c'), 0.62); KOL.color.set(ana).lerp(_r.set('#8b8a86'), 0.45); SERIT.color.set(ikinci || ana); }
 const Y = new THREE.Vector3(0, 1, 0);
 function kapsul(a, b, r, r2 = r) { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), u = d.length(), l = [new THREE.CylinderGeometry(r2, r, u, 10, 1, true), new THREE.SphereGeometry(r, 10, 6).translate(0, -u / 2, 0), new THREE.SphereGeometry(r2, 10, 6).translate(0, u / 2, 0)]; const g = mergeGeometries(l); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Y, d.normalize())); g.translate(...A.add(B).multiplyScalar(0.5).toArray()); return g; }
 const ag = (l, m) => { const x = new THREE.Mesh(mergeGeometries(l), m); x.frustumCulled = false; return x; };

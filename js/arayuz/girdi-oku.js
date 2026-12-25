@@ -12,7 +12,7 @@ export class Girdi {
     this.b = new Set(); this.kod = new Set(); this.kuyruk = []; this.ara = false; this.teker = 0; this.vur = 0; this.acik = false; this.menude = false; this.yaw = 0; this.pitch = 0; this.fx = this.fy = 0; this.zum = 1; this.olay = olay;
     const ad = (kod) => Object.keys(ayar.tus).find((k) => ayar.tus[k].includes(kod));
     const kes = (e) => { if (this.acik && e.cancelable) e.preventDefault(); };
-    const bas = (kod, e) => { if (!this.acik || (this.menude && kod.startsWith('Fare'))) return; kes(e); if (e.repeat) return; const a = ad(kod); if (!a || (this.menude && YET.includes(a))) return; this.kod.add(kod); if (a.startsWith('silahS') || a === 'silahOnceki') this.tetik(a); else if (BIT[a]) { this.b.add(a); this.vur |= BIT[a]; } olay(a, true); };
+    const bas = (kod, e) => { if (!this.acik || (this.menude && kod.startsWith('Fare'))) return; kes(e); if (e.repeat) return; const a = ad(kod); if (!a || (this.menude && YET.includes(a) && !this.menuYetenek?.(a))) return; /* alım menüsü açıkken yetenek tuşu menüyü kapatıp yeteneği kullanır */ this.kod.add(kod); if (a.startsWith('silahS') || a === 'silahOnceki') this.tetik(a); else if (BIT[a]) { this.b.add(a); this.vur |= BIT[a]; } olay(a, true); };
     const birak = (kod) => { this.kod.delete(kod); const a = ad(kod); if (a && !ayar.tus[a].some((k) => this.kod.has(k))) { this.b.delete(a); if (this.acik) olay(a, false); } };
     addEventListener('keydown', (e) => { if (e.code !== 'Escape') bas(e.code, e); }); addEventListener('keyup', (e) => { kes(e); birak(e.code); });
     // yan düğmeler tarayıcıda geri/ileri gitmesin

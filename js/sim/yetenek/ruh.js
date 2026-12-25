@@ -1,7 +1,7 @@
 // YAS'ın kuralları: ruhlar, geçici kalkan, son nefes hayaleti, mezar sütunları. Sayılar kadro.js'te.
 // Dünya kayıtları: w.olumler (bu rauntun ölüm noktaları), w.ruhlar, w.hayaletler, w.sutunlar.
 import { ADIM } from '../ayar.js';
-import { AZAMI_CAN } from './kadro.js';
+import { azamiCan } from './kadro.js';
 import { RET } from './olaylar.js';
 import { gorunmezMi, kisit } from './durum-etkisi.js';
 import { govde } from './hareket-yetenek.js';
@@ -46,8 +46,8 @@ export function ruhTopla(w, o) { // etkileşim tuşu: bakılan ruh, görüş hat
 
 // Can verir; 100'ü aşan bölüm geçici kalkana döner. Dönen: gerçekten kazanılan.
 export function canVer(o, n, tasma = null) {
-  const cana = Math.max(0, Math.min(n, AZAMI_CAN - o.can));
-  o.can += cana; if (AZAMI_CAN - o.can < 1e-6) o.can = AZAMI_CAN;
+  const cana = Math.max(0, Math.min(n, azamiCan(o) - o.can));
+  o.can += cana; if (azamiCan(o) - o.can < 1e-6) o.can = azamiCan(o);
   if (!tasma) return cana;
   const fazla = Math.max(0, Math.min(n - cana, tasma.sinir - o.gecici));
   if (fazla > 0) { o.gecici += fazla; o.geciciT = tasma.bekle; o.geciciSonme = tasma.sonme; }

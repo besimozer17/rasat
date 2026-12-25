@@ -82,7 +82,7 @@ export class HostOturum {
   cikar(id) { if (id === this.ben.id) return; for (const q of [...this.baglar.values()]) if (q.uye === id) this.kes(q.b, 'ret', { neden: 'cikarildin' }); this.ayrildi(id); }
   baslat() {
     const neden = this.oda.engel(); if (neden) return { ok: false, neden }; const tohum = this.tohum ?? (crypto.getRandomValues(new Uint32Array(1))[0] % 1e9) + 1, z = this.oda.kadro(tohum); // sabit tohum yalnız testte
-    this.oda.evre = 'macta'; this.ayarMac = { ...z, tohum, harita: this.oda.ayar.harita, ayar: { kazan: this.oda.ayar.kazan } }; for (const k of z.kadro) { const u = k.uye && this.uyeDurum.get(k.uye); if (u) Object.assign(u, { no: k.no, yuklu: false }); }
+    this.oda.evre = 'macta'; this.ayarMac = { ...z, tohum, harita: this.oda.ayar.harita, ayar: { kazan: this.oda.ayar.kazan, hile: { ...this.oda.ayar.hile } } }; for (const k of z.kadro) { const u = k.uye && this.uyeDurum.get(k.uye); if (u) Object.assign(u, { no: k.no, yuklu: false }); }
     for (const q of this.baglar.values()) { const u = this.uyeDurum.get(q.uye); if (u?.no) this.yolla(q.b, 'basla', { ...this.ayarMac, ben: u.no }); }
     this.odaYay(); this.olay.mac?.({ ...this.ayarMac, ben: 1 }); return { ok: true };
   }
@@ -123,7 +123,7 @@ export class HostOturum {
     const kisi = [], etki = (e) => [e.tur, e.anahtar, e.siddet, e.carpan, e.bonus, e.gorus, e.kalan > 0.5 ? Math.round((m.tik + e.kalan * 60) / 6) : 0];
     for (const { o } of m.r.kayit.values()) { const v = { oyuncu: o.no, elde: o.elde, etkiler: o.etkiler, ruh: o.ruh, gecici: Math.ceil(o.gecici), diriliyor: !!o.diriliyor, donma: !!o.donma, tepe: o.tepe && { evre: o.tepe.evre, kalan: o.tepe.kalan, x: o.tepe.x, y: o.tepe.y, z: o.tepe.z, yaw: o.tepe.yaw } }; kisi.push(['k' + o.no, JSON.stringify([o.elde, o.etkiler.map(etki), o.ruh, v.gecici, v.diriliyor, v.donma, o.tepe?.evre]), v]); }
     const tab = {}; for (const t of m.r.takimlar) tab[t] = [...m.kisi.values()].map((k) => { const q = m.kayit(k.no), dost = k.takim === t; return { oyuncu: k.no, l: q.les, o: q.olum, a: k.asist, u: q.kurma, c: q.cozme, b: m.botlar.has(k.no) ? 1 : 0, ...(dost ? { kr: q.hesap.kredi, s: q.silah.yuva.map((s) => SILAH_LISTE.indexOf(s)) } : {}) }; });
-    const oz = {}; for (const t of m.r.takimlar) { const z = m.ozetler[t], s = z.spike; oz[t] = [JSON.stringify([z.evre, z.raunt, z.skor, z.saldiran, z.uzatma, z.canli, z.sonuc, z.kazanan, s.durum, s.tasiyan, s.durum === 'tasiniyor' ? 0 : [s.x, s.y, s.z], s.bolge, s.kayit, s.islem && [s.islem.oyuncu, s.islem.tur, s.islem.yetisir], z.kureler.map((q) => [q.alindi, q.oyuncu]), Math.floor(m.tik / 60)]), z]; } // saniyede bir de saat eşitlenir
+    const oz = {}; for (const t of m.r.takimlar) { const z = m.ozetler[t], s = z.spike; oz[t] = [JSON.stringify([z.evre, z.raunt, z.skor, z.saldiran, z.uzatma, z.canli, z.sonuc, z.kazanan, z.istekler, s.durum, s.tasiyan, s.durum === 'tasiniyor' ? 0 : [s.x, s.y, s.z], s.bolge, s.kayit, s.islem && [s.islem.oyuncu, s.islem.tur, s.islem.yetisir], z.kureler.map((q) => [q.alindi, q.oyuncu]), Math.floor(m.tik / 60)]), z]; } // saniyede bir de saat eşitlenir
     return { kisi, tab, oz };
   }
   bolumler(m, u, o, ortak) {

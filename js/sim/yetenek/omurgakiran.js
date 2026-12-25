@@ -28,6 +28,7 @@ export function tepeBaslat(w, o, s, t) {
 }
 // Yalnız tepedekinin gördüğü canlı konumlar (duvar, duman ve görünmezlik saklamaz). Yankı, sahibi gibi bildirilir.
 export function tepeGorusu(w, no) {
+  if (w.kilitli) return []; // alım evresinde bariyerin ötesi görünmez
   const o = w.oyuncu(no); if (o?.tepe?.evre !== 'tepede') return [];
   return [...[...w.oyuncular.values()].filter((h) => dusmanMi(o.takim)(h) && !h.tepe).map((h) => ({ oyuncu: h.no, x: h.h.x, y: h.h.y, z: h.h.z, yaw: h.yaw })),
     ...w.kopyalar.filter((k) => !k.bitti && k.takim !== o.takim).map((k) => ({ oyuncu: k.sahip, x: k.x, y: k.y, z: k.z, yaw: k.yaw }))];

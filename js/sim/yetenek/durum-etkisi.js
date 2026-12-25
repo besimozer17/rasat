@@ -6,7 +6,7 @@ import { birim, derece, fark, uz } from './vektor.js';
 export const ETKI = {
   kor: { ad: 'Kör' },
   yakinGorus: { ad: 'Kısa görüş', sesBoguk: true, sagir: true },
-  sersem: { ad: 'Sersem', hiz: 0.5, atis: 0.6, sesBoguk: true, isabetEk: 3, nisanKapali: true, atilma: 0.5 },
+  sersem: { ad: 'Sersem', hiz: 0.4, atis: 0.5, sesBoguk: true, isabetEk: 4.5, nisanKapali: true, atilma: 0.4 },
   yavas: { ad: 'Yavaşlamış' }, // 'agir' taşıyanı (Ağır Kristal) zıplamayı, havadaki hızı ve atılmayı da düşürür
   savunmasiz: { ad: 'Savunmasız', hasarCarpan: 2 }, // aldığı bütün hasar iki kat (şu an veren yetenek yok)
   bastirilmis: { ad: 'Bastırılmış', yetenekKilidi: true }, // yetenek kullanamaz, elindeki düşer; başlamış geçiş sürer (şu an veren yok)
@@ -35,6 +35,8 @@ export const ETKI = {
   curume: { ad: 'Çürüyor' }, // can erir, etki bitmeden geri döner (tutsu.js yürütür)
   kul: { ad: 'Kül', hasarAlmaz: true, atesKilidi: true, yetenekKilidi: true, islemYok: true }, // Tütsü dönüyor: yürür, vurulamaz, vuramaz
   kulBorcu: { ad: 'Kül Borcu' }, // süresi dolmadan leş ya da pay bulamazsa yeniden ölür
+  atilmaHazir: { ad: 'Atılma hazır', hazirlik: true }, // Poyraz: ikinci basışı bekliyor · hazirlik: hazırda bekleyen yetenek, rozet çizilmez (yuvasında görünür)
+  yanindaHazir: { ad: 'Yanında', hazirlik: true }, // Vektör: cisim omzunda bekliyor; anahtar: yuva
   gorunmez: { ad: 'Görünmez' }, // ateş ve yetenek yalnız gerçekten görünmezken kilitlidir (gorunmezMi)
 };
 
@@ -47,6 +49,10 @@ export function bicimi(o) { if (!o?.canli) return null; for (const e of o.etkile
 
 // Hasar alınca (belirT) ya da spike işlemi sürerken görünmezlik geçici olarak kalkar
 export const gorunmezMi = (o) => o.belirT <= 0 && !o.spikeIslemde && o.etkiler.some((e) => e.tur === 'gorunmez');
+
+// Sersemken nişan kendiliğinden yumuşakça gezinir. t: sn, guc 0..1. Dönen: bakışa eklenecek [yaw, pitch] (radyan); çağıran iki kare arasındaki farkı ekler.
+export const SERSEM_DONUS = 0.55; // sersemken fare hassasiyeti çarpanı
+export const sersemSalinim = (t, guc) => [(Math.sin(t * 2.1) * 0.65 + Math.sin(t * 3.7 + 1) * 0.35) * 0.028 * guc, (Math.sin(t * 2.9 + 0.6) * 0.7 + Math.sin(t * 1.3) * 0.3) * 0.014 * guc];
 
 // Dönen: {etki, yeni}. 'yeni' yalnız etki yokken true; tazelemede olay yayılmaz.
 export function etkiVer(o, tur, kalan, veri = {}) {

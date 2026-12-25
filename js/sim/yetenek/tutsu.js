@@ -4,7 +4,7 @@ import { ADIM } from '../ayar.js';
 import { boy } from '../hareket.js';
 import { DURUM, hazirMi } from './durum.js';
 import { etkiBul } from './durum-etkisi.js';
-import { AZAMI_CAN } from './kadro.js';
+import { azamiCan } from './kadro.js';
 import { RET } from './olaylar.js';
 import { iptalEt } from './yetenekler.js';
 import { sinirla, uzaklik } from './vektor.js';
@@ -34,14 +34,14 @@ export function curut(w, p, t, b) {
   w.olay('patlama', { ornek: b.ornek, tur: 'curume', sahip: b.sahip, x: p[0], y: p[1], z: p[2], r: t.r, tohum: w.tohumla(b.ornek) });
   for (const o of w.oyuncular.values()) {
     if (!o.canli || o.tepe) continue; const h = o.h; if (uzaklik(p, [h.x, sinirla(p[1], h.y, h.y + boy(h)), h.z]) > t.r || ![0.25, boy(h) / 2, boy(h) - 0.1].some((y) => w.carp.goruyor(p, [h.x, h.y + y, h.z]))) continue;
-    const e = etkiBul(o, 'curume'); if (e) { e.kalan = e.sure = t.sure; e.hedef = Math.min(t.can + e.alinan, AZAMI_CAN - 1); } else w.etkiVer(o, 'curume', t.sure, { hedef: t.can, alinan: 0, hiz: t.hiz, donus: t.donus }, b);
+    const e = etkiBul(o, 'curume'); if (e) { e.kalan = e.sure = t.sure; e.hedef = Math.min(t.can + e.alinan, azamiCan(o) - 1); } else w.etkiVer(o, 'curume', t.sure, { hedef: t.can, alinan: 0, hiz: t.hiz, donus: t.donus }, b);
     if (olen && o.takim !== olen.takim) yaraYaz(w, o.no, olen.no);
   }
 }
 function curumeAdim(o) {
   const e = etkiBul(o, 'curume'); if (!e) return;
   if (e.kalan > e.donus) { const n = Math.min(e.hiz * ADIM, e.hedef - e.alinan, Math.max(0, o.can - 1)); if (n > 0) { o.can -= n; e.alinan += n; } return; }
-  const n = Math.min(e.alinan, e.alinan * ADIM / Math.max(ADIM, e.kalan)); e.alinan -= n; o.can = Math.min(AZAMI_CAN, o.can + n); if (AZAMI_CAN - o.can < 1e-6) o.can = AZAMI_CAN;
+  const n = Math.min(e.alinan, e.alinan * ADIM / Math.max(ADIM, e.kalan)); e.alinan -= n; o.can = Math.min(azamiCan(o), o.can + n); if (azamiCan(o) - o.can < 1e-6) o.can = azamiCan(o);
 }
 
 // --- öldürme payı: bu yaşamda hasar veren herkes

@@ -2,7 +2,7 @@
 // Kullanım:  efekt.bagla(sahne, renderer, kamera) → efekt.oynat(sahne, 'kor_c', {konum, yon, takim, tohum}) → her karede efekt.guncelle(dt)
 import * as THREE from 'three';
 import * as G from './golge.js';
-import { nesneGeo, siluetGeo, kristalGeo } from './nesne.js';
+import { nesneGeo, siluetGeo, kristalGeo, elKuresi, NESNE_AD } from './nesne.js';
 
 export const hex = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 export function rastgele(t) { let a = t >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let x = a; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
@@ -45,9 +45,9 @@ export const TUR = {
 };
 ['alev', 'don', 'devre', 'tehlike', 'leke', 'basinc', 'isik', 'gecit', 'perdeyer', 'hale', 'mezar', 'feryat', 'hafif', 'bataklik', 'elektrik'].forEach((a, i) => { TUR['z_' + a] = ['kare', G.V_DUZ, G.F_ZEMIN, { ...ON, defines: { MOD: i }, polygonOffset: true, polygonOffsetFactor: -2 - i * .1, polygonOffsetUnits: -2 }, i === 4 ? 1 : 2]; });
 ['isin', 'ruzgar', 'sifa', 'perde', 'huzme', 'ruh', 'koni', 'hortum'].forEach((a, i) => { TUR['s_' + a] = [a === 'koni' ? 'koni' : a === 'hortum' ? 'huni' : 'silindir', G.V_DUZ, G.F_SUTUN, { ...ON, ...CIFT, defines: { MOD: i } }, 6]; });
-const NESNE_AD = ['canta', 'robot', 'bomba', 'mini', 'roket', 'yakici', 'cihaz', 'bicak', 'disk', 'ayna', 'cekirdek', 'kristal', 'sarj', 'buhurdan'];
+TUR.elkure = ['elkure', '', '', {}, 0]; // elde tutulan enerji küresi (nesne.js elKuresi)
 for (const a of NESNE_AD) TUR['n_' + a] = ['n_' + a, G.V_NESNE, G.F_NESNE, {}, 0];
-export const COK = { patlak: 3, ark: 2, icme: 2, ruh: 2, ip: 2, z_mezar: 2, duman: 3, tul: 3, z_hale: 3, patlama: 3, kabuk: 2, serit: 4, govde: 3, cam: 5, vurgu: 2, z_gecit: 2, s_isin: 2, z_isik: 2, dalga: 2, kati: 2, enerji: 2, yansima: 2, z_leke: 2, z_basinc: 2, s_ruzgar: 2, halka: 3 };
+export const COK = { elkure: 2, patlak: 3, ark: 2, icme: 2, ruh: 2, ip: 2, z_mezar: 2, duman: 3, tul: 3, z_hale: 3, patlama: 3, kabuk: 2, serit: 4, govde: 3, cam: 5, vurgu: 2, z_gecit: 2, s_isin: 2, z_isik: 2, dalga: 2, kati: 2, enerji: 2, yansima: 2, z_leke: 2, z_basinc: 2, s_ruzgar: 2, halka: 3 };
 export const ORNEKLI = { halka: 8, kristal: 48, z_mezar: 8, s_ruh: 8, vurgucok: 8 };
 
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(), _sf = new THREE.Vector2();
@@ -73,7 +73,7 @@ export class EfektMotoru {
   constructor() { this.kok = new THREE.Group(); this.kok.name = 'yetenek-efektleri'; this.havuz = {}; this.geo = {}; this.etkiler = []; this.kalite = 'yuksek'; this.R = rastgele(7); this.sars = 0; this.sarsV = new THREE.Vector3(); this.t = 0; this.ses = null; this.tanimlar = {}; this.uretilen = 0; this.aktifParca = 0; this.bakan = 'dost'; this.sessiz = false; this.kare = 0; this.kopya = -1; this.arkaU = { value: null }; this.ekU = { value: new THREE.Vector2(1, 1) }; }
   get hazir() { return !!this.par; }
   kur() { if (this.par) return; this.guru = { value: gurultu3B() }; this.arkaU.value = new THREE.FramebufferTexture(1, 1); this.par = new Parcaciklar(this); this.kok.add(this.par.ag); this.kaliteAyarla(this.kalite);
-    this.ekranU = { uKor: 0, uYan: 0, uIyi: 0, uSer: 0, uSis: 0, uAyna: 0, uKilit: 0, uHiz: 0, uBog: 0, uRuh: 0, uOmur: 0, uIzl: 0, uSus: 0, uKorC: new THREE.Vector3(1, 1, 1), uKorY: new THREE.Vector2() };
+    this.ekranU = { uKor: 0, uYan: 0, uIyi: 0, uSer: 0, uSis: 0, uAyna: 0, uKilit: 0, uHiz: 0, uBog: 0, uRuh: 0, uOmur: 0, uIzl: 0, uSus: 0, uRuz: 0, uAtl: 0, uDon: 0, uKorC: new THREE.Vector3(1, 1, 1), uKorY: new THREE.Vector2() };
     const m = this.malzeme(G.V_EKRAN, G.F_EKRAN, { ...ON, depthTest: false, arka: 2, u: this.ekranU }), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
     this.ekran = new THREE.Mesh(g, m); this.ekran.frustumCulled = false; this.ekran.renderOrder = 1000; this.ekran.visible = false; this.ekran.onBeforeRender = (r) => { if (m.uniforms.uSer.value > .001 || m.uniforms.uAyna.value > .001) this.arkaKopya(r, true); }; this.kok.add(this.ekran); }
   bagla(sahne, renderer, kamera) { this.kur(); if (this.kok.parent !== sahne) sahne.add(this.kok); this.renderer = renderer || this.renderer; this.kamera = kamera || this.kamera; return this; }
@@ -85,10 +85,11 @@ export class EfektMotoru {
   geometri(ad) { return this.geo[ad] ??= ({ kure: () => new THREE.IcosahedronGeometry(1, 14), kare: () => { const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); return g; }, silindir: () => { const g = new THREE.CylinderGeometry(1, 1, 1, 40, 1, true); g.translate(0, .5, 0); return g; }, huni: () => { const L = []; for (let i = 0; i <= 14; i++) { const y = i / 14; L.push(new THREE.Vector2(.12 + .88 * Math.pow(y, 1.5), y)); } return new THREE.LatheGeometry(L, 40); }, koni: () => { const g = new THREE.CylinderGeometry(1, .02, 1, 40, 1, true); g.translate(0, .5, 0); g.rotateX(-Math.PI / 2); return g; }, serit2: () => new THREE.PlaneGeometry(1, 1, 56, 8), izserit: () => new THREE.PlaneGeometry(1, 1, 126, 1), halka: () => new THREE.PlaneGeometry(2, 2), kristal: kristalGeo, siluet: siluetGeo,
     serit: () => { const P = [], I = []; for (let i = 0; i < 24; i++) { P.push(i, 0, 0, i, 1, 0); if (i < 23) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); return g; } }[ad] || (() => nesneGeo(ad.slice(2))))(); }
   yeni(tur) { const [ga, v, f, ay, sira] = TUR[tur], m = this.malzeme(v, f, ay); let ag;
+    if (tur === 'elkure') { ag = elKuresi(m.uniforms); m.dispose(); } else
     if (ga === 'dil' || ga === 'bag') { const n = 64, b = new THREE.PlaneGeometry(1, 1, 1, ga === 'bag' ? 28 : 1), g = new THREE.InstancedBufferGeometry(); g.index = b.index; g.setAttribute('position', b.attributes.position); g.setAttribute('uv', b.attributes.uv); for (const a of ['a0', 'a1']) g.setAttribute(a, new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4)); g.instanceCount = 0; ag = new THREE.Mesh(g, m); }
     else if (ORNEKLI[tur] || tur.startsWith('n_')) { const n = ORNEKLI[tur] || 8; let g = this.geometri(ga); if (tur === 'kristal') { g = g.clone(); g.setAttribute('aB', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4)); } ag = new THREE.InstancedMesh(g, m, n); }
     else ag = new THREE.Mesh(this.geometri(ga), m);
-    ag.frustumCulled = false; ag.renderOrder = sira; ag.userData.tur = tur; ag.visible = false; ag.u = {}; for (const k in m.uniforms) ag.u[k] = m.uniforms[k]; if (ay.arka) ag.onBeforeRender = (r) => this.arkaKopya(r); this.kok.add(ag); return ag; }
+    ag.frustumCulled = false; ag.renderOrder = sira; ag.userData.tur = tur; ag.visible = false; ag.u = {}; for (const k in ag.material.uniforms) ag.u[k] = ag.material.uniforms[k]; if (ay.arka) ag.onBeforeRender = (r) => this.arkaKopya(r); this.kok.add(ag); return ag; }
   al(tur) { this.kur(); const L = this.havuz[tur] ??= [], a = L.pop() || this.yeni(tur), u = a.u; a.visible = true; a.position.set(0, 0, 0); a.rotation.set(0, 0, 0); a.scale.set(1, 1, 1); u.uT.value = 0; u.uA.value = 1; u.uB.value = 0; u.uK.value = 1; u.uE.value = 0; u.uR.value = 1; if (u.uYur) u.uYur.value = 0; if (u.uKir) { u.uKir.value.set(0, 0, 0, 0); u.uBuy.value.set(0, 0, 0, 0); } if (a.isInstancedMesh) a.count = 0; this.aktifParca++; return a; }
   birak(a) { a.visible = false; this.aktifParca--; this.havuz[a.userData.tur].push(a); }
   // Oyun yüklenirken çağrılır: bütün türler önceden üretilir ve derlenir; oyun sırasında takılma olmaz.
@@ -98,11 +99,11 @@ export class EfektMotoru {
     if (bas < 0) e.t = bas; else if (bas > 0) { const s = this.sessiz; this.sessiz = this.atla = true; while (bas - e.t > 1e-6 && !e.bitti) e.ilerle(Math.min(1 / 30, bas - e.t)); this.sessiz = s; this.atla = false; } return e; }
   sarsinti(konum, guc, menzil = 18) { if (this.atla) return; const d = this.kamera ? this.kamera.position.distanceTo(_p.set(konum[0], konum[1], konum[2])) : 0; this.sars = Math.min(1, Math.max(this.sars, guc * Math.max(0, 1 - d / menzil))); }
   // Ekran değerleri her karede etkilerden toplanır (en yüksek kazanır)
-  ekranSifirla() { const u = this.ekran.material.uniforms; for (const k of ['uKor', 'uYan', 'uIyi', 'uSer', 'uSis', 'uAyna', 'uKilit', 'uHiz', 'uBog', 'uRuh', 'uOmur', 'uIzl', 'uSus']) u[k].value = 0; }
+  ekranSifirla() { const u = this.ekran.material.uniforms; for (const k of ['uKor', 'uYan', 'uIyi', 'uSer', 'uSis', 'uAyna', 'uKilit', 'uHiz', 'uBog', 'uRuh', 'uOmur', 'uIzl', 'uSus', 'uRuz', 'uAtl', 'uDon']) u[k].value = 0; }
   ekranYaz(k, v) { const u = this.ekran.material.uniforms[k]; if (v > u.value) u.value = v; }
   guncelle(dt) { if (!this.par) return; this.kare++; this.t += dt; this.par.ilerle(dt); this.ekranSifirla(); const u = this.ekran.material.uniforms; u.uT.value = this.t; if (this.renderer) this.ekU.value.copy(this.renderer.getDrawingBufferSize(_sf));
     for (let i = this.etkiler.length - 1; i >= 0; i--) { const e = this.etkiler[i]; e.ilerle(dt); if (e.bitti) this.etkiler.splice(i, 1); }
-    this.ekran.visible = u.uKor.value + u.uYan.value + u.uIyi.value + u.uSer.value + u.uSis.value + u.uAyna.value + u.uKilit.value + u.uHiz.value + u.uBog.value + u.uRuh.value + u.uOmur.value + u.uIzl.value + u.uSus.value > .002;
+    this.ekran.visible = u.uKor.value + u.uYan.value + u.uIyi.value + u.uSer.value + u.uSis.value + u.uAyna.value + u.uKilit.value + u.uHiz.value + u.uBog.value + u.uRuh.value + u.uOmur.value + u.uIzl.value + u.uSus.value + u.uRuz.value + u.uAtl.value + u.uDon.value > .002;
     this.sars = Math.max(0, this.sars - dt * 1.9); const s = this.sars * this.sars * .16, z = this.t; this.sarsV.set(Math.sin(z * 47) * s, Math.sin(z * 59 + 1) * s, Math.sin(z * 53 + 2) * s); this.par.yukle(); }
   temizle() { for (const e of this.etkiler) e.durdur(); this.etkiler.length = 0; this.par?.temizle(); this.sars = 0; if (this.par) this.ekranSifirla(); }
   sayac() { let h = 0; for (const k in this.havuz) h += this.havuz[k].length; return { parcacik: this.par?.aktif || 0, tepe: this.par?.tepe || 0, parca: this.aktifParca, havuzda: h, uretilen: this.uretilen, etki: this.etkiler.length }; }

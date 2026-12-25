@@ -34,7 +34,7 @@ export function harca(s, t, adet = 1) {
   if (s.hak < adet) return false;
   s.tavan = Math.max(s.tavan, s.hak); // süreyle dolma, bu raunt eldeki en çok hakkı aşmaz: alınmamış hak bedavaya gelmez
   if (t.sinirsiz) return true;
-  s.hak -= adet;
+  s.hak -= adet; s.basHak = Math.min(s.basHak, s.hak); // harcanan hak yerine alınan yenisi geri satılabilir
   if (t.bekleme && s.bekleme <= 0) s.bekleme = t.bekleme;
   return true;
 }
@@ -61,6 +61,10 @@ export function yuvaAdim(s, t, dt) {
 
 // Güdümlü mermisi uçan oyuncu (Askı Küresi): silah ve öbür yetenekler kilitli
 export const yonlendiriyor = (o) => YUVALAR.some((y) => o.set[y]?.yonlendirirken && o.yuva[y].durum === DURUM.YENIDEN && !o.yuva[y].sakli);
+
+// Vektör'ün cismi uçuyor (yanında beklemiyor): sağ tık onu yönlendirir, gez açmaz
+export const yaninda = (o, y) => o.etkiler.some((e) => e.tur === 'yanindaHazir' && e.anahtar === y);
+export const guduyor = (o) => YUVALAR.some((y) => o.set[y]?.mermi?.kavis?.kip === 'tut' && o.yuva[y].durum === DURUM.YENIDEN && !yaninda(o, y));
 
 // Ulti puanı. Dolduğu anda true döner (bir kez).
 export function puanEkle(s, t, neden) {

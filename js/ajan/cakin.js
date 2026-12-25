@@ -65,12 +65,12 @@ export default {
     for (const yan of ['L', 'R']) {
       o.kol(yan, () => { this.kolGiydir(o, yan); elKoy(o, lastik, { ust: bakir, kalin: 1.15 }); });
       o.bacak(yan, () => {
-        o.loft(bz, { y: BACAK_Y, dil: 12, off: (u, y) => 0.012 + 0.005 * can(y - 0.4, 0.03) + 0.003 * Math.sin(y * 85 + u * 7), mal: is, ag: bacakAg }); o.yama(bz, { u: [-0.19, 0.19], y: [0.43, 0.6], nu: 4, nv: 4, off: 0.014, kal: (s, t) => 0.012 + 0.01 * can(t - 0.5, 0.25), mal: kara, ag: (x, y) => (y > 0.52 ? ['uyluk', 0.5, 'baldir', 0.5] : ['baldir', 1]) });
-        o.yama(bz, { u: [0.13, 0.36], y: [0.62, 0.77], nu: 3, nv: 3, off: 0.014, kal: 0.014, mal: isA, ag: 'uyluk', kose: 0 }); o.loft(bz, { y: [0.79, 0.795, 0.82, 0.825], dil: 12, off: (u, y) => (y > 0.792 && y < 0.823 ? 0.021 : 0.014), mal: kara, ag: bacakAg, enaz: 7 });
-        o.loft(bz, { y: [0.335, 0.34, 0.368, 0.373], dil: 12, off: (u, y) => (y > 0.337 && y < 0.371 ? 0.021 : 0.014), mal: yansit, ag: 'baldir', enaz: 7 });
+        o.loft(bz, { y: BACAK_Y, dil: 12, off: (u, y) => 0.012 + 0.008 * can(y - 0.425, 0.03) + 0.01 * can(y - 0.7, 0.09) + 0.004 * can(y - 0.3, 0.02), mal: is, ag: bacakAg }); o.yama(bz, { u: [-0.19, 0.19], y: [0.43, 0.6], nu: 4, nv: 4, off: 0.022, kal: (s, t) => 0.012 + 0.012 * can(t - 0.5, 0.25), mal: kara, ag: (x, y) => (y > 0.52 ? ['uyluk', 0.5, 'baldir', 0.5] : ['baldir', 1]) });
+        o.yama(bz, { u: [0.13, 0.36], y: [0.62, 0.77], nu: 3, nv: 3, off: 0.026, kal: 0.02, mal: isA, ag: 'uyluk', kose: 0 }); o.loft(bz, { y: [0.79, 0.795, 0.82, 0.825], dil: 12, off: (u, y) => (y > 0.792 && y < 0.823 ? 0.03 : 0.02), mal: kara, ag: bacakAg, enaz: 7 });
+        o.loft(bz, { y: [0.335, 0.34, 0.368, 0.373], dil: 12, off: (u, y) => (y > 0.337 && y < 0.371 ? 0.025 : 0.016), mal: yansit, ag: 'baldir', enaz: 7 });
         // yüksek konçlu yalıtkan bot: kalın taban, bakır ökçe pabucu
-        o.loft(bz, { y: [0.09, 0.15, 0.22, 0.27, 0.285], dil: 12, off: (u, y) => 0.013 + 0.006 * yum(0.265, 0.28, y), mal: lastik, ag: bacakAg }); for (const y of [0.15, 0.185, 0.22]) o.serit(bz, [[-0.09, y], [0, y + 0.006], [0.09, y]], { en: 0.007, off: 0.017, mal: asitP, ag: 'baldir', n: 3, enCok: 0 });
-        botKoy(o, { mal: lastik, taban: asitP, uc: koyuC, en: 1.14, tabanY: 0.034 }); o.yer({ p: [0, 0.05, 0.088] }, () => o.blok(0.05, 0.052, 0.016, { mal: bakir, ag: 'ayak', pah: 0.004, enCok: 2 }));
+        o.loft(bz, { y: [0.09, 0.15, 0.22, 0.27, 0.285], dil: 12, off: (u, y) => 0.014 + 0.009 * yum(0.262, 0.278, y), mal: lastik, ag: bacakAg }); for (const y of [0.15, 0.185, 0.22]) o.serit(bz, [[-0.09, y], [0, y + 0.006], [0.09, y]], { en: 0.008, off: 0.021, mal: asitP, ag: 'baldir', n: 3, enCok: 0 });
+        botKoy(o, { mal: lastik, taban: asitP, uc: koyuC, en: 1.24, tabanY: 0.04 }); o.yer({ p: [0, 0.05, 0.088] }, () => o.blok(0.05, 0.052, 0.016, { mal: bakir, ag: 'ayak', pah: 0.004, enCok: 2 }));
       });
     }
     // baş: baret (geniş siper, tepe kaburgası), çene kayışı, yanlardan çıkan kısa kıvırcık saç

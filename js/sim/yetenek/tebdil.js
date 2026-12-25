@@ -69,7 +69,7 @@ function izBirak(w, o, b) {
 function izAdim(w, o, b) {
   const q = b.iz, t = b.tanim; let h = w.oyuncu(q.hedef);
   if (h && !h.canli) { izBirak(w, o, b); h = null; q.t = 0; }
-  if ((q.t -= ADIM) > 1e-9) return;
+  if (w.kilitli || (q.t -= ADIM) > 1e-9) return; // alım evresinde iz sürülmez
   q.t = t.yenile; const kalan = etkiBul(o, 'izSuren').kalan, once = q.yol; q.yol = []; q.n = w.n;
   const adaylar = h ? [h] : rakipler(w, o).map((r) => [r, uzaklik(govde(o.h), govde(r.h))]).sort((x, y) => x[1] - y[1] || x[0].no - y[0].no).map(([r]) => r);
   for (const r of adaylar) {
@@ -80,7 +80,7 @@ function izAdim(w, o, b) {
   if (q.hedef) w.etkiVer(w.oyuncu(q.hedef), 'izleniyor', kalan, { anahtar: String(o.no) }); // kimin izlediği söylenmez
   if (q.yol.length || once.length) w.olay('izYolu', { oyuncu: o.no, yol: q.yol }); // yalnız sahibine gider (OLAY: ozel)
 }
-export const izYolu = (w, no) => w.oyuncu(no)?.bicim?.iz?.yol || [];
+export const izYolu = (w, no) => (w.kilitli ? [] : null) || w.oyuncu(no)?.bicim?.iz?.yol || [];
 
 // --- C: Gülle. Yuvarlanma hareketliAdim'dedir; burada çarpma ve elektrik alanı.
 function gulleVur(w, o, b) {

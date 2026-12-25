@@ -157,7 +157,7 @@ export const SILAHLAR = {
     dikey: [0, 0.67, 0.67, 0.67, 0.67, 0.67, 0.67, 0.67, 0.67, 0.67, 0.2, 0.18],
     yatay: [[0.2, 0], [6, 0], [10, 1.5], [15, 1.85], [20, 1.95], [27.7, 2.4], [44, 2.75]] }),
   kehkesan: S({ kimlik: 'kehkesan', ad: 'Kehkeşan', sinif: 'agir', yuva: 1, fiyat: 3200, rol: 'Duvar arkası ve hat kapama; ateş sürdükçe hızlanır',
-    tur: 'oto', atisHizi: 12, azamiHiz: 15.6, hizMermi: 14, sarjor: 100, yedek: 200, dolum: 5, cekme: 1.25, hiz: 5.13, delme: 'yuksek', // hizMermi (kaç mermide azami hız) DOĞRULANMADI
+    tur: 'oto', atisHizi: 12, azamiHiz: 15.6, hizMermi: 14, sarjor: 100, yedek: 200, dolum: 5, cekme: 1.5, hiz: 4.3, delme: 'yuksek', // hiz: ağır, yavaş yürütür (kullanıcı 25.12). hizMermi (kaç mermide azami hız) DOĞRULANMADI
     hasar: [[30, 95, 38, 32], [45, 77, 31, 26]],
     ilk: 0.8, nisanIlk: 0.79, nisanAzami: 1.36, azami: 1.3, comelCarpan: 0.6, yuruHata: 3, kosHata: 6.5, havaHata: 10, comelHata: 0.4, kosEsik: 0.66,
     sapma: [[0, 0.8], [35, 1.1], [75, 1.3]], toparlanma: 0.65,

@@ -189,6 +189,11 @@ export function dokuVerisi(ilerleme = () => {}) {
     const a = k * N * N * 4, b = h * N * N * 4, n = N * N * 4, o = [0, 0, 0]; for (let i = 0; i < n; i += 4) for (let c = 0; c < 3; c++) o[c] += veri[a + i + c]; for (let c = 0; c < 3; c++) o[c] = o[c] / (N * N) * 1.04;
     for (let i = 0; i < n; i += 4) { for (let c = 0; c < 3; c++) veri[b + i + c] = Math.min(255, o[c] + (veri[a + i + c] - o[c]) * guc); veri[b + i + 3] = veri[a + i + 3]; }
   }
+  // Göz hizası ve zemin sakinliği: derz, çatlak ve damar aynı yerde kalır, karşıtlık ortalamaya çekilir; düşman silueti kolay seçilir
+  for (const [k, guc] of [[KATMAN.doseme, 0.58], [KATMAN.tas, 0.62], [KATMAN.karo, 0.66], [KATMAN.cakil, 0.66], [KATMAN.aytasi, 0.48], [KATMAN.panel, 0.52], [KATMAN.billur, 0.45], [KATMAN.kumtasi, 0.74]]) {
+    const a = k * N * N * 4, n = a + N * N * 4, o = [0, 0, 0]; for (let i = a; i < n; i += 4) for (let c = 0; c < 3; c++) o[c] += veri[i + c]; for (let c = 0; c < 3; c++) o[c] /= N * N;
+    for (let i = a; i < n; i += 4) for (let c = 0; c < 3; c++) veri[i + c] = Math.min(255, o[c] + (veri[i + c] - o[c]) * guc);
+  }
   ilerleme();
   return { veri, boyut: N, sayi: S };
 }

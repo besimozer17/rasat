@@ -82,7 +82,7 @@ export class AgMac extends KadroMac {
   // Hostun kendi silahını ana.js yürütür; atışı buradan öğreniriz. e verilmezse bakış yönü kullanılır (yalnız iz görüntüsü).
   atisSesi(o, silah, e = null) { super.atisSesi(o, silah); if (!this.icte && o.no === BEN) this.atisYay(o, { yaw: o.yaw, pitch: o.pitch, ...e, silah }); }
   atis(o, e) { this.icte = true; try { const c = super.atis(o, e); this.atisYay(o, e, c.isabetler); return c; } finally { this.icte = false; } }
-  savur(o, e) { const c = super.savur(o, e); this.yayin.s.push({ k: 'v', oyuncu: o.no }); return c; }
+  savur(o, e) { const c = super.savur(o, e); this.yayin.s.push({ k: 'v', oyuncu: o.no, g: c.agir ? 1 : 0, n: c.sira }); return c; }
   silahlar(benDe) {
     const l = super.silahlar(benDe), b = this.kayit(BEN).silah.dolum; for (const c of l) if (c.tip === 'dolum') this.yayin.s.push({ k: 'd', oyuncu: c.no });
     if (!benDe && b > 0 && this.benDolum <= 0) this.yayin.s.push({ k: 'd', oyuncu: BEN }); this.benDolum = b; return l;
@@ -118,6 +118,7 @@ export class AgMac extends KadroMac {
   istekYap(no, i) {
     const k = this.kayit(no); if (!k || !this.insan.has(no) || !Array.isArray(i)) return null; const { o } = k, [tur, a, b] = i;
     if (tur === 'al' || tur === 'sat') { const var_ = a === 'silah' ? Object.hasOwn(SILAHLAR, b) : a === 'kalkan' ? Object.hasOwn(KALKANLAR, b) : a === 'yetenek' && (b === 'C' || b === 'Q' || b === 'E'); if (var_ && o.canli) this.r[tur === 'al' ? 'satinAl' : 'geriSat'](no, a, b); return null; }
+    if (tur === 'iste') { this.r.silahIste(no, a); return null; } if (tur === 'ver') { if (Number.isInteger(a)) this.r.silahVer(no, a); return null; }
     if (tur === 'nova') { this.r.spikeBirak(no); return null; } if (!o.canli && !(tur === 'istek' && oluyken(o, a?.yuva))) return null; // Tütsü ölüyken duman kurabilir
     if (tur === 'birak') { silahBirak(k.silah, this.yer, o.h, o.yaw, []); return null; }
     if (tur === 'yerden') { const s = this.yer.find((q) => q.id === a); if (s && Math.hypot(s.x - o.h.x, s.z - o.h.z) < 2.6 && Math.abs(s.y - o.h.y) < 1.6) yerdenAl(k.silah, this.yer, s, o.h); return s ? a : null; }

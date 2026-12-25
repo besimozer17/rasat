@@ -34,6 +34,7 @@ const ode = (h, n) => { if (!h.sinirsiz) h.kredi -= n; }, geriOde = (h, n) => { 
 export function alimDurumu(o, tur, ad) {
   const { hesap: h, w, oyuncu } = o;
   if (tur === 'yetenek') { const y = h.yetenekler.find((q) => q.yuva === ad); if (!y) return { yok: true, fiyat: 0 }; return { fiyat: y.fiyat, dolu: y.hak >= y.azami, satilir: !!kayit(h, tur, ad), eksik: h.sinirsiz ? 0 : Math.max(0, y.fiyat - h.kredi) }; }
+  if (tur === 'silah' && h.silahYok) return { yok: true, neden: 'bicak', fiyat: SILAHLAR[ad].fiyat, eksik: 0 }; // hile: yalnız bıçak
   const f = tur === 'silah' ? SILAHLAR[ad].fiyat : KALKANLAR[ad].fiyat, sahip = tur === 'silah' ? w.yuva[SILAHLAR[ad].yuva] === ad : oyuncu.kalkanTur === ad && oyuncu.kalkan > 0;
   // aynı rauntta alınanın yerine geçiyorsa önce onun bedeli döner
   const eski = tur === 'silah' ? h.alinan.find((a) => a.tur === 'silah' && SILAHLAR[a.ad].yuva === SILAHLAR[ad].yuva) : h.alinan.find((a) => a.tur === 'kalkan');
@@ -44,7 +45,7 @@ const iadeOlur = (o, k) => !(k.tur === 'silah' && o.hesap.atesKurali && o.w.merm
 
 export function satinAl(o, tur, ad, olaylar = []) {
   const { hesap: h, w, oyuncu, yer = [], d } = o; if (!alimAcik(h, oyuncu)) return { ok: false, neden: 'kapali' };
-  const s = alimDurumu(o, tur, ad); if (s.yok) return { ok: false, neden: 'yok' }; if (s.dolu) return { ok: false, neden: 'dolu' }; // antrenman (ateş kuralı yok): elindeki silahı yeniden 'almak' mermisini doldurur
+  const s = alimDurumu(o, tur, ad); if (s.yok) return { ok: false, neden: s.neden || 'yok' }; if (s.dolu) return { ok: false, neden: 'dolu' }; // antrenman (ateş kuralı yok): elindeki silahı yeniden 'almak' mermisini doldurur
   if (s.sahip && tur === 'silah' && !h.atesKurali) { const m = w.mermi[ad], S = SILAHLAR[ad]; if (m && (m.sarjor < S.sarjor || m.yedek < S.yedek)) { w.mermi[ad] = doluMermi(ad); if (w.elde === ad) w.dolum = 0; return { ok: true, fiyat: 0, doldu: true }; } }
   if (s.sahip) return { ok: false, neden: 'sahip' }; if (s.eksik > 0) return { ok: false, neden: 'kredi', eksik: s.eksik };
   if (tur === 'yetenek') { const y = h.yetenekler.find((q) => q.yuva === ad); ode(h, y.fiyat); y.hak++; h.alinan.push({ tur, ad, fiyat: y.fiyat }); return { ok: true, fiyat: y.fiyat }; }
@@ -69,6 +70,14 @@ export function geriSat(o, tur, ad, olaylar = []) {
     if (SILAHLAR[ad].yuva === 2 && !w.yuva[2]) silahKoy(w, VARSAYILAN_TABANCA, { cek: false }, olaylar); if (eldeydi) silahCek(w, enIyi(w), olaylar);
   }
   geriOde(h, k.fiyat); cikar(h, k); return { ok: true, fiyat: k.fiyat };
+}
+// Takım arkadaşına silah alma: bedeli veren öder, silah isteyenin eline geçer. Hediye satılamaz (alinan'a yazılmaz); isteyenin bu raunt aynı yuvaya aldığı silahın parası kendine döner.
+export function hediyeEt(ver, al, ad, olaylar = []) {
+  if (!Object.hasOwn(SILAHLAR, ad) || !(SILAHLAR[ad].fiyat > 0)) return { ok: false, neden: 'yok' }; if (!alimAcik(ver.hesap, ver.oyuncu) || !alimAcik(al.hesap, al.oyuncu)) return { ok: false, neden: 'kapali' };
+  const { fiyat, yuva } = SILAHLAR[ad], h = al.hesap; if (al.w.yuva[yuva] === ad) return { ok: false, neden: 'sahip' }; if (yetmez(ver.hesap, fiyat)) return { ok: false, neden: 'kredi', eksik: fiyat - ver.hesap.kredi };
+  const eski = h.alinan.find((a) => a.tur === 'silah' && SILAHLAR[a.ad].yuva === yuva && iadeOlur(al, a)); ode(ver.hesap, fiyat);
+  if (eski) { geriOde(h, eski.fiyat); cikar(h, eski); yuvadanCikar(al.w, yuva); } h.alinan = h.alinan.filter((a) => a.tur !== 'silah' || SILAHLAR[a.ad].yuva !== yuva);
+  const c = silahKoy(al.w, ad, {}, olaylar); if (c && al.d) yereKoy(al.yer, c, { x: al.d.x, y: al.d.y + 0.6, z: al.d.z }); return { ok: true, fiyat };
 }
 // Alım bitince tabancasız çıkılmaz
 export const alimBitti = (w, olaylar = []) => { if (!w.yuva[2]) silahKoy(w, VARSAYILAN_TABANCA, { cek: w.elde === 'bicak' && !w.yuva[1] }, olaylar); };

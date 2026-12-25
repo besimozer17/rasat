@@ -1,6 +1,8 @@
 // Küçük yetenek nesneleri ve insan silueti: kodla kurulan, tek parçaya birleştirilmiş geometriler (dış model yok).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { esyaGeo, kureGeo, kureMalzemesi, YETENEK } from '../ajan/yetenek.js';
+import { KAT } from '../ajan/govde-orgu.js';
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
 const hex = (h) => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
 // parça: geometri, renk, ışıma(0-1), konum, dönüş, ölçek
@@ -11,28 +13,26 @@ function pr(g, renk, isi, k = [0, 0, 0], d = [0, 0, 0], o = [1, 1, 1]) {
   q.deleteAttribute('uv'); q.setAttribute('aC', new THREE.BufferAttribute(c, 3)); q.setAttribute('aI', new THREE.BufferAttribute(i, 1)); return q;
 }
 const kutu = (x, y, z) => new THREE.BoxGeometry(x, y, z), sil = (a, b, h, n = 12) => new THREE.CylinderGeometry(a, b, h, n), kure = (r, a = 14, b = 10) => new THREE.SphereGeometry(r, a, b), tor = (r, k, n = 20) => new THREE.TorusGeometry(r, k, 6, n), kon = (r, h, n = 10) => new THREE.ConeGeometry(r, h, n), kap = (r, h) => new THREE.CapsuleGeometry(r, h, 3, 10), sek = (r) => new THREE.OctahedronGeometry(r, 0), PI = Math.PI;
-const bicakG = () => { const s = new THREE.Shape(); s.moveTo(0, .30); s.quadraticCurveTo(.10, .10, .055, -.10); s.lineTo(.02, -.17); s.lineTo(-.02, -.17); s.lineTo(-.055, -.10); s.quadraticCurveTo(-.10, .10, 0, .30); return new THREE.ExtrudeGeometry(s, { depth: .02, bevelEnabled: true, bevelSize: .012, bevelThickness: .014, bevelSegments: 1, curveSegments: 5 }); };
-const aynaG = () => { const s = new THREE.Shape(); [[-.16, -.24], [.10, -.29], [.24, -.02], [.12, .26], [-.05, .34], [-.22, .08]].forEach((p, i) => i ? s.lineTo(...p) : s.moveTo(...p)); return new THREE.ExtrudeGeometry(s, { depth: .02, bevelEnabled: true, bevelSize: .02, bevelThickness: .012, bevelSegments: 1 }); };
 export const NESNELER = {
-  canta: () => [pr(sil(.19, .22, .09, 8), 0x2b3446, 0), pr(sil(.13, .13, .11, 8), 0x3b7bff, 1), pr(tor(.20, .022), 0xe9eef6, 0, [0, .02, 0], [PI / 2, 0, 0]), ...[0, 1, 2, 3].map((i) => pr(kutu(.07, .06, .10), 0xe9eef6, 0, [Math.cos(i * PI / 2) * .2, 0, Math.sin(i * PI / 2) * .2], [0, -i * PI / 2, 0]))],
-  robot: () => [pr(kap(.17, .20), 0x4a2a72, 0, [0, .27, 0], [PI / 2, 0, 0], [1.05, 1, .85]), pr(kure(.13), 0xffc72e, 0, [0, .38, -.06], [0, 0, 0], [1, .7, 1]), pr(kure(.055, 10, 8), 0xfff0a0, 1, [0, .33, -.255]), pr(tor(.075, .014), 0x241433, 0, [0, .33, -.25]),
-    ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].flatMap(([a, b]) => [pr(sil(.12, .12, .07, 12), 0x241433, 0, [a * .21, .12, b * .15], [0, 0, PI / 2]), pr(sil(.05, .05, .08, 8), 0xffc72e, 0, [a * .215, .12, b * .15], [0, 0, PI / 2])]), pr(sil(.008, .012, .22, 5), 0x241433, 0, [.07, .55, .1], [.35, 0, -.2]), pr(kure(.025, 8, 6), 0xc05cff, 1, [.092, .655, .14]), pr(sil(.06, .07, .16, 8), 0xc05cff, 1, [0, .30, .24], [PI / 2, 0, 0])],
-  bomba: () => [pr(kure(.12), 0x5a1f1c, 0), pr(tor(.135, .016), 0x2a1416, 0, [0, 0, 0], [PI / 2, 0, 0]), pr(tor(.135, .010), 0xff8a35, 1), pr(sil(.04, .05, .07, 8), 0x2a1416, 0, [0, .13, 0]), pr(sek(.045), 0xff8a35, 1, [0, 0, .11])],
-  mini: () => [pr(sil(.034, .034, .085, 8), 0x2b2f33, 0), pr(tor(.036, .010, 12), 0xff7a24, 1, [0, 0, 0], [PI / 2, 0, 0])],
-  roket: () => [pr(sil(.075, .085, .46, 12), 0x571c22, 0, [0, 0, 0], [PI / 2, 0, 0]), pr(kon(.085, .20, 12), 0xffb35a, 0, [0, 0, -.33], [-PI / 2, 0, 0]), pr(sil(.088, .088, .05, 12), 0xffd9a0, 1, [0, 0, -.12], [PI / 2, 0, 0]), pr(sil(.05, .085, .08, 10), 0xff7a2a, 1, [0, 0, .26], [PI / 2, 0, 0]), ...[0, 1, 2, 3].map((i) => pr(kutu(.015, .13, .15), 0x2a2023, 0, [Math.sin(i * PI / 2) * .12, Math.cos(i * PI / 2) * .12, .18], [0, 0, -i * PI / 2]))],
-  yakici: () => [pr(sil(.07, .07, .20, 10), 0x1f4a36, 0, [0, 0, 0], [PI / 2, 0, 0]), pr(kure(.07, 10, 8), 0xffb63a, 1, [0, 0, -.10]), pr(tor(.075, .015, 14), 0xc8a27a, 0, [0, 0, .03]), pr(tor(.075, .015, 14), 0xc8a27a, 0, [0, 0, .09])],
+  mini: () => [pr(sil(.034, .034, .085, 8), 0x2b2f33, 0), pr(tor(.036, .010, 12), 0xff9a3c, 1, [0, 0, 0], [PI / 2, 0, 0])],
+  // fırlatılan roket: omuzdaki roketatarın ucunda görünen başlıkla aynı kırmızı burun ve açık halka, arkada aynı sarı / mor gövde
+  roket: () => [pr(new THREE.LatheGeometry([[.001, .29], [.055, .22], [.084, .10], [.080, 0]].map((q) => new THREE.Vector2(...q)).reverse(), 14), 0xe2411c, 0, [0, 0, -.12], [-PI / 2, 0, 0]), pr(sil(.085, .085, .024, 14), 0xc9d2dd, 0, [0, 0, -.16], [PI / 2, 0, 0]), pr(sil(.072, .072, .30, 12), 0xf2b01c, 0, [0, 0, .03], [PI / 2, 0, 0]), pr(sil(.077, .077, .035, 12), 0x4a2470, 0, [0, 0, -.04], [PI / 2, 0, 0]), pr(sil(.077, .077, .025, 12), 0x59f0d8, 1, [0, 0, .08], [PI / 2, 0, 0]), pr(sil(.05, .078, .07, 12), 0x17191f, 0, [0, 0, .21], [PI / 2, 0, 0]), ...[0, 1, 2].map((i) => pr(kutu(.014, .10, .12), 0x4a2470, 0, [Math.sin(i * 2.094) * .105, Math.cos(i * 2.094) * .105, .13], [0, 0, -i * 2.094]))],
+  yakici: () => [pr(sil(.07, .07, .20, 10), 0x1f4a36, 0, [0, 0, 0], [PI / 2, 0, 0]), pr(kure(.07, 10, 8), 0xffb63a, 1, [0, 0, -.10]), pr(tor(.075, .015, 14), 0xc08a35, 0, [0, 0, .03]), pr(tor(.075, .015, 14), 0xc08a35, 0, [0, 0, .09])],
   cihaz: () => [pr(sil(.20, .26, .10, 8), 0x2e3b2c, 0, [0, .05, 0]), pr(sil(.10, .16, .16, 8), 0x475443, 0, [0, .16, 0]), pr(kure(.075, 10, 8), 0xffd23c, 1, [0, .30, 0]), pr(tor(.21, .014), 0xffd23c, 1, [0, .105, 0], [PI / 2, 0, 0]), ...[0, 1, 2].map((i) => pr(kutu(.05, .05, .20), 0x1f281e, 0, [Math.sin(i * 2.094) * .25, .03, Math.cos(i * 2.094) * .25], [0, i * 2.094, 0]))],
-  // enerji diski: parlak halka + üç kıvrık ağız + koyu göbek (düzlemi yerel XY)
-  disk: () => [pr(tor(.135, .013, 28), 0x86dcff, 1), pr(tor(.108, .009, 24), 0x24365e, 0), pr(tor(.040, .012, 12), 0xf1f7fd, 0), pr(kure(.022, 8, 6), 0xd8f4ff, 1), ...[0, 1, 2].flatMap((i) => { const q = i * PI * 2 / 3, c = Math.cos(q), s = Math.sin(q); return [pr(bicakG(), 0xf1f7fd, 0, [c * .150, s * .150, -.006], [0, 0, q - 1.2], [.42, .52, .6]), pr(kutu(.085, .010, .016), 0x86dcff, 1, [c * .073, s * .073, 0], [0, 0, q])]; })],
-  bicak: () => [pr(bicakG(), 0xf1f7fd, 0, [0, 0, -.01]), pr(kutu(.012, .26, .045), 0x86dcff, 1, [0, .04, 0]), pr(tor(.045, .012, 12), 0x24365e, 0, [0, -.17, 0])],
-  ayna: () => [pr(aynaG(), 0xd8d8ea, 0), pr(kutu(.012, .5, .05), 0xffffff, 1, [-.05, 0, .01], [0, 0, .5]), pr(kutu(.010, .34, .05), 0xb79cf0, 1, [.07, .02, .01], [0, 0, -.35])],
-  // Çakın'ın şarj topu: kafes içinde yanan çekirdek · Tütsü'nün buhurdanı: delikli kap, köz, üç ayak
-  sarj: () => [pr(kure(.085), 0xf2ff7a, 1), ...[0, 1, 2].map((i) => pr(tor(.125, .014, 18), 0x2b2f33, 0, [0, 0, 0], [i === 2 ? PI / 2 : 0, i * PI / 2, 0])), ...[[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map((q) => pr(sek(.03), 0xe6ff3a, 1, q.map((x) => x * .125)))],
-  buhurdan: () => [pr(kure(.115, 14, 10), 0x2f5b48, 0, [0, 0, 0], [0, 0, 0], [1, .78, 1]), pr(tor(.115, .015, 20), 0xd9c48a, 0, [0, .02, 0], [PI / 2, 0, 0]), pr(kon(.085, .10, 10), 0x24483a, 0, [0, .12, 0]), pr(kure(.024, 8, 6), 0xd9c48a, 0, [0, .18, 0]), ...[0, 1, 2, 3, 4, 5].map((i) => pr(kure(.022, 6, 5), 0xff9a3c, 1, [Math.sin(i * PI / 3) * .104, .045, Math.cos(i * PI / 3) * .104])), ...[0, 1, 2].map((i) => pr(kon(.018, .09, 6), 0xd9c48a, 0, [Math.sin(i * 2.094) * .075, -.11, Math.cos(i * 2.094) * .075], [PI, 0, 0]))],
-  cekirdek: () => [pr(new THREE.IcosahedronGeometry(.10, 0), 0xffffff, 1), pr(tor(.17, .012, 18), 0xffffff, 1, [0, 0, 0], [PI / 2, 0, 0]), pr(tor(.15, .009, 18), 0xffffff, 1, [0, 0, 0], [0, .6, 0])],
-  kristal: () => [pr(sek(.15), 0xffb648, 0, [0, 0, 0], [0, 0, 0], [.7, 1.3, .7]), pr(sek(.08), 0xfff0c0, 1, [0, 0, 0], [0, .7, 0], [.8, 1.5, .8]), pr(sek(.05), 0x35d0c4, 1, [.14, .05, 0], [0, 0, .5], [.7, 1.6, .7]), pr(sek(.05), 0x35d0c4, 1, [-.13, -.06, .03], [0, 0, -.4], [.7, 1.6, .7])],
 };
-export const nesneGeo = (ad) => mergeGeometries(NESNELER[ad]());
+// Elde tutulan eşyanın kendisi (ajan/yetenek.js esyaGeo): atılınca aynı biçim ve renkte uçar. [eşya, büyütme, y kayması (m, büyütmeden önce)]
+const ELDEKI = { canta: ['canta', 3.4], robot: ['robot', 3.6, .04], bomba: ['bomba', 2.4], bicak: ['bicak', 2.6], ayna: ['ayna', 2.8], sarj: ['sarj', 2.6], buhurdan: ['buhurdan', 2.5, .075], suzgec: ['suzgec', 2.6], capa: ['capa', 3], girdap: ['girdap', 2.6], verici: ['verici', 3.2, .056], jeod: ['jeod', 2.2], hilal: ['hilal', 2.6], agit: ['agit', 2.8, .02] };
+export const NESNE_AD = [...Object.keys(NESNELER), ...Object.keys(ELDEKI)];
+const _c = new THREE.Color();
+function eldekiGeo([ad, b, y = 0]) { // karakter örgüsünün köşe bilgisi -> aC (ekran rengi), aI (ışıma)
+  const k = esyaGeo(ad, 1), a = k.attributes, n = a.position.count, c = new Float32Array(n * 3), i = new Float32Array(n), g = new THREE.BufferGeometry();
+  for (let j = 0; j < n; j++) { _c.setRGB(a.color.getX(j), a.color.getY(j), a.color.getZ(j)).convertLinearToSRGB().toArray(c, j * 3); i[j] = a.katman.getX(j) === KAT.catlak ? 0 : Math.min(1, a.ozel.getX(j)); }
+  g.setAttribute('position', a.position.clone()); g.setAttribute('normal', a.normal); g.setAttribute('aC', new THREE.BufferAttribute(c, 3)); g.setAttribute('aI', new THREE.BufferAttribute(i, 1)); g.setIndex(k.index); g.translate(0, y, 0); g.scale(b, b, b); return g;
+}
+export const nesneGeo = (ad) => ELDEKI[ad] ? eldekiGeo(ELDEKI[ad]) : mergeGeometries(NESNELER[ad]());
+// Eldeki enerji küresi (rüzgâr, köz...) uçarken de aynı malzemeyle döner; motorun ortak değişkenleri eklenir
+export function elKuresi(ortak) { const t = { value: 0 }, m = kureMalzemesi('#ffffff', t); Object.assign(m.uniforms, ortak, { uT: t }); return new THREE.Mesh(kureGeo(), m); }
+export function elKureBoya(a, kar, yuva) { const y = YETENEK[kar][yuva], u = a.u; u.r.value.set(y.renk); u.i.value.set(y.renkI || y.renk); u.tur.value = y.tur || 0; }
 
 // 1.80 m insan; aU: 1/2 bacaklar, 3/4 kollar (yürüyüş için köşe gölgelendiricide döner). Yüzü -z yönüne bakar.
 export function siluetGeo() {

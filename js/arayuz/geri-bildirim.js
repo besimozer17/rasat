@@ -4,7 +4,7 @@ import { YUVA_TUS } from './yetenek-metin.js';
 import { S, W, H } from './harita2d.js';
 import { KARAKTER } from '../yefekt/tablo.js';
 import { RET } from '../sim/yetenek/olaylar.js';
-import { DURUM, YUVALAR, hazirMi } from '../sim/yetenek/durum.js';
+import { DURUM, YUVALAR, hazirMi, yaninda } from '../sim/yetenek/durum.js';
 import { ETKI } from '../sim/yetenek/durum-etkisi.js';
 
 // Reddin gerçek nedeni (sim çoğunda yalnız 'hazır değil' der)
@@ -15,7 +15,7 @@ export function retNedeni(w, o, i) {
   if (i.neden === RET.uzak) return t.ad + ': menzil dışı'; if (i.neden === RET.hedef) return t.tur === 'haritaDumani' ? 'Önce haritadan yer seç (sol tık)' : t.tur === 'canPayi' ? t.ad + ': önce vurduğun bir düşman ölmeli' : t.tur === 'sonNefes' ? t.ad + ': bu raunt henüz ölen yok' : t.ad + ': uygun hedef yok'; if (i.neden === RET.konum) return t.ad + ': buraya olmaz'; if (i.neden === RET.ruh) return t.ad + ': ruh yok. Yakında ölen birinin ruhunu topla';
   if (i.neden !== RET.hazir) return i.neden;
   if (!o.canli) return 'Öldün'; const e = o.etkiler.find((q) => ETKI[q.tur]?.yetenekKilidi || ETKI[q.tur]?.kilit);
-  if (e) return ETKI[e.tur].ad + ': yetenek kullanılamaz'; if (w.kilitli) return 'Alım evresinde yetenek kullanılamaz: raunt başlayınca bas'; if (o.hy?.cekim) return 'Çekilirken kullanılamaz';
+  if (e) return ETKI[e.tur].ad + ': yetenek kullanılamaz'; if (o.hy?.cekim) return 'Çekilirken kullanılamaz';
   if (s.durum === DURUM.KUSANIYOR) return t.ad + ' hazırlanıyor'; if (s.durum === DURUM.ETKIN || s.durum === DURUM.YENIDEN) return t.ad + ' hâlâ sürüyor'; if (s.durum === DURUM.ATIYOR || s.durum === DURUM.TOPARLANMA) return t.ad + ' henüz bitmedi';
   if (t.ulti && !hazirMi(s, t)) return t.ad + ': ' + s.puan + ' / ' + t.ulti + ' puan'; if (!t.ulti && s.hak <= 0) return s.bekleme > 0 ? t.ad + ': ' + Math.ceil(s.bekleme) + ' sn sonra' : t.ad + (i.yuva === 'E' ? ': bu raunt hakkın bitti' : ': hakkın yok. Alım evresinde satın al');
   const q = YUVALAR.find((y) => y !== i.yuva && [DURUM.YENIDEN, DURUM.ATIYOR].includes(o.yuva[y]?.durum)); return q ? o.set[q].ad + ' sürerken olmaz' : t.ad + ' şu an kullanılamaz';
@@ -24,10 +24,11 @@ export function retNedeni(w, o, i) {
 const IPUCU = {
   canliHat: [['SOL TIK basılı', 'AKIT', 1]],
   golgeDumani: [['SOL TIK basılı', 'İLERİ'], ['SAĞ TIK basılı', 'GERİ'], ['T', 'GÖNDER', 1]], mezarCagrisi: [['SOL TIK basılı', 'İLERİ'], ['SAĞ TIK basılı', 'GERİ'], ['T', 'DİK', 1]], kristalDuvar: [['SOL TIK', 'KUR', 1], ['T', 'DÖNDÜR'], ['SAĞ TIK basılı', 'ÇEVİR']],
-  yonluCekirdek: [['SOL TIK', 'AT', 1], ['SAĞ TIK', 'BEKLET']], kavisliFlas: [['SOL TIK', 'SOL', 1], ['SAĞ TIK', 'SAĞ', 1]], iyilestirme: [['SOL TIK', 'ARKADAŞ', 1], ['SAĞ TIK', 'KENDİN', 1]], enerjiBicaklari: [['SOL TIK', 'TEK', 1], ['SAĞ TIK', 'HEPSİ']],
+  kavisliFlas: [['SOL TIK', 'SOL', 1], ['SAĞ TIK', 'SAĞ', 1]], iyilestirme: [['SOL TIK', 'ARKADAŞ', 1], ['SAĞ TIK', 'KENDİN', 1]], enerjiBicaklari: [['SOL TIK', 'TEK', 1], ['SAĞ TIK', 'HEPSİ']],
   atesDuvari: [['SOL TIK', 'YOLLA', 1], ['basılı tut', 'KIVIR']], kisaIsinlanma: [['SOL TIK', 'IŞINLAN', 1]], roketatar: [['SOL TIK', 'ATEŞLE', 1]], diriltme: [['SOL TIK', 'DİRİLT', 1]], perdeAlani: [['SOL TIK', 'KUR', 1]],
 };
-const YENIDEN = { canta: ['T', 'PATLAT'], yonluCekirdek: ['T', 'YÖN'], havayaKaldirma: ['SOL TIK', 'PATLAT'], aynaKirigi: ['T', 'BAK'] };
+const YENIDEN = { canta: ['T', 'PATLAT'], aynaKirigi: ['T', 'BAK'], atilma: ['T', 'ATIL'], hareketCapasi: ['T', 'ÇEKİL'], yonluCekirdek: ['T basılı', 'AT, YÖN VER'], havayaKaldirma: ['T basılı', 'AT, YÖN VER'] };
+const UCARKEN = { yonluCekirdek: [['SAĞ TIK basılı', 'YÖN VER', 1]], havayaKaldirma: [['SAĞ TIK basılı', 'YÖN VER', 1], ['T', 'PATLAT']] }; // Vektör'ün fırlamış cismi
 // Tuş ipucu öğreticidir: her yetenek ilk 3 kullanımda gösterir, sonra ekran sade kalır
 const GORULEN = new Map(); let sonIpu = '';
 try { for (const [k, n] of Object.entries(JSON.parse(globalThis.localStorage?.getItem('rasat_ipucu') || '{}'))) GORULEN.set(k, n); } catch { /* bozuk kayıt: baştan öğret */ }
@@ -40,7 +41,7 @@ export function ipucu(o) {
     const t = o.set[o.elde]; if (t.haritadan) return null; const bak = t.tur === 'golgeDumani' || t.tur === 'mezarCagrisi' ? [[tusYaz(ayar.tus.incele), 'GÖLGE']] : []; const l = IPUCU[t.tur] || [['SOL TIK', 'AT', 1], ...(Array.isArray(t.hiz) && t.hiz[0] !== t.hiz[1] ? [['SAĞ TIK', 'KISA']] : [])];
     return { yuva: o.elde, l: [...l, ...bak, t.tekrar ? ['silah tuşu', 'vazgeç'] : ['T', 'vazgeç']], uzak: t.uzakHiz ? Math.round(o.yuva[o.elde].uzak) + ' m' : '' };
   }
-  for (const y of YUVALAR) { const s = o.yuva[y], t = o.set[y]; if (s?.durum === DURUM.YENIDEN) { const q = s.sakli ? ['T', 'AL'] : YENIDEN[t.tur]; if (q) return { yuva: y, l: [[...q, 1]], uzak: '' }; } }
+  for (const y of YUVALAR) { const s = o.yuva[y], t = o.set[y]; if (s?.durum === DURUM.YENIDEN) { if (!s.sakli && UCARKEN[t.tur] && !yaninda(o, y)) return { yuva: y, l: UCARKEN[t.tur], uzak: '' }; const q = s.sakli ? ['T', 'AL'] : YENIDEN[t.tur]; if (q) return { yuva: y, l: [[...q, 1]], uzak: '' }; } }
   return null;
 }
 // Etkisi hemen görünmeyen ultiler: ne olduğu yazılır, yoksa 'çalışmadı' sanılır
@@ -82,10 +83,14 @@ export class GeriBildirim {
     const w = this.dunya(), b = this.ben, ben = w.oyuncu(b), benim = o.oyuncu === b, t = o.yuva && ben?.set[o.yuva]; if (!ben) return;
     switch (o.tip) {
       case 'kusanildi': if (benim) this.parla(o.yuva, '#dcae5c'); break;
-      case 'istekRet': if (benim && !['ruhTopla', 'uzaktanAl'].includes(o.tur)) { this.yaz(retNedeni(w, ben, o), 'kotu', 1.6); this.cal('ret'); if (o.yuva) this.titret(o.yuva); if (this.e) document.querySelector('#hUya')?.classList.remove('ac'); } break;
+      case 'istekRet': if (benim && o.tur === 'uzaktanAl' && o.neden === RET.hazir && ben.uzakEl > 0 && !ben.uzakIs) { this.cal('ret'); this.uzakRet?.(); } // Uzak El dolmadı: işareti kırmızı titrer
+        if (benim && !['ruhTopla', 'uzaktanAl'].includes(o.tur)) { this.yaz(retNedeni(w, ben, o), 'kotu', 1.6); this.cal('ret'); if (o.yuva) this.titret(o.yuva); if (this.e) document.querySelector('#hUya')?.classList.remove('ac'); } break;
       case 'iptal': if (benim) { this.yaz(t ? t.ad + (o.neden === 'sure' ? ': süre doldu' : ' iptal edildi') : 'İptal edildi', '', 1.3); this.cal('vazgec'); } break;
       case 'secim': if (benim) { const h = ben.yuva[ben.elde]?.hak || 3; this.yaz(o.noktalar.length ? 'Seçilen ' + o.noktalar.length + ' / ' + h + ' · sağ tık: gönder' : 'Seçim kaldırıldı', '', 1.6); this.cal('sec'); } break;
       case 'atildi': this.kok.set(o.ornek, { yetenek: o.yetenek, yuva: o.yuva }); if (this.kok.size > 80) this.kok.delete(this.kok.keys().next().value); if (benim) { this.atis = { t: ben.set[o.yuva], n: 0, yuva: o.yuva }; } break;
+      case 'atilmaHazir': if (benim) this.parla('E', '#5dffa6'); break;
+      case 'yanindaHazir': if (benim) this.parla(o.yuva, '#5dffa6'); break;
+      case 'atilmaHazirBitti': case 'yanindaBitti': if (benim && o.neden === 'sure') { this.cal('vazgec'); this.titret(o.yuva || 'E'); } break; // kullanılmadı: hak yandı
       case 'yeniden': if (benim) this.parla(o.yuva, '#dcae5c'); break;
       case 'alanOlustu': if (o.sahip === b) { if (this.atis) this.atis.n++; if (!(o.gecikme > 0) && ALAN_AD[o.tur]) this.indi(o.tur); } else if (o.takim !== ben.takim && TEHDIT[o.tur] && ben.canli && Math.hypot(o.x - ben.h.x, o.z - ben.h.z) < o.r + 2.5 && Math.abs(o.y - ben.h.y) < 4) { this.yaz(TEHDIT[o.tur], 'tehdit', 1.6); this.tehditGoster(o.tur); this.cal('tehdit'); } break;
       case 'sutunOlustu': if (o.sahip === b && this.atis) this.atis.n++; break;

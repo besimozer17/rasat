@@ -42,7 +42,7 @@ export function patlat(w, p, t, b) {
     if (!o.canli) continue;
     const h = o.h, yk = sinirla(p[1], h.y + 0.1, h.y + boy(h)), u = Math.max(0, uzaklik(p, [h.x, yk, h.z]) - H.yaricap); // gövdenin en yakın yeri
     const ben = o === sahip, R = ben && t.itmeR || t.r;
-    if (u >= R || !gorulen(w, p, o)) continue;
+    if (u >= R || (w.kilitli && o.takim !== sahip.takim) || !gorulen(w, p, o)) continue;
     const pay = ben ? t.kendine : o.takim === sahip.takim ? t.dosta : 1;
     if (t.itme && !sabitMi(o)) patlamaItmesi(o, p, R, t.itme * (ben ? 1 : t.itmeBaskasi ?? 0), t.azamiDikey, t.itmeTam, ben ? t.tusPay : 0, ben ? t.dikeyPay : 0);
     if (!b.hasarsiz && pay > 0 && u < t.r) w.hasarUygula(o.no, ben && t.oldurmez ? Math.min(Math.round(hasar(u) * pay), Math.ceil(o.can) - 1) : Math.round(hasar(u) * pay), { kaynak: b.sahip, ornek: b.ornek, tur: b.tur, tekSefer: true });
@@ -71,7 +71,7 @@ export function flasPatlat(w, p, f, b) {
 export function cekimPatlat(w, p, t, b) {
   patlamaOlayi(w, p, t.r, b, 'cekim');
   for (const o of w.oyuncular.values()) {
-    if (!o.canli || sabitMi(o) || uzaklik(p, govde(o.h)) > t.r || !gorulen(w, p, o)) continue;
+    if (!o.canli || sabitMi(o) || (w.kilitli && o.takim !== w.oyuncu(b.sahip).takim) || uzaklik(p, govde(o.h)) > t.r || !gorulen(w, p, o)) continue;
     o.hy.cekim = { x: p[0], y: Math.min(p[1], govde(o.h)[1]), z: p[2], /* yukarı çekmez: alttakiler çekirdeğin altına gelir */ hiz: t.hiz, kalan: t.sure, carpmaHiz: t.carpmaHiz, sersem: t.sersem, sahip: b.sahip, ornek: b.ornek };
     w.olay('hareketBasladi', { oyuncu: o.no, tur: 'cekim', x: p[0], y: p[1], z: p[2] });
   }
@@ -122,6 +122,23 @@ function duvarIlerlet(w, a) {
   const n = { x: c.x, y: z.y, z: c.z, bagli: !c.kopuk && a.noktalar.length > 0 };
   c.kopuk = false; a.noktalar.push(n);
   w.olay('duvarNoktasi', { alan: a.no, ...n });
+}
+// Akım duvarı: hiçbir engelde kesilmez, tam uzunluğunu gider. Zemini izler (sandığın üstüne çıkar, basamakta iner / çıkar), yüksek duvar ve yapının içinden aynı taban yüksekliğinde geçip
+// arkasında zemine döner. Zemin olmayan yerde (boşluk) nokta koymaz, harita sınırında biter. c.taban: izlenen zemin; c.ustte: sandık üstünde gidilen yol
+function akimIlerlet(w, a) {
+  const c = a.cekirdek, k = w.sinir; if (c.kalan <= 1e-6) return;
+  let yol = Math.min(c.kalan, a.hiz * ADIM); c.kalan -= yol; c.taban ??= c.y;
+  while (yol > 1e-9) {
+    const pay = Math.min(yol, a.aralik - c.birikim); yol -= pay; c.birikim += pay; c.x -= Math.sin(c.yaw) * pay; c.z -= Math.cos(c.yaw) * pay;
+    if (c.birikim < a.aralik - 1e-9 && !(c.kalan <= 1e-6 && yol <= 1e-9 && c.birikim > 0.05)) continue; c.birikim = 0;
+    if (k && (c.x < k.x0 || c.x > k.x1 || c.z < k.z0 || c.z > k.z1)) { c.kalan = 0; return; }
+    const l = w.carp.yakin(c.x, c.z, 0.1).filter((p) => p.oyuncu !== false && !p.engel && p.m !== 'kristal').map((p) => w.carp.ust(p, c.x, c.z, 0.1)).filter((y) => y > c.taban - 8 && y <= c.taban + a.tirman);
+    if (!l.length) { c.kopuk = true; continue; }
+    let y = null; for (const q of l) if ((y === null || Math.abs(q - c.taban) < Math.abs(y - c.taban)) && !w.carp.dolu(c.x, c.z, 0.05, q + 0.1, q + 1)) y = q;
+    if (y === null) y = c.taban; // katı yapının içi
+    else if (y <= c.taban + 0.6 || (c.ustte = (c.ustte || 0) + a.aralik) > 3) { c.taban = y; c.ustte = 0; }
+    const n = { x: c.x, y, z: c.z, bagli: !c.kopuk && a.noktalar.length > 0 }; c.y = y; c.kopuk = false; a.noktalar.push(n); w.olay('duvarNoktasi', { alan: a.no, ...n });
+  }
 }
 function parcaUzak(px, pz, a, b) { // yatayda parçaya uzaklık ve o yerin yüksekliği
   const dx = b.x - a.x, dz = b.z - a.z, t = sinirla(((px - a.x) * dx + (pz - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1);
@@ -183,12 +200,12 @@ const TUR = {
   duman() {}, // etkisi görüş sorgusundadır
   ates(w, a) { for (const o of [...w.oyuncular.values()]) if (icinde(o, a, 1.3) && w.carp.goruyor([a.x, a.y + 0.4, a.z], [o.h.x, o.h.y + 0.5, o.h.z])) yak(w, a, o); nesneYak(w, a, dairede(a, 1.3)); },
   atesDuvari(w, a) { duvarIlerlet(w, a); for (const o of [...w.oyuncular.values()]) if (o.canli && duvardaMi(a, o.h)) yak(w, a, o); nesneYak(w, a, (n) => duvardaMi(a, n)); },
-  akimDuvari(w, a) { const c = a.cekirdek; if (c.kalan <= 1e-6) return; duvarIlerlet(w, a); if (c.kopuk && a.yas > 0.05) c.kalan = 0; }, // yalnız görüşü keser; katı engelde durur
+  akimDuvari: akimIlerlet, // yalnız görüşü keser
   sarsinti(w, a) { // işaretlenen yer bir kez çarpar: dost ve düşman; atanın kendisini etkilemez
     if (a.vurdu) return; a.vurdu = true;
     for (const o of w.oyuncular.values()) if (o.canli && !o.tepe && o.no !== a.sahip && yatay(o, a) <= a.r + H.yaricap && Math.abs(o.h.y - a.y) <= a.yuk) w.etkiVer(o, 'sersem', a.sersem, {}, a);
   },
-  yavas(w, a) { if (a.yas < (a.kurulma || 0)) return; for (const o of w.oyuncular.values()) if (icinde(o, a)) w.etkiVer(o, 'yavas', 0.25, { carpan: a.carpan, agir: true }, a); }, // zıplayan da yavaşlar
+  yavas(w, a) { if (a.yas < (a.kurulma || 0)) return; for (const o of w.oyuncular.values()) if (icinde(o, a)) w.etkiVer(o, 'yavas', a.kalinti || 0.25, { carpan: a.carpan, agir: true }, a); }, // zıplayan da yavaşlar
   agit(w, a) { // ses gibi yayılır: duvar korumaz, yalnız düşmanı etkiler
     for (const o of w.oyuncular.values()) {
       const h = o.h; // gövdenin merkeze en yakın yeri
@@ -215,7 +232,7 @@ const TUR = {
     a.yol = Math.min(a.r, a.r * a.yas / a.sure);
     const gecti = (x, z) => { const u = Math.hypot(x - a.x, z - a.z); return u <= a.yol && (u > once || once === 0); };
     for (const o of w.oyuncular.values()) {
-      if (!o.canli || o.takim === a.takim || !gecti(o.h.x, o.h.z) || yatayHiz(o.h) <= o.silahHiz * H.yuruCarpan * a.hizPayi) continue;
+      if (!o.canli || o.takim === a.takim || !gecti(o.h.x, o.h.z) || yatayHiz(o.h) <= o.silahHiz * (o.hizK ?? 1) * H.yuruCarpan * a.hizPayi) continue;
       w.etkiVer(o, 'isaretli', a.isaretSure, { anahtar: a.takim }, a);
     }
     for (const k of w.kopyalar) if (k.takim !== a.takim && gecti(k.x, k.z)) k.isaret[a.takim] = a.isaretSure; // yankı da koşan oyuncu gibi görünür

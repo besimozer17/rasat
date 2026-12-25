@@ -21,12 +21,13 @@ export class RauntGorsel {
     this.kure = V.KURELER.map((q) => { const g = new THREE.Group(), c = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 1), new THREE.MeshBasicMaterial({ color: '#c9b0ff', toneMapped: false })), h = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12), parilti('#8f6bff')), t = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.014, 6, 36), new THREE.MeshBasicMaterial({ color: '#ffe2a8', toneMapped: false })); g.add(c, h, t); g.position.set(q.x, q.y + 1, q.z); this.k.add(g); return { id: q.id, y: q.y + 1, g, h, t }; });
     this.nova = novaModeli(); this.nova.kok.visible = false; this.k.add(this.nova.kok);
     this.kubbe = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 24), golgelendirici(KUBBE_FS, { a: { value: 0 }, r: { value: new THREE.Color('#9fe8ff') } })); this.cekirdek = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), parilti('#fff2c8')); this.halka = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 64).rotateX(-Math.PI / 2), parilti('#ffc46a')); this.halka.material.side = THREE.DoubleSide;
-    for (const m of [this.kubbe, this.cekirdek, this.halka]) { m.visible = false; m.renderOrder = 15; this.k.add(m); }
+    this.duvar = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 2.4, 96, 1, true).translate(0, 1.2, 0), golgelendirici(KUBBE_FS, { a: { value: 0 }, r: { value: new THREE.Color('#ff9a4a') } })); this.dalgaR = 24; this.dalgaHiz = 20;
+    for (const m of [this.kubbe, this.cekirdek, this.halka, this.duvar]) { m.visible = false; m.renderOrder = 15; this.k.add(m); }
   }
   yokEt() { this.k.parent?.remove(this.k); this.k.traverse((m) => { m.geometry?.dispose(); m.material?.dispose(); }); }
   goster(a) { this.k.visible = a; this.bar = 0; this.patT = -1; this.nova.kok.visible = false; }
   bipYak() { this.bip = 1; }
-  patla(x, y, z) { this.patT = 0; for (const m of [this.kubbe, this.cekirdek, this.halka]) m.position.set(x, y + (m === this.halka ? 0.15 : 0.5), z); }
+  patla(x, y, z, r = 24, hiz = 20) { this.patT = 0; this.dalgaR = r; this.dalgaHiz = hiz; for (const m of [this.kubbe, this.cekirdek, this.halka, this.duvar]) m.position.set(x, y + (m === this.halka ? 0.15 : m === this.duvar ? 0 : 0.5), z); }
   // oz: r.ozet(takım); tasiyan: {x,y,z,yaw,comel} | null (bizim takımın taşıyıcısı; kendimizinki çizilmez)
   guncelle(dt, oz, tasiyan) {
     if (!this.k.visible) return; const z = (this.z += dt), s = oz.spike; this.bar += ((oz.evre === 'alim' ? 1 : 0) - this.bar) * (1 - Math.exp(-dt * 4));
@@ -38,7 +39,10 @@ export class RauntGorsel {
       const hiz = kurulu ? 1 + (s.bip || 1) * 0.7 : cozuldu ? 0 : 0.5; n.halka.forEach((h, i) => { h.rotation.x += dt * hiz * (1.1 + i * 0.5); h.rotation.y += dt * hiz * (0.7 - i * 0.6); });
       const g = kurulu ? 0.25 + this.bip * 0.75 : cozuldu ? 0.03 : 0.3 + 0.12 * Math.sin(z * 3); n.hale.material.opacity = g; n.hale.scale.setScalar(1 + this.bip * 0.9); n.hale.material.color.set(kurulu ? '#ff6a3a' : '#4fd2ff'); n.cek.material.color.set(cozuldu ? '#3c4a52' : kurulu ? (this.bip > 0.35 ? '#fff0d8' : '#ff7a3c') : '#7fe9ff'); n.isin.material.color.set(kurulu ? '#ff6a3a' : '#4fd2ff'); n.isin.material.opacity = kurulu ? 0.05 + this.bip * 0.16 : yerde ? 0.13 : 0;
     }
-    const v = this.patT >= 0; for (const m of [this.kubbe, this.cekirdek, this.halka]) m.visible = v; if (!v) return; const t = (this.patT += dt), f = Math.min(1, t / 1.5), r = 18 * (1 - (1 - f) ** 3);
-    this.kubbe.scale.setScalar(Math.max(0.1, r)); this.kubbe.material.uniforms.a.value = 1.1 * (1 - f) ** 1.2; this.cekirdek.scale.setScalar(0.4 + 5 * Math.min(1, t * 5) * (1 - f * 0.6)); this.cekirdek.material.opacity = Math.max(0, 1 - t * 1.4); this.halka.scale.setScalar(Math.max(0.1, r)); // halka = ölüm yarıçapı (18 m); eskiden 1,25 kat büyük çiziliyordu, içinde sağ kalınıyordu this.halka.material.opacity = 0.7 * (1 - f); if (f >= 1) this.patT = -1;
+    const v = this.patT >= 0; for (const m of [this.kubbe, this.cekirdek, this.halka, this.duvar]) m.visible = v; if (!v) return;
+    // Çember simdeki ölüm yarıçapıyla birebir aynı hızda açılır; sınırda 0,4 sn'de söner
+    const t = (this.patT += dt), R = this.dalgaR, son = R / this.dalgaHiz, r = Math.max(0.1, Math.min(R, t * this.dalgaHiz)), a = Math.max(0, 1 - Math.max(0, t - son) / 0.4);
+    this.kubbe.scale.setScalar(r); this.kubbe.material.uniforms.a.value = 0.55 * a; this.cekirdek.scale.setScalar(0.4 + 4 * Math.min(1, t * 6)); this.cekirdek.material.opacity = Math.max(0, 1 - t * 1.6);
+    this.halka.scale.setScalar(r); this.halka.material.opacity = 0.85 * a; this.duvar.scale.set(r, 1 + 0.15 * Math.sin(t * 40), r); this.duvar.material.uniforms.a.value = 1.6 * a; if (t >= son + 0.4) this.patT = -1;
   }
 }

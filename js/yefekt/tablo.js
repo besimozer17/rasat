@@ -11,7 +11,7 @@ export const KARAKTER = {
   perde: { ad: 'Perde', koyu: '#4a3f6b', ana: '#a48fd8', parlak: '#f4f2ff', vurgu: '#d5cdf0', duman: ['#5a5470', '#a59fc0', '#f1eefc'], ton: 1.7 },
   yas: { ad: 'Yas', koyu: '#7a1048', ana: '#ff4fa0', parlak: '#ffe6f3', vurgu: '#ff8cc6', duman: ['#3a1030', '#a8407c', '#f2b5d6'], ruh: '#8fe9e2', ton: .7 },
   omurgakiran: { ad: 'Omurgakıran', koyu: '#1c3a2c', ana: '#9be33a', parlak: '#f4ffd8', vurgu: '#e6dcc0', duman: ['#24352b', '#6f7f56', '#ddd6b8'], buz: ['#1d5f86', '#8fd6f2', '#f2fcff'], ton: .75 },
-  cakin: { ad: 'Çakın', koyu: '#23282c', ana: '#d9f216', parlak: '#fbffd2', vurgu: '#f1ff6a', duman: ['#2c3236', '#59615f', '#c3cba0'], ton: 1.4 },
+  cakin: { ad: 'Çakın', koyu: '#23282c', ana: '#c9cf52', parlak: '#f7f8e2', vurgu: '#e2e596', duman: ['#2c3236', '#59615f', '#c3cba0'], ton: 1.4 },
   tutsu: { ad: 'Tütsü', koyu: '#0f5c43', ana: '#3fc08a', parlak: '#fff3d6', vurgu: '#bfe8c4', duman: ['#2f6b55', '#83b999', '#f4ead0'], ton: .85 },
   tebdil: { ad: 'Azman', koyu: '#1c6a70', ana: '#f04ae0', parlak: '#ffe6fb', vurgu: '#45f0e0', duman: ['#123c42', '#7a3f86', '#e6b8e4'], kivilcim: ['#d9480f', '#ffb02e', '#fff3b0'], ton: 1.05 },
 };
