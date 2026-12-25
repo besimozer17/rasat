@@ -14,6 +14,7 @@ import { varsayilanGezinme } from './gezinme.js';
 import { HILE_YOK } from './hile.js';
 
 export const BEN = 1;
+export const BICAK_ACI = [0, 0.3, -0.3], BICAK_PAY = 0.25; // bıçağın kordon kesme yelpazesi ve payı
 const SUSTURUCU_MENZIL = 14; // m: susturuculu silah bundan uzakta duyulmaz
 
 export class Mac {
@@ -83,14 +84,16 @@ export class Mac {
     return cikti;
   }
   atis(o, e) {
-    const a = [o.h.x, gozY(o.h), o.h.z], c = atisCoz(this.w.carp, a, e, this.dusmanlar(o), (p, v, u) => this.w.isinNesne(p, v, u, o.takim)); this.atisSesi(o, e.silah);
-    if (this.r.hasarAcik) { for (const q of c.nesneler) this.w.nesneHasar(q.no, q.hasar, o.no); for (const y of c.yollar) for (const p of y.parcalar) if (p.duvar?.parca.alan) this.w.parcaHasar(p.duvar.parca, hasarBul(e.silah, Math.hypot(p.b[0] - a[0], p.b[2] - a[2]), 'govde')); }
+    const a = [o.h.x, gozY(o.h), o.h.z], c = atisCoz(this.w.takimGozu(o.takim), a, e, this.dusmanlar(o), (p, v, u) => this.w.isinNesne(p, v, u, o.takim)); this.atisSesi(o, e.silah);
+    if (this.r.hasarAcik) { this.kordonlar(o, c.yollar.flatMap((y) => y.parcalar.map((p) => ({ a: p.a, b: p.b, v: y.v })))); for (const q of c.nesneler) this.w.nesneHasar(q.no, q.hasar, o.no); for (const y of c.yollar) for (const p of y.parcalar) if (p.duvar?.parca.alan) this.w.parcaHasar(p.duvar.parca, hasarBul(e.silah, Math.hypot(p.b[0] - a[0], p.b[2] - a[2]), 'govde')); }
     const isabetler = []; for (const q of c.isabetler) { const s = this.vur(o.no, q.hedef.no, q.liste, { bolge: q.bolge, silah: e.silah, v: q.v, duvar: q.delik }); if (s) isabetler.push({ no: q.hedef.no, bolge: q.bolge, nokta: q.nokta, v: q.v, ...s }); }
     return { tip: 'atis', no: o.no, silah: e.silah, a, yollar: c.yollar, isabetler };
   }
+  // Atış ya da savurma yolu Sarkaç'ın kordonuna değdiyse keser
+  kordonlar(o, l, pay = 0) { for (const { a, b, v } of l) this.w.kordonKes(a, v, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), o.takim, pay); }
   savur(o, e) {
-    const a = [o.h.x, gozY(o.h), o.h.z], l = this.dusmanlar(o), isabetler = [];
-    for (const f of [0, 0.16, -0.16, 0.3, -0.3]) { const y = mermiYolu(this.w.carp, a, e.yaw + f, e.pitch, l, e.menzil), q = y.isabet; if (!q || q.delik) continue; const arka = Math.cos(q.hedef.yaw - o.yaw) > 0.5, s = this.vur(o.no, q.hedef.no, e.hasar * (arka ? 2 : 1), { silah: 'bicak', v: y.v }); if (s) isabetler.push({ no: q.hedef.no, bolge: 'govde', nokta: q.nokta, v: y.v, ...s }); break; }
+    const a = [o.h.x, gozY(o.h), o.h.z], l = this.dusmanlar(o), isabetler = []; if (this.r.hasarAcik) for (const f of BICAK_ACI) { const p = mermiYolu(this.w.carp, a, e.yaw + f, e.pitch, [], e.menzil), q = p.parcalar[0]; this.kordonlar(o, [{ a, b: q.b, v: p.v }], BICAK_PAY); }
+    for (const f of [0, 0.16, -0.16, 0.3, -0.3]) { const y = mermiYolu(this.w.takimGozu(o.takim), a, e.yaw + f, e.pitch, l, e.menzil), q = y.isabet; if (!q || q.delik) continue; const arka = Math.cos(q.hedef.yaw - o.yaw) > 0.5, s = this.vur(o.no, q.hedef.no, e.hasar * (arka ? 2 : 1), { silah: 'bicak', v: y.v }); if (s) isabetler.push({ no: q.hedef.no, bolge: 'govde', nokta: q.nokta, v: y.v, ...s }); break; }
     return { tip: 'savur', no: o.no, silah: 'bicak', agir: !!e.agir, sira: e.sira || 0, a, isabetler }; // sira: savurma çeşidi (çizim)
   }
   sonra() {

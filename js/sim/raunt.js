@@ -18,6 +18,7 @@ import { SILAHLAR, VARSAYILAN_TABANCA, BICAK } from './silah-veri.js';
 import { doluMermi, enIyi, silahCek, silahDurumu, silahKoy, yereKoy, yuvadanCikar } from './envanter.js';
 import { ALIM_SURESI, KREDI, alimAcik, alimAdim, alimBitti, geriSat, hediyeEt, hesapKur, odul, rauntBasla, rauntBitir, satinAl, yariSifirla } from './ekonomi.js';
 import { alinirMi } from './yetenek/durum.js';
+import { inisYeri } from './haritalar/balkon.js';
 import { kisit } from './yetenek/durum-etkisi.js';
 import { donebilir } from './yetenek/tutsu.js';
 import { goz } from './yetenek/hedefleme.js';
@@ -138,7 +139,7 @@ export class Raunt {
   bolge(x, z) { return Object.keys(this.V.BOLGELER).find((b) => { const [x0, x1, z0, z1] = this.V.BOLGELER[b].kurma; return x >= x0 && x <= x1 && z >= z0 && z <= z1; }) || null; }
   islemTuru(k) { // bu oyuncu F'ye bassa ne yapar: 'kurma' | 'cozme' | 'kure' | null
     const { o } = k, s = this.spike; if (this.evre !== EVRE.OYUN && this.evre !== EVRE.KURULDU) return null;
-    if (!o.canli || !o.h.yerde || o.hy.atilma || o.hy.capa || o.hy.cekim) return null; const q = kisit(o); if (q.kilit || q.askida || q.islemYok) return null;
+    if (!o.canli || !o.h.yerde || o.hy.atilma || o.hy.capa || o.hy.cekim || o.hy.ip?.a) return null; const q = kisit(o); if (q.kilit || q.askida || q.islemYok) return null;
     if (this.evre === EVRE.OYUN && s.tasiyan === k.no && this.bolge(o.h.x, o.h.z)) return 'kurma';
     if (this.evre === EVRE.KURULDU && o.takim === this.savunan && (!s.islem || s.islem.no === k.no) && yakin(o.h, s, this.ayar.cozmeUzak) && this.w.carp.goruyor(goz(o), [s.x, s.y + 0.3, s.z])) return 'cozme';
     return this.kureBul(k) ? 'kure' : null;
@@ -218,7 +219,7 @@ export class Raunt {
   // --- spike
   spikeVer(k) { Object.assign(this.spike, { durum: 'tasiniyor', tasiyan: k.no, ilk: false }); this.olay('spikeAlindi', { oyuncu: k.no }); }
   spikeDusur(k, neden) { // son bastığı yere düşer: erişilmez yerde kalmaz
-    const p = k.o.sonYer; Object.assign(this.spike, { durum: 'yerde', tasiyan: null, x: p.x, y: p.y, z: p.z }); this.olay('spikeDustu', { oyuncu: k.no, neden, x: p.x, y: p.y, z: p.z });
+    const p = inisYeri(this.V, this.w.carp || this.w, k.o.sonYer); /* balkondan önündeki yola iner */ Object.assign(this.spike, { durum: 'yerde', tasiyan: null, x: p.x, y: p.y, z: p.z }); this.olay('spikeDustu', { oyuncu: k.no, neden, x: p.x, y: p.y, z: p.z });
   }
   spikeBirak(no) { // isteyerek bırakma; bırakan kısa süre yeniden almaz
     if (this.spike.tasiyan !== no || this.spike.islem || (this.evre !== EVRE.ALIM && this.evre !== EVRE.OYUN)) return false;

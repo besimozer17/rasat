@@ -10,6 +10,7 @@ import * as ETKIN from './harita-veri.js';
 
 const KOK2 = Math.SQRT2;
 const YON8 = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, KOK2], [1, -1, KOK2], [-1, 1, KOK2], [-1, -1, KOK2]];
+const KOSE = [0, 0, 0, 0, 1 | 4, 1 | 8, 2 | 4, 2 | 8]; // çaprazların iki yan komşusu (YON8 sırasıyla)
 const EGIM = 0.5; // bir hücrede yürünebilen en çok yükseklik farkı
 const icinde = (r, x, z) => !!r && x >= r[0] && x <= r[1] && z >= r[2] && z <= r[3];
 
@@ -20,7 +21,7 @@ export class Gezinme {
     for (const [x, y, z] of tohumlar) if (Number.isNaN(this.iz.y[this.iz.no(x, z)])) this.iz.doldur(x, y, z);
     const n = this.iz.y.length; this.nx = this.iz.nx; this.nz = this.iz.nz; this.adim = this.iz.adim;
     this.g = new Float32Array(n); this.nereden = new Int32Array(n); this.damga = new Uint32Array(n); this.kapali = new Uint32Array(n); this.sira = 0;
-    this.ek = new Float32Array(n); this.ekli = []; this.oncelik = new Float32Array(n);
+    this.ek = new Float32Array(n); this.ekli = [];
     this.acikligiHesapla(); this.dogma = dogma; this.bolgeler = this.bolgeleriKur(bolgeler);
   }
 
@@ -74,21 +75,24 @@ export class Gezinme {
   // A*: hücre dizisi ya da null
   hucreYolu(s, h, engeller = []) {
     if (s < 0 || h < 0) return null; if (s === h) return [s];
-    const { nx, g, nereden, damga, kapali, aciklik, ek, adim } = this, yig = [], f = this.oncelik, d = ++this.sira, hx = h % nx, hz = (h - hx) / nx;
-    const sez = (i) => { const a = Math.abs(i % nx - hx), b = Math.abs(((i / nx) | 0) - hz); return (Math.max(a, b) + (KOK2 - 1) * Math.min(a, b)) * adim; };
-    // ikili yığın: aynı hücre birden çok kez girebilir, kapalı olan atlanır
-    const kat = (i, o) => { let k = yig.length; yig.push({ i, o }); const e = yig[k]; while (k) { const p = (k - 1) >> 1; if (yig[p].o <= o) break; yig[k] = yig[p]; k = p; } yig[k] = e; };
+    const { nx, g, nereden, damga, kapali, aciklik, ek, adim } = this, y = this.iz.y, d = ++this.sira, hx = h % nx, hz = (h - hx) / nx, K1 = KOK2 - 1;
+    const sez = (i) => { const q = (i / nx) | 0; let a = i - q * nx - hx, b = q - hz; if (a < 0) a = -a; if (b < 0) b = -b; return (a > b ? a + K1 * b : b + K1 * a) * adim; };
+    const dj = this.komsu ||= Int32Array.from(YON8, (Y) => Y[0] + Y[1] * nx), dg = this.komsuG ||= Float64Array.from(YON8, (Y) => Y[2] * adim);
+    // ikili yığın (hücre + öncelik iki düz dizide, nesne üretmeden): aynı hücre birden çok kez girebilir, kapalı olan atlanır
+    const H_ = this.yigH ||= new Int32Array(y.length * 8 + 8), O_ = this.yigO ||= new Float64Array(y.length * 8 + 8); let say = 0;
+    const kat = (i, o) => { let k = say++; while (k) { const p = (k - 1) >> 1; if (O_[p] <= o) break; H_[k] = H_[p]; O_[k] = O_[p]; k = p; } H_[k] = i; O_[k] = o; };
     const al = () => {
-      const u = yig[0], e = yig.pop(); if (yig.length) { let k = 0; const n = yig.length; for (;;) { let c = 2 * k + 1; if (c >= n) break; if (c + 1 < n && yig[c + 1].o < yig[c].o) c++; if (yig[c].o >= e.o) break; yig[k] = yig[c]; k = c; } yig[k] = e; } return u.i;
+      const u = H_[0]; say--; if (say) { const eh = H_[say], eo = O_[say]; let k = 0; for (;;) { let c = 2 * k + 1; if (c >= say) break; if (c + 1 < say && O_[c + 1] < O_[c]) c++; if (O_[c] >= eo) break; H_[k] = H_[c]; O_[k] = O_[c]; k = c; } H_[k] = eh; O_[k] = eo; } return u;
     };
     this.engelleriYaz(engeller);
-    g[s] = 0; damga[s] = d; nereden[s] = -1; f[s] = 0; kat(s, sez(s)); let bulundu = false;
-    while (yig.length) {
+    g[s] = 0; damga[s] = d; nereden[s] = -1; kat(s, sez(s)); let bulundu = false;
+    while (say) {
       const i = al(); if (kapali[i] === d) continue; kapali[i] = d; if (i === h) { bulundu = true; break; }
-      for (const [p, q, m] of YON8) {
-        const j = i + p + q * nx; if (kapali[j] === d || !this.gecis(i, j)) continue;
-        if (p && q && !(this.gecis(i, i + p) && this.gecis(i, i + q * nx))) continue; // köşe kesilmez
-        const n = g[i] + m * adim * (aciklik[j] === 1 ? 1.8 : aciklik[j] === 2 ? 1.2 : 1) + ek[j];
+      const yi = y[i], gi = g[i]; let acik = 0; // ilk dört yön: geçilebilen komşular (çapraz köşe sınaması bunları kullanır)
+      for (let v = 0; v < 8; v++) {
+        const j = i + dj[v], f = yi - y[j], gec = f <= EGIM && f >= -EGIM; if (v < 4 && gec) acik |= 1 << v;
+        if (!gec || kapali[j] === d || (v > 3 && (acik & KOSE[v]) !== KOSE[v])) continue; // köşe kesilmez
+        const n = gi + dg[v] * (aciklik[j] === 1 ? 1.8 : aciklik[j] === 2 ? 1.2 : 1) + ek[j];
         if (damga[j] !== d || n < g[j] - 1e-5) { g[j] = n; damga[j] = d; nereden[j] = i; kat(j, n + sez(j)); }
       }
     }

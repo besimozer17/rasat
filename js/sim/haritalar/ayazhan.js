@@ -114,6 +114,20 @@ export const KORKULUKLAR = [
   { x0: 33, x1: 33.4, z0: -34, z1: -16, y: 2, h: 1.1 },
 ];
 
+// Tırmanılabilir balkonlar (yalnız tırmanan yetenekler çıkar; kurallar haritalar/balkon.js)
+export const BALKONLAR = [
+  { ad: 'Çan Avlusu', x0: -15.76, x1: -12.56, z0: -16.24, z1: -15, y: 6.25, dis: 'n' },
+  { ad: 'Buz Ambarı', x0: 15, x1: 16.24, z0: 11.8, z1: 15, y: 3.25, dis: 'e' },
+  { ad: 'Meydan, kuzey', x0: 7.76, x1: 9, z0: -5.8, z1: -2.6, y: 5.25, dis: 'w' },
+  { ad: 'Meydan, güney', x0: 7.76, x1: 9, z0: 6.4, z1: 9.2, y: 5.25, dis: 'w' },
+  { ad: 'Orta Kapısı', x0: 13.24, x1: 16.44, z0: -21, z1: -19.76, y: 5.25, dis: 's' },
+  { ad: 'Ahır Önü', x0: -18.96, x1: -15.16, z0: 19.5, z1: 20.74, y: 4.25, dis: 's' },
+  { ad: 'Uçurum Yolu', x0: -29.24, x1: -28, z0: -4.56, z1: -0.96, y: 5.25, dis: 'w' },
+  { ad: 'Odunluk', x0: 20.76, x1: 22, z0: 21.04, z1: 24.24, y: 3.25, dis: 'w' },
+  { ad: 'B arkası', x0: 24, x1: 25.24, z0: -7.76, z1: -5.36, y: 3.25, dis: 'e' },
+  { ad: 'Çamlı Dönemeç', x0: -30.96, x1: -27.76, z0: -22, z1: -20.76, y: 6.25, dis: 's' },
+].map((b) => ({ ...b, tur: 'han' }));
+
 export const BOLGELER = {
   A: { ad: 'Çan Avlusu', kurma: [-12, -4, -29, -21], alan: [-20, 4, -36, -15], renk: '#ff9d3f' },
   B: { ad: 'Buz Ambarı', kurma: [21, 29, 4, 12], alan: [15, 36, -4, 20], renk: '#43cfe0' },

@@ -15,12 +15,18 @@ import { atilmaBasla, capaBasla, dikeySicra, itme, govde } from './hareket-yeten
 import { golgeHedefi, guvenliYer, bakilanZemin, bakis, gecerliYer, goz, goktenNokta, haritaHedefi, isinlanmaHedefi, koniHedef, mezarHedefi, sayiMi } from './hedefleme.js';
 import { alanKur, cekimPatlat, flasPatlat, kaldir, kristalKur, kristalParcalari, patlat, perdedeMi } from './alan.js';
 import { kopyaKur, robotKur } from './robot.js';
-import { etkiBul, kisit } from './durum-etkisi.js';
+import { etkiBul, kisit, tutuluyor } from './durum-etkisi.js';
 import { don, tepeBaslat, tepeYeri, yoldasBul, yoldasKur } from './omurgakiran.js';
 import { bicimBaslat, bicimBitir, bicimCikilir } from './tebdil.js';
 import { hayaletKur, mezarBaslat, ruhTopla } from './ruh.js';
 import { hatAdim, hatBaslat, koridorKur } from './cakin.js';
 import { curut, kuldenKalk, oluyken, payAl, paySart } from './tutsu.js';
+import { goge, topAdim, topDon } from './yildiray.js';
+import { dolamaKur, dugumle, gergiKur, gergiYeri } from './sarkac.js';
+import { basincAdim, basincBaslat, korGudum, korSac } from './tunc.js';
+import { esikKur, esikYeri, hamleBasla, takimGozu, topla } from './siper.js';
+import { damlaAdim, damlaHizi, damlaMermisi, damlaPatla, lekeYeri, perdeMermi } from './ebru.js';
+import { huzmeVerisi, isinAdim, kirikAt, mercekSigar, mercekTopla, taramaBaslat } from './fener.js';
 import { birim, derece, fark, ileri, sinirla, uzaklik, yatayDon } from './vektor.js';
 
 // --- ortak yardımcılar
@@ -49,7 +55,7 @@ function kullanimAc(w, o, s, t, adet = 1) { // hakkı harcar ve kullanıma benze
 }
 function mermiEkle(w, m) {
   w.mermiler.push(m);
-  w.olay('mermiDogdu', { mermi: m.no, kok: m.kok, tur: m.son, sahip: m.sahip, takim: m.takim, x: m.x, y: m.y, z: m.z, vx: m.vx, vy: m.vy, vz: m.vz, bekleyen: m.bekleyen, ...(m.bekleyen ? { yuva: m.yuva } : {}), tohum: w.tohumla(m.no) });
+  w.olay('mermiDogdu', { mermi: m.no, kok: m.kok, tur: m.son, sahip: m.sahip, takim: m.takim, x: m.x, y: m.y, z: m.z, vx: m.vx, vy: m.vy, vz: m.vz, bekleyen: m.bekleyen, ...(m.buyuk === undefined ? {} : { buyuk: Math.round(m.buyuk * 100) / 100 }), ...(m.bekleyen ? { yuva: m.yuva } : {}), tohum: w.tohumla(m.no) });
   return m;
 }
 function firlat(w, o, s, t, hiz, { yon = bakis(o), ...ek } = {}) {
@@ -133,26 +139,26 @@ const patlatmaTusu = (w, o, s) => { const m = kendiMermim(w, s); if (!m) return 
 const SIRADA = 'sirada'; // istek kabul edildi, işi hazırlık bitince yapılır
 const H = {
   atilma: {
-    denetle: (w, o) => (kisit(o).askida ? RET.hazir : null),
+    denetle: (w, o) => (tutuluyor(o) ? RET.hazir : null),
     at: harcaVe((w, o, s, t) => { // ilk basış hazırlar
       gec(s, DURUM.YENIDEN); s.pencere = t.kurulus + t.hazirSure; o.kurulus = { kalan: t.kurulus, istendi: false };
       w.etkiVer(o, 'atilmaHazir', s.pencere, {}, { sahip: o.no, ornek: s.ornek }); w.olay('atilmaHazir', { oyuncu: o.no, kurulus: t.kurulus, sure: t.hazirSure });
     }),
     yeniden(w, o, s, t) {
-      if (kisit(o).askida) return RET.hazir;
+      if (tutuluyor(o)) return RET.hazir;
       if (o.kurulus) { o.kurulus.istendi = true; return SIRADA; } // kuruluş bitince atılır
       atilmaHazirBitir(w, o, 'atildi'); atil(w, o, s, t); return null;
     },
   },
   dikeySicrama: {
-    denetle: (w, o) => (kisit(o).askida ? RET.hazir : null),
+    denetle: (w, o) => (tutuluyor(o) ? RET.hazir : null),
     at: harcaVe((w, o, s, t) => { dikeySicra(o, t.yukseklik, t.cikis); w.olay('hareketBasladi', { oyuncu: o.no, tur: 'dikeySicrama' }); }),
   },
   hareketCapasi: {
-    denetle: (w, o) => (kisit(o).askida ? RET.hazir : null),
+    denetle: (w, o) => (tutuluyor(o) ? RET.hazir : null),
     at: yaninaAl,
     yeniden(w, o, s, t) {
-      if (kisit(o).askida) return RET.hazir; const m = kendiMermim(w, s); if (!m?.bekleyen) return RET.hazir;
+      if (tutuluyor(o)) return RET.hazir; const m = kendiMermim(w, s); if (!m?.bekleyen) return RET.hazir;
       const g = goz(o), v = bakis(o), c = w.carp.isin(...g, ...v, t.menzil), p = ileri(g, v, c ? Math.max(0, c.t - 0.6) : t.menzil);
       yanindaBitir(w, m, 'atildi'); m.bitti = true; w.olay('mermiCarpti', { mermi: m.no, tur: m.son, neden: 'yeniden', x: m.x, y: m.y, z: m.z, nx: 0, ny: 1, nz: 0 });
       capaBasla(o, p, t); gec(s, DURUM.ETKIN);
@@ -209,19 +215,20 @@ const H = {
   enerjiBicaklari: {
     // Silahların hareket/zıplama/iniş isabet cezası burada hiç hesaplanmaz: tekli bıçak tam bakış yönüne gider.
     at(w, o, s, t, i) {
-      const g = goz(o), hedefler = [...w.oyuncular.values()].filter((h) => h.canli && !h.tepe && h.takim !== o.takim).map(vurusHedefi), adet = i.alt ? s.kalan : 1;
+      const g = goz(o), hedefler = [...w.oyuncular.values()].filter((h) => h.canli && !h.tepe && h.takim !== o.takim).map(vurusHedefi), adet = i.alt ? i.adet || Math.min(s.kalan, t.topluAdet) : 1, sira = i.sira || 0, desen = adet === 2 ? t.desen2 : t.desen; // seri: her adımda tek kesici, o anki bakışa
       let oldurdu = false;
-      for (let k = 0; k < adet; k++) {
-        const no = w.yeniNo(), [dy, dp] = i.alt ? t.desen[k % t.desen.length] : [0, 0];
-        const m = mermiAt(w.carp, g, o.yaw + dy * DERECE, o.pitch + dp * DERECE, hedefler, t.menzil), n = w.isinNesne(g, m.v, m.t, o.takim);
+      {
+        const no = w.yeniNo(), [dy, dp] = i.alt && adet > 1 ? desen[sira % desen.length] : [0, 0];
+        const m = mermiAt(takimGozu(w, o.takim), g, o.yaw + dy * DERECE, o.pitch + dp * DERECE, hedefler, t.menzil), n = w.isinNesne(g, m.v, m.t, o.takim);
         s.kalan--;
-        w.olay('bicakAtildi', { oyuncu: o.no, bicak: no, a: g, yon: m.v, b: n ? ileri(g, m.v, n.t) : m.nokta, kalan: s.kalan, toplu: !!i.alt, hedef: n ? 0 : m.hedef?.no || 0 });
-        if (n) w.nesneHasar(n.no, t.hasar.govde, o.no);
+        w.olay('bicakAtildi', { oyuncu: o.no, bicak: no, a: g, yon: m.v, b: n ? ileri(g, m.v, n.t) : m.nokta, kalan: s.kalan, toplu: !!i.alt, el: i.alt && sira % 2 === 0 ? 'sol' : 'sag', sira, hedef: n ? 0 : m.hedef?.no || 0 });
+        w.kordonKes(g, m.v, n ? n.t : m.t, o.takim); if (n) w.nesneHasar(n.no, t.hasar.govde, o.no);
         else if (m.hedef) oldurdu = w.hasarUygula(m.hedef.no, t.hasar[m.bolge] * (i.alt ? 1 - (1 - t.topluDusus[2]) * Math.min(1, Math.max(0, (m.t - t.topluDusus[0]) / (t.topluDusus[1] - t.topluDusus[0]))) : 1), { kaynak: o.no, ornek: no, tur: 'enerjiBicaklari', bolge: m.bolge, tekSefer: true }).oldu || oldurdu;
         else if (m.duvar?.parca.alan) w.parcaHasar(m.duvar.parca, t.hasar.govde);
       }
       if (oldurdu && !i.alt) { s.kalan = t.adet; w.olay('bicakYenilendi', { oyuncu: o.no, kalan: s.kalan }); } // yalnız tekli atış yeniler
-      if (s.kalan > 0) gec(s, DURUM.TOPARLANMA, t.atisArasi, DURUM.NISAN); else if (i.alt) o.hy.silahT = Math.max(o.hy.silahT, t.topluAra);
+      if (i.alt && sira + 1 < adet) { s.ist = { ...i, adet, sira: sira + 1 }; gec(s, DURUM.ATIYOR, t.seriArasi); return null; }
+      if (s.kalan > 0) gec(s, DURUM.TOPARLANMA, i.alt ? t.topluAra : t.atisArasi, DURUM.NISAN); else if (i.alt) o.hy.silahT = Math.max(o.hy.silahT, t.topluAra);
       return null;
     },
   },
@@ -328,13 +335,76 @@ const H = {
     at: harcaVe((w, o, s, t, i) => { mezarBaslat(w, o, s, t, i.yer); gec(s, DURUM.ETKIN); }),
   },
   kucukYoldas: { denetle: (w, o) => (yoldasBul(w, o.no) ? RET.hazir : null), at: harcaVe(yoldasKur) }, // aynı anda tek yoldaş
-  tepeBakisi: { denetle: (w, o) => (kisit(o).askida ? RET.hazir : tepeYeri(w, o) ? null : RET.konum), at: harcaVe(tepeBaslat) },
+  tepeBakisi: { denetle: (w, o) => (tutuluyor(o) ? RET.hazir : tepeYeri(w, o) ? null : RET.konum), at: harcaVe(tepeBaslat) },
   donma: { at: harcaVe(don) },
   akimDuvari: { at: harcaVe((w, o, s, t) => koridorKur(alanKur, w, o, s, t)) },
   simsekKosu: { denetle: () => RET.hazir }, // hareket adımında yürür
   canliHat: { denetle: () => RET.hazir }, // hatAdim yürütür
   canPayi: { denetle: (w, o) => paySart(o), at: harcaVe(payAl) },
   kullerden: { denetle: (w, o) => (oluyken(o, 'X') ? null : RET.hazir), at: harcaVe(kuldenKalk) },
+  yildirimTopu: { at: harcaVe((w, o, s, t) => { firlat(w, o, s, t, t.hiz, { vurulan: [], yol: 0 }); gec(s, DURUM.YENIDEN); }), yeniden(w, o, s) { const m = kendiMermim(w, s); if (!m) return RET.hazir; topDon(w, m); return null; } },
+  gokInisi: { // yer seçilir; kalkış hazırlığında yerinde ve vurulabilir
+    denetle(w, o, s, t, i) {
+      if (tutuluyor(o)) return RET.hazir; const n = bakisNoktasi(w, o, t, i, true); if (n) return n;
+      if (!gecerliYer(w, ...i.nokta)) { i.nokta = guvenliYer(w, ...i.nokta); if (!gecerliYer(w, ...i.nokta)) return RET.konum; } // duvar dibi: en yakın sığan yer
+      if (!kendiYani(w, o, i.nokta)) return RET.konum; w.etkiVer(o, 'kalkista', t.atma + 0.05, {}, { sahip: o.no }); return null;
+    },
+    at: harcaVe((w, o, s, t, i) => goge(w, o, s, t, i.nokta)),
+  },
+  simsekAdimi: { // bakılan yöne; duvarda durur
+    denetle: (w, o) => (tutuluyor(o) ? RET.hazir : null),
+    at: harcaVe((w, o, s, t) => { atilmaBasla(o, 0, t); gec(s, DURUM.ETKIN); w.olay('hareketBasladi', { oyuncu: o.no, tur: 'simsekAdimi', yon: o.hy.atilma.yon, x: o.h.x, y: o.h.y, z: o.h.z }); }),
+  },
+  firtina: { denetle: haritaNoktasiIle, at: harcaVe((w, o, s, t, i) => { const [x, y, z] = i.nokta; alanKur(w, o, s, 'firtina', { x, y, z, son: {}, ...t.alan }); }) },
+  gergi: { denetle(w, o, s, t, i) { const y = gergiYeri(w, o, t); if (y.neden) return y.neden; i.uclar = y; return null; }, at: harcaVe((w, o, s, t, i) => gergiKur(w, o, s, t, i.uclar)) },
+  sarkac: { denetle: () => RET.hazir }, // hareket adımında yürür
+  dolama: { denetle: (w, o) => (kisit(o).askida ? RET.hazir : null), at: harcaVe(dolamaKur) },
+  buharPuskurtme: { at: harcaVe((w, o, s, t) => { const [x, y, z] = goz(o); alanKur(w, o, s, 'buhar', { x, y, z, vurulan: [], ...t.alan }); }) },
+  korSiseleri: { at: harcaVe((w, o, s, t) => korSac(w, o, s, t, mermiEkle)) },
+  kazanKalkisi: { denetle: () => RET.hazir }, // hareket adımında yürür
+  basincTopu: { denetle: () => RET.hazir }, // basincAdim yürütür
+  esikTasi: {
+    tut(o, s, t, g) { if (g.d & D.nisan) s.aci += (o.yaw - o.oncekiYaw) * 2; },
+    denetle(w, o, s, t, i) {
+      const n = bakisNoktasi(w, o, t, i, true); if (n) return n;
+      const q = esikYeri(w, o, t, i.nokta, o.yaw + (Number.isFinite(i.aci) ? i.aci : s.aci)); if (q.neden) return q.neden;
+      if (bariyerAsar(w, goz(o), [q.x, q.y + 1, q.z])) return RET.konum; i.yer = q; return null;
+    },
+    at(w, o, s, t, i) { // elden çıkarken yeniden bakılır: araya giren olduysa hak harcanmaz
+      const q = esikYeri(w, o, t, [i.yer.x, i.yer.y, i.yer.z], i.yer.yaw); if (q.neden) return q.neden;
+      const n = kullanimAc(w, o, s, t); if (!n) esikKur(w, o, s, t, q); return n;
+    },
+  },
+  kapiHamlesi: {
+    denetle(w, o, s, t) { if (tutuluyor(o)) return RET.hazir; w.etkiVer(o, 'kapiYuklenme', t.atma + 0.05, {}, { sahip: o.no }); w.olay('hamleYuklendi', { oyuncu: o.no, sure: t.atma, x: o.h.x, y: o.h.y, z: o.h.z }); return null; },
+    at(w, o, s, t) { // yüklenirken sersemletilen ya da bağlanan koşamaz, hakkı durur
+      if (tutuluyor(o) || kisit(o).kilit || etkiBul(o, 'sersem')) return RET.hazir; const n = kullanimAc(w, o, s, t); if (n) return n;
+      hamleBasla(o, t); gec(s, DURUM.ETKIN); w.olay('hareketBasladi', { oyuncu: o.no, tur: 'kapiHamlesi', yon: o.hy.atilma.yon, x: o.h.x, y: o.h.y, z: o.h.z }); return null;
+    },
+  },
+  kapiKaldir: { denetle: () => RET.hazir }, // hareket adımında yürür
+  toplan: { at: harcaVe(topla) },
+  boyaBagi: { denetle(w, o, s, t, i) { const q = !i.hedef && lekeYeri(w, o, t); if (q) { i.nokta = q; return null; } return bakisNoktasi(w, o, t, i, true); }, at: harcaVe((w, o, s, t, i) => { const [x, y, z] = i.nokta; alanKur(w, o, s, 'boyaLekesi', { x, y, z, ...t.alan }); }) }, // düşmana kabaca bakmak yeter
+  boyaDamlasi: { at: harcaVe((w, o, s, t, i) => firlat(w, o, s, t, damlaHizi(t, i.buyuk || 0), damlaMermisi(t, i.buyuk || 0))) }, // tutmayı damlaAdim yürütür
+  boyaSuzulus: { // basılı yön tuşuna, yoksa bakılan yöne; perde süzülüşle açılır ve ondan uzun durur
+    denetle: (w, o) => (tutuluyor(o) ? RET.hazir : null),
+    at: harcaVe((w, o, s, t) => { atilmaBasla(o, o.g.d, t); gec(s, DURUM.ETKIN); w.etkiVer(o, 'boyaPerdesi', t.perde.sure, {}, { sahip: o.no, ornek: s.ornek }); w.olay('hareketBasladi', { oyuncu: o.no, tur: 'boyaSuzulus', yon: o.hy.atilma.yon, x: o.h.x, y: o.h.y, z: o.h.z }); }),
+  },
+  gerceklikKirilmasi: { denetle: (w, o, s, t, i) => bakisNoktasi(w, o, t, i, true), at: harcaVe((w, o, s, t, i) => { const [x, y, z] = i.nokta; alanKur(w, o, s, 'kirilma', { x, y, z, ...t.alan }); }) },
+  kirikIsik: { denetle(w, o, s, t) { w.etkiVer(o, 'fenerParlar', t.atma + 0.05, {}, { sahip: o.no }); return null; }, at: harcaVe(kirikAt) },
+  itisHuzmesi: {
+    denetle(w, o, s, t) { w.etkiVer(o, 'fenerParlar', t.atma + 0.05, {}, { sahip: o.no }); return null; },
+    at: harcaVe((w, o, s, t) => { const [x, y, z] = goz(o); alanKur(w, o, s, 'huzme', { x, y, z, yaw: o.yaw, pitch: o.pitch, vurulan: [], ...t.alan, ...huzmeVerisi(w, o, t) }); }),
+  },
+  mercekKur: {
+    denetle(w, o, s, t, i) { const n = bakisNoktasi(w, o, t, i, true); if (n) return n; return !mercekSigar(w, i.nokta) || bariyerAsar(w, goz(o), [i.nokta[0], i.nokta[1] + 1, i.nokta[2]]) ? RET.konum : null; },
+    at(w, o, s, t, i) {
+      if (!mercekSigar(w, i.nokta)) return RET.konum; const n = kullanimAc(w, o, s, t); if (n) return n;
+      const [x, y, z] = i.nokta; alanKur(w, o, s, 'mercek', { x, y, z, yaw: o.yaw, ...t.alan, can: o.mercekCan ?? t.alan.can }); o.mercekCan = null; gec(s, DURUM.YENIDEN); return null;
+    },
+    yeniden(w, o, s, t) { return mercekTopla(w, o, s, t); },
+  },
+  fenerTaramasi: { denetle: () => RET.hazir }, // isinAdim yürütür
   omurgaKiran: {}, // pasif: omurgakiran.js tetikler
   bicim: { // Tebdil'in dört biçimi; aynı tuş yeniden: erken çıkış (Azman'da yok)
     denetle: (w, o) => (o.bicim ? RET.hazir : null), at: harcaVe(bicimBaslat),
@@ -365,7 +435,7 @@ function yurut(w, o, i) {
   if (t.pasif) return RET.pasif;
   if (s.durum === DURUM.ETKIN && BITIREBILIR.includes(t.tur) && (i.tur === 'yeniden' || i.tur === 'iptal')) return t.tur === 'aynaKirigi' && !o.ayna ? RET.hazir : H[t.tur].yeniden(w, o, s, t, i);
   if (i.tur === 'iptal') return iptalEt(w, o, s, t);
-  if (kisit(o).yetenekKilidi || o.hy.cekim) return RET.hazir;
+  if (kisit(o).yetenekKilidi || o.hy.cekim || o.hy.ip?.a || (o.hy.kp?.on && !t.aninda)) return RET.hazir; // kordonda sallanırken / kapı kalkıkken eller dolu
   switch (i.tur) {
     case 'kusan': return yonlendiriyor(o) ? RET.hazir : kusan(w, o, s, t, i);
     case 'dondur': if (o.elde !== s.yuva || t.tekrar !== 'dondur') return RET.hazir; s.aci += Math.PI / 2; return null;
@@ -385,7 +455,7 @@ function kusan(w, o, s, t, i) {
   const n = (t.aninda && H[t.tur].denetle?.(w, o, s, t, i)) || (t.ultiyle && o.elde === 'X' && o.set.X.kusanincaHarca ? null : eldekiniBirak(w, o)); // çanta atarken roket elde kalır: kombo
   if (n) return n;
   if (t.aninda) return atisaGec(w, o, s, t, i);
-  if (t.kusanincaHarca) { const r = kullanimAc(w, o, s, t); if (r) return r; s.kalan = t.adet || 1; if (t.pencere) s.pencere = t.pencere; if (t.tur === 'canliHat') hatBaslat(w, o); }
+  if (t.kusanincaHarca) { const r = kullanimAc(w, o, s, t); if (r) return r; s.kalan = t.adet || 1; if (t.pencere) s.pencere = t.pencere; if (t.tur === 'canliHat') hatBaslat(w, o); else if (t.tur === 'basincTopu') basincBaslat(w, o, t); else if (t.tur === 'fenerTaramasi') taramaBaslat(o, t); }
   eleAl(w, o, s, t);
   return null;
 }
@@ -401,7 +471,8 @@ function atisaGec(w, o, s, t, i) {
 }
 // Yeteneğin elden çıktığı an. Reddedilirse hak harcanmaz; nişana (anındaysa boşa) döner.
 function cikis(w, o, s, t) {
-  const n = H[t.tur].at(w, o, s, t, s.ist);
+  const ist = s.ist, n = H[t.tur].at(w, o, s, t, ist);
+  if (s.ist !== ist) return null; // seri sürüyor: sıradaki çıkış kuruldu
   s.ist = null;
   if (n) { if (t.aninda) bosa(s, t); else s.durum = DURUM.NISAN; return n; }
   if (s.durum === DURUM.ATIYOR) bitir(s, t);
@@ -409,6 +480,8 @@ function cikis(w, o, s, t) {
   if (o.elde === s.yuva && s.don !== DURUM.NISAN) { o.elde = null; o.tetikBekle = !!(o.g.d & D.ates); } // sol tık bırakılana dek silah ateşlemez
   return null;
 }
+// Çantayı patlatınca kuşanmakta olan ulti silahı o anda atışa hazır olur (konuk istemci de kendi ekranı için çağırır)
+export function ultiHazirla(o, s, t) { const x = o.yuva.X; if (t.ultiyle && o.elde === 'X' && s.yuva !== 'X' && x.durum === DURUM.KUSANIYOR) { x.durum = DURUM.NISAN; x.t = 0; } }
 function yenidenBas(w, o, s, t, i) {
   if (s.durum !== DURUM.YENIDEN) return RET.hazir;
   if (s.sakli) { // bırakılan ulti silahını yeniden eline alır
@@ -417,7 +490,7 @@ function yenidenBas(w, o, s, t, i) {
     s.sakli = false; eleAl(w, o, s, t, t.yeniKusanma); return null;
   }
   const n = H[t.tur].yeniden(w, o, s, t, i); if (n === SIRADA) return null;
-  if (!n) w.olay('yeniden', { oyuncu: o.no, yuva: s.yuva, yetenek: t.id, ornek: s.ornek });
+  if (!n) ultiHazirla(o, s, t); if (!n) w.olay('yeniden', { oyuncu: o.no, yuva: s.yuva, yetenek: t.id, ornek: s.ornek });
   return n;
 }
 export function iptalEt(w, o, s, t) { // yalnız henüz atılmamış yetenek iptal edilir, hak durur
@@ -460,7 +533,7 @@ export function yuvalarAdim(w, o) {
   uzakElAdim(w, o); if (o.uzakEl > 0) o.uzakEl = Math.max(0, o.uzakEl - ADIM);
   for (const y of YUVALAR) {
     const s = o.yuva[y], t = o.set[y]; if (!s) continue;
-    nisanAyari(o, s, t); if (t.tur === 'canliHat') hatAdim(w, o, s, t);
+    nisanAyari(o, s, t); if (t.tur === 'canliHat') hatAdim(w, o, s, t); else if (t.tur === 'basincTopu') basincAdim(w, o, s, t); else if (t.tur === 'fenerTaramasi') isinAdim(w, o, s, t); else if (t.tur === 'boyaDamlasi') { const r = damlaAdim(w, o, s, t); if (r === 'iptal') { iptalEt(w, o, s, t); o.tetikBekle = !!(o.g.d & D.ates); } else if (r) atisaGec(w, o, s, t, { tur: 'kullan', yuva: y, buyuk: r.buyuk }); }
     if (t.tur === 'atilma' && o.kurulus && s.durum === DURUM.YENIDEN && (o.kurulus.kalan -= ADIM) <= 1e-9) { const { istendi } = o.kurulus; o.kurulus = null; if (istendi && !kisit(o).yetenekKilidi && !o.hy.cekim) yenidenBas(w, o, s, t, { tur: 'yeniden', yuva: y }); }
     const isaret = yuvaAdim(s, t, ADIM);
     if (s.yeniHak) { s.yeniHak = 0; w.olay('hakYenilendi', { oyuncu: o.no, yuva: y, hak: s.hak }); }
@@ -475,10 +548,11 @@ export function yuvalarAdim(w, o) {
 export function mermilerAdim(w) {
   for (const m of [...w.mermiler]) {
     if (m.bitti) continue;
+    const once = [m.x, m.y, m.z]; if (m.son === 'yildirimTopu') { topAdim(w, m); perdeMermi(w, m, once); continue; } if (m.son === 'kor') korGudum(w, m);
     const o = w.oyuncu(m.sahip), g = goz(o);
     if (m.bekleyen) [m.x, m.y, m.z] = yaninaYer(w, o, m.yuva);
     const nisan = o.canli ? { goz: g, yon: bakis(o), basili: !!(o.g.d & YETENEK_DUGME[m.yuva]), sag: !!(o.g.d & D.nisan) } : null;
-    const r = mermiAdim(m, w.carp, ADIM, nisan, m.oyuncuyaCarpar ? (a, v, u) => oyuncuyaCarp(w, m, a, v, u) : null);
+    const r = mermiAdim(m, takimGozu(w, m.takim), ADIM, nisan, m.oyuncuyaCarpar ? (a, v, u) => oyuncuyaCarp(w, m, a, v, u) : null); if (!r || r === 'sekti') perdeMermi(w, m, once);
     if (r === 'sekti' && m.son === 'sarsinti') { if (m.sekmeSay > 1 || m.durdu) { mermiSonu(w, m, 'temas'); continue; } SON.sarsinti(w, m, null, m.t); } // ilk değdiği yer işaretlenir, ikincide biter
     if (r === 'sekti') w.olay('mermiSekti', { mermi: m.no, x: m.x, y: m.y, z: m.z, vx: m.vx, vy: m.vy, vz: m.vz });
     else if (r === 'yapisti') {
@@ -529,6 +603,10 @@ const SON = {
   curume: (w, m, p, t, b) => curut(w, p, t.curume, b),
   sarsinti: (w, m, p, t) => yerAlani(w, m, 'sarsinti', { ...t.alan, gecikmeli: true }),
   capa() {}, // Vektör C: beklerken durur, işi H.hareketCapasi yapar
+  yildirimTopu() {}, // vuruşu topAdim yapar
+  dugum: (w, m, p, t, b) => dugumle(w, m, p, t, b),
+  kor: (w, m, p, t, b) => patlat(w, p, t.patlama, b),
+  boyaDamlasi: damlaPatla,
   aynaKirigi() {}, // kendi kendine patlamaz
 };
 function yerAlani(w, m, tur, veri) { // havada süresi dolduysa altındaki zemine iner

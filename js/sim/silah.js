@@ -69,13 +69,16 @@ export function hasarBul(ad, uzaklik, bolge) {
 
 // Bir adım. d: hareket durumu. Dönen olaylar:
 //  atis {silah, no, yayilim, yaw, pitch, sacmalar?: [{yaw,pitch}], ikincil?: true (sağ tık dağınık seri, birden çok mermi harcar)} · kuru · dolumBasla · fisek · dolumBitti · surgu · cek · savur · savurVurus · incele · durbun {kademe}
-// c: yetenek etkileri {kilit, nisanKapali, atis, dolum, cekme, toparlanma, isabetEk, susturma: ateşli silah çalışmaz, yalnizBicak: eline başka silah alamaz, bicak: bıçak hızı çarpanı} (yoksa etkisiz)
+// c: yetenek etkileri {kilit, nisanKapali, atis, dolum, cekme, toparlanma, isabetEk, susturma: ateşli silah çalışmaz, yalnizBicak: eline başka silah alamaz, yalnizTabanca: kapı kalkıkken tabanca kendiliğinden çekilir (değeri çekme süresi), inince eski silah döner, bicak: bıçak hızı çarpanı} (yoksa etkisiz)
 export function silahAdim(w, g, d, olaylar = [], tohum = 0, c = null) {
   const dt = ADIM, dtA = dt * (c?.atis ?? 1); w.isabetEk = c?.isabetEk || 0;
   // Yetenek sürerken (kilit) ya da onun için (sagYut: cisim yönlendirme, kayma) basılan sağ tık yutulur: bırakılıp yeniden basılmadan gez / dürbün açmaz. Yetenekten önceki gez de geri gelmez.
   if (!(g.d & D.nisan)) w.sagYut = false; else if (c?.kilit || c?.sagYut) w.sagYut = true;
   if (c?.kilit) { if (w.kademe && SILAHLAR[w.elde].nisan?.tur === 'durbun') olaylar.push({ tip: 'durbun', kademe: 0 }); w.kademe = 0; w.gezAcik = false; w.sagTetik = false; g = { ...g, d: g.d & ~(D.ates | D.nisan | D.doldur | D.incele) }; w.kuyruk = false; w.seriKalan = 0; w.vurus = null; }
   if (c?.yalnizBicak) { g = { ...g, d: g.d & ~(D.silah1 | D.silah2 | D.silah4) }; if (!SILAHLAR[w.elde].yakin) silahCek(w, BICAK, olaylar); }
+  if (c?.yalnizTabanca && !c.yalnizBicak) {
+    g = { ...g, d: g.d & ~(D.silah1 | D.silah2 | D.silah3 | D.silah4 | D.nisan) }; const t = w.yuva[2]; if (t && w.elde !== t) { if (!w.kapiOnce) w.kapiOnce = w.elde; silahCek(w, t, olaylar); w.cekme = Math.min(w.cekme, c.yalnizTabanca); } if (SILAHLAR[w.elde].yuva !== 2) g = { ...g, d: g.d & ~D.ates };
+  } else if (w.kapiOnce) { const ad = w.kapiOnce; w.kapiOnce = null; if (w.yuva.includes(ad) && w.elde !== ad && !c?.yalnizBicak) { silahCek(w, ad, olaylar); w.cekme *= 0.6; } }
   if (c?.susturma && !SILAHLAR[w.elde].yakin) { g = { ...g, d: g.d & ~(D.ates | D.nisan) }; w.kuyruk = false; w.seriKalan = 0; }
   const basili = !!(g.d & D.ates), ilkBasis = basili && !w.tetik, sag = !!(g.d & D.nisan) && !w.sagYut, ilkSag = sag && !w.sagTetik;
   for (let i = 1; i <= 3; i++) { const ad = w.yuva[i]; if (g.d & D['silah' + i] && ad && w.elde !== ad) { silahCek(w, ad, olaylar); break; } }

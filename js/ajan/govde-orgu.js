@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { KN, YANLI, KOL_M, KALCA_X } from './iskelet.js';
 
-export const KAT = { kumas: 0, deri: 1, metal: 2, seramik: 3, sac: 4, ten: 5, catlak: 6, yuz: 7 };
+export const KAT = { desen: 0.3 /* desenli kumaş: rengi doku dizisinin desen katından gelir (ebru-desen.js) */, kumas: 0, deri: 1, metal: 2, seramik: 3, sac: 4, ten: 5, catlak: 6, yuz: 7 };
 export const yum = (a, b, x) => { x = (x - a) / (b - a); x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 export const can = (x, s) => Math.exp(-x * x / (2 * s * s));
 export const ara = (a, b, t) => a + (b - a) * t;
@@ -47,12 +47,12 @@ export class Orucu {
   _uzuv(yan, m, f) { const a = this.taban, b = this.ic, y = this.yan; this.taban = m; this.ic = new THREE.Matrix4(); this.yan = yan; f(yan); this.taban = a; this.ic = b; this.yan = y; }
   _kemik(ad) { if (this.esleme) ad = this.esleme[ad] ?? ad; if (YANLI.has(ad)) ad += this.yan || 'R'; const i = (this.kemikler || KN)[ad]; if (i === undefined) throw new Error('kemik yok: ' + ad); return i; }
   // ton: köşe başına parlaklık (kenar pahı açık, dip koyu; aşınma ve temas gölgesi dokusuz verilir)
-  _ekle(P, X, U, mal, ag, sert, arka, ton, vm) {
+  _ekle(P, X, U, mal, ag, sert, arka, ton, vm, nr) { // nr: hazır normal (saç kartı kafa yüzeyinin normalini taşır, iki yüzü de aynı ışığı alır)
     if (sert) { if (ton) ton = X.map((i) => ton[i]); const p = [], u = [], x = []; for (const i of X) { x.push(p.length / 3); p.push(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); u.push(U[i * 2], U[i * 2 + 1]); } P = p; U = u; X = x; }
     const n = P.length / 3, t0 = this.P.length / 3, Q = new Float64Array(n * 3), N = new Float64Array(n * 3), ters = this.taban.determinant() * this.ic.determinant() < 0;
     for (let i = 0; i < n; i++) {
-      if (vm) mal = vm[i]; _v.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]).applyMatrix4(this.ic); const w = typeof ag === 'function' ? ag(_v.x, _v.y, _v.z) : [ag, 1], c = typeof mal.r === 'function' ? mal.r(_v.x, _v.y, _v.z) : mal.r, kp = typeof this.kop === 'function' ? this.kop(_v.x, _v.y, _v.z) : this.kop; _v.applyMatrix4(this.taban); _v.toArray(Q, i * 3);
-      this.P.push(_v.x, _v.y, _v.z); const tn = ton ? ton[i] : 1; this.C.push(c[0] * tn, c[1] * tn, c[2] * tn); this.U.push(U[i * 2], U[i * 2 + 1]); this.O.push(typeof mal.i === 'function' ? mal.i(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]) : mal.i, mal.t, mal.m, mal.p); this.K.push(mal.k); const et = ag.etek ? -ag.etek - (arka ? 1 : 0) : 0; /* etek köşesi: gölgelendiricide bacağın dışına itilir */ if (kp) this.G.push(kp[0], kp[1], kp[2], et || kp[3] || 0); else this.G.push(0, 0, 0, et);
+      if (vm) mal = vm[i]; _v.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]).applyMatrix4(this.ic); const _x0 = _v.x, _y0 = _v.y, _z0 = _v.z, w = typeof ag === 'function' ? ag(_v.x, _v.y, _v.z) : [ag, 1], c = typeof mal.r === 'function' ? mal.r(_v.x, _v.y, _v.z) : mal.r, kp = typeof this.kop === 'function' ? this.kop(_v.x, _v.y, _v.z) : this.kop; _v.applyMatrix4(this.taban); _v.toArray(Q, i * 3);
+      this.P.push(_v.x, _v.y, _v.z); const tn = ton ? ton[i] : 1; this.C.push(c[0] * tn, c[1] * tn, c[2] * tn); this.U.push(U[i * 2], U[i * 2 + 1]); this.O.push(typeof mal.i === 'function' ? mal.i(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]) : mal.i, mal.t, mal.m, typeof mal.p === 'function' ? mal.p(_x0, _y0, _z0) : mal.p); this.K.push(mal.k); const et = ag.etek ? -ag.etek - (arka ? 1 : 0) : 0; /* etek köşesi: gölgelendiricide bacağın dışına itilir */ if (kp) this.G.push(kp[0], kp[1], kp[2], et || kp[3] || 0); else this.G.push(0, 0, 0, et);
       const a = []; for (let j = 0; j < w.length; j += 2) if (w[j + 1] > 0.004) a.push([this._kemik(w[j]), w[j + 1]]); let s = 0; for (const r of a) s += r[1]; for (let j = 0; j < 4; j++) { this.SI.push(a[j] ? a[j][0] : 0); this.SW.push(a[j] ? a[j][1] / s : 0); }
     }
     const ana = new Int32Array(n); if (sert) for (let i = 0; i < n; i++) ana[i] = i; else { const h = new Map(); for (let i = 0; i < n; i++) { const k = Math.round(Q[i * 3] * 2e4) + ',' + Math.round(Q[i * 3 + 1] * 2e4) + ',' + Math.round(Q[i * 3 + 2] * 2e4); if (!h.has(k)) h.set(k, i); ana[i] = h.get(k); } }
@@ -62,12 +62,13 @@ export class Orucu {
       for (const k of [A, B, D]) { N[k * 3] += x; N[k * 3 + 1] += y; N[k * 3 + 2] += z; } this.X.push(t0 + a, t0 + b, t0 + c);
     }
     for (let i = 0; i < n; i++) { const k = ana[i], L = Math.hypot(N[k * 3], N[k * 3 + 1], N[k * 3 + 2]) || 1; this.N.push(N[k * 3] / L, N[k * 3 + 1] / L, N[k * 3 + 2] / L); }
+    if (nr) { const m = new THREE.Matrix3().setFromMatrix4(this.taban.clone().multiply(this.ic)); for (let i = 0; i < n; i++) _v.set(nr[i * 3], nr[i * 3 + 1], nr[i * 3 + 2]).applyMatrix3(m).normalize().toArray(this.N, (t0 + i) * 3); }
   }
   // fn(s,t) -> [x,y,z]; s çevre, t boy. Dış yön = dt x ds. cift: arka yüzü de ör (ince kumaş)
-  izgara(fn, nu, nv, { mal, ag, uv = [1, 1], sert, kapak = [0, 0], uvFn, cift, arkaMal, ton, malFn }) { // malFn(i,j,arka): köşe başına malzeme (biye gibi ince bölgeler; ayrı parça olmadığı için kumaştan kopmaz)
-    const P = [], U = [], X = [], w = nu + 1, to = ton && [], vm = malFn && [[], []]; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const p = fn(i / nu, j / nv, i, j); P.push(p[0], p[1], p[2]); if (to) to.push(ton(i / nu, j / nv, i, j)); if (vm) { vm[0].push(malFn(i, j, 0)); vm[1].push(malFn(i, j, 1)); } const q = uvFn ? uvFn(i / nu, j / nv, p) : [i / nu * uv[0], j / nv * uv[1]]; U.push(q[0], q[1]); }
-    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * w + i; X.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); } this._ekle(P, X, U, mal, ag, sert, false, to, vm?.[0]);
-    if (cift) { const Y = []; for (let i = 0; i < X.length; i += 3) Y.push(X[i], X[i + 2], X[i + 1]); this._ekle(P, Y, U, arkaMal || mal, ag, sert, true, null, vm?.[1]); }
+  izgara(fn, nu, nv, { mal, ag, uv = [1, 1], sert, kapak = [0, 0], uvFn, cift, arkaMal, ton, malFn, nFn }) { // malFn(i,j,arka): köşe başına malzeme (biye gibi ince bölgeler; ayrı parça olmadığı için kumaştan kopmaz)
+    const nr = nFn && []; if (nFn) for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) nr.push(...nFn(i / nu, j / nv, i, j)); const P = [], U = [], X = [], w = nu + 1, to = ton && [], vm = malFn && [[], []]; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const p = fn(i / nu, j / nv, i, j); P.push(p[0], p[1], p[2]); if (to) to.push(ton(i / nu, j / nv, i, j)); if (vm) { vm[0].push(malFn(i, j, 0)); vm[1].push(malFn(i, j, 1)); } const q = uvFn ? uvFn(i / nu, j / nv, p) : [i / nu * uv[0], j / nv * uv[1]]; U.push(q[0], q[1]); }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * w + i; X.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); } this._ekle(P, X, U, mal, ag, sert, false, to, vm?.[0], nr);
+    if (cift) { const Y = []; for (let i = 0; i < X.length; i += 3) Y.push(X[i], X[i + 2], X[i + 1]); this._ekle(P, Y, U, arkaMal || mal, ag, sert, true, null, vm?.[1], nr); }
     for (const e of [0, 1]) if (kapak[e]) { const p = [0, 0, 0], u = [0, 0], x = [], o = (e ? nv : 0) * w; for (let i = 0; i < nu; i++) for (let k = 0; k < 3; k++) p[k] += P[(o + i) * 3 + k] / nu; for (let i = 0; i <= nu; i++) { p.push(P[(o + i) * 3], P[(o + i) * 3 + 1], P[(o + i) * 3 + 2]); u.push(Math.cos(i), Math.sin(i)); } for (let i = 1; i <= nu; i++) e ? x.push(0, i + 1, i) : x.push(0, i, i + 1); this._ekle(p, x, u, mal, ag, sert); }
   }
   // Gövde kabuğu: y listesi ya da n ile [y0, y1]
@@ -79,7 +80,7 @@ export class Orucu {
   // Yüzeye oturan pahlı levha: u ve y aralığı, off taban, kal kalınlık. sekil(s,t) -> [s,t], kose köşe kırma
   yama(yz, { u, y, nu = 4, nv = 4, off = 0.004, kal = 0.012, pah = 0.006, kose = 0.18, mal, yan, ag, sekil, enCok = 3 }) {
     if (this.sev > enCok) return; const a = this.d(nu, 1), b = this.d(nv, 1), q = yz.par((y[0] + y[1]) / 2), W = Math.abs(u[1] - u[0]) * 6.28 * (q[1] + (q[2] + q[3]) / 2) / 2, H = Math.abs(y[1] - y[0]), es = Math.min(0.3, pah / W), et = Math.min(0.3, pah / H);
-    const kf = typeof kal === 'function' ? kal : () => kal, f = (s, t, h) => { let S = s, T = t; if (kose) { const m = Math.abs(2 * t - 1); S = 0.5 + (s - 0.5) * (1 - kose * m * m * m * m); } if (sekil) [S, T] = sekil(S, T); return yz.nokta(ara(u[0], u[1], S), ara(y[0], y[1], T), h < 0 ? off - 0.003 : off + kf(S, T)); };
+    const kf = typeof kal === 'function' ? kal : () => kal, of = typeof off === 'function' ? off : () => off, f = (s, t, h) => { let S = s, T = t; if (kose) { const m = Math.abs(2 * t - 1); S = 0.5 + (s - 0.5) * (1 - kose * m * m * m * m); } if (sekil) [S, T] = sekil(S, T); const U = ara(u[0], u[1], S), Y = ara(y[0], y[1], T); return yz.nokta(U, Y, h < 0 ? of(U, Y) - 0.003 : of(U, Y) + kf(S, T)); };
     this.izgara((s, t) => f(ara(es, 1 - es, s), ara(et, 1 - et, t), 1), a, b, { mal, ag, uv: [W / 0.13, H / 0.13], ton: (s, t) => 0.9 + 0.18 * t }); if (this.sev >= 2) return;
     const c = [], C = (s, t) => c.push([s, t]); for (let i = 0; i < a; i++) C(i / a, 0); for (let j = 0; j < b; j++) C(1, j / b); for (let i = 0; i < a; i++) C(1 - i / a, 1); for (let j = 0; j <= b; j++) C(0, 1 - j / b);
     const koyu = yan || { ...mal, r: typeof mal.r === 'function' ? (x, Y, z) => mal.r(x, Y, z).map((v) => v * 0.85) : mal.r.map((v) => v * 0.85) }; this.izgara((_, t, i) => { const [s, r] = c[i]; return t ? f(ara(es, 1 - es, s), ara(et, 1 - et, r), 1) : f(s, r, -1); }, c.length - 1, 1, { mal: koyu, ag, uv: [2, 0.1], ton: (s, t) => (t ? 1.5 : 0.45) });
@@ -119,6 +120,9 @@ export class Orucu {
   bitir(ortulme = true) {
     if (ortulme) this._ortul(); const g = new THREE.BufferGeometry(), f = (a, n) => new THREE.BufferAttribute(new Float32Array(a), n);
     g.setAttribute('position', f(this.P, 3)); g.setAttribute('normal', f(this.N, 3)); g.setAttribute('color', f(this.C, 3)); g.setAttribute('uv', f(this.U, 2)); g.setAttribute('ozel', f(this.O, 4)); g.setAttribute('katman', f(this.K, 1)); g.setAttribute('kop', f(this.G, 4));
-    g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(this.SI), 4)); g.setAttribute('skinWeight', f(this.SW, 4)); g.setIndex(this.X); g.userData.ucgen = this.X.length / 3; return g;
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(this.SI), 4)); g.setAttribute('skinWeight', f(this.SW, 4)); 
+    // Üçgen sırası: önce katı yüzey, sonra kırpılan (saç kartı, tül, eriyen uç). Gölge ve düşman hattı yalnız katı kısmı çizer
+    const kirp = (i) => { const u = this.U[i * 2], k = this.K[i]; return u > 99 || (u > 15 && k > 3.5 && k < 4.5) || this.O[i * 4 + 1] < 0; }, A = [], B = []; for (let i = 0; i < this.X.length; i += 3) (kirp(this.X[i]) || kirp(this.X[i + 1]) || kirp(this.X[i + 2]) ? B : A).push(this.X[i], this.X[i + 1], this.X[i + 2]);
+    g.setIndex(A.concat(B)); g.userData.kati = A.length; g.userData.ucgen = this.X.length / 3; return g;
   }
 }

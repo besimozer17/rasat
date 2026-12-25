@@ -2,10 +2,10 @@
 // Işık sahnede hep durur (şiddeti 0 olur): ışık sayısı değişmediği için gölgelendirici yeniden derlenmez.
 import * as THREE from 'three';
 // eşyanın ışık rengi; kürelerde yetenek tablosundaki `renk` geçerli
-const ESYA_RENK = { canta: '#ffd62e', koz: '#ff7a24', robot: '#59f0d8', bomba: '#ffa53a', duman: '#8f7bff', capa: '#8fc0ff', prizma: '#ffd873', goz: '#ff4a3a', siringa: '#7dffb0', parca: '#ff9a3a', kristal: '#ffa52c', cicek: '#ffc46a', ayna: '#b79cff', yoldas: '#b8f25a', omur: '#b8f25a', roket: '#59f0d8', atar: '#ffb63a', sarj: '#e6ff3a', alevlik: '#ff6a1c', hilal: '#ffc24a', suzgec: '#ffd873', girdap: '#6cc8ff', kapi: '#a04cc8', dalga: '#7a4cd8', verici: '#ffc65a', jeod: '#2fcfc3', nilufer: '#5ff0c0', agit: '#59e0d2', ruh: '#59e0d2', maske: '#b79cff', kazik: '#e6ff3a', kilik: '#f04ae0', buhurdan: '#ff9a4a', canak: '#ff8a34' };
+const ESYA_RENK = { canta: '#ffd62e', koz: '#ff7a24', robot: '#59f0d8', bomba: '#ffa53a', duman: '#8f7bff', capa: '#8fc0ff', prizma: '#ffd873', goz: '#ff4a3a', siringa: '#7dffb0', parca: '#ff9a3a', kristal: '#ffa52c', cicek: '#ffc46a', ayna: '#b79cff', yoldas: '#b8f25a', omur: '#b8f25a', roket: '#59f0d8', atar: '#ffb63a', sarj: '#e6ff3a', alevlik: '#ff6a1c', hilal: '#ffc24a', suzgec: '#ffd873', girdap: '#6cc8ff', kapi: '#a04cc8', dalga: '#7a4cd8', verici: '#ffc65a', jeod: '#2fcfc3', nilufer: '#5ff0c0', agit: '#59e0d2', ruh: '#59e0d2', maske: '#b79cff', kazik: '#e6ff3a', kilik: '#f04ae0', buhurdan: '#ff9a4a', canak: '#ff8a34', makara: '#e8c070', biz: '#5a4320', damla: '#3a4468', tarak: '#5a4320' };
 // karakterin tek hareket fikri: 0 içe sarmal (rüzgâr) · 1 yükselen köz · 2 yavaş yörünge · 3 yükselen iplik
-const AKIS = { poyraz: 0, kor: 1, fitil: 1, vektor: 2, esik: 0, maresal: 3, mercan: 2, perde: 2, yas: 3, omurgakiran: 3, tebdil: 1, cakin: 2, tutsu: 3 };
-const KISI = { poyraz: '#7fb0ff', kor: '#ff6a1c', fitil: '#ffb02c', vektor: '#8fc0ff', esik: '#8a3bb0', maresal: '#ffc65a', mercan: '#ffa52c', perde: '#b79cff', yas: '#59e0d2', omurgakiran: '#b8f25a', tebdil: '#f04ae0', cakin: '#e6ff3a', tutsu: '#ffb052' };
+const AKIS = { poyraz: 0, kor: 1, fitil: 1, vektor: 2, esik: 0, maresal: 3, mercan: 2, perde: 2, yas: 3, omurgakiran: 3, tebdil: 1, cakin: 2, tutsu: 3, yildiray: 2, sarkac: 2, ebru: 2, fener: 3 };
+const KISI = { poyraz: '#7fb0ff', kor: '#ff6a1c', fitil: '#ffb02c', vektor: '#8fc0ff', esik: '#8a3bb0', maresal: '#ffc65a', mercan: '#ffa52c', perde: '#b79cff', yas: '#59e0d2', omurgakiran: '#b8f25a', tebdil: '#f04ae0', cakin: '#e6ff3a', tutsu: '#ffb052', yildiray: '#a58cff', sarkac: '#5e4a2a', ebru: '#33406a', fener: '#6a4a16' };
 const N = 26, EK = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
 const _r = new THREE.Color();
 export class ElIsik {

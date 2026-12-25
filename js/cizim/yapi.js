@@ -4,6 +4,7 @@ import { renk, carp, karis } from './orgu.js';
 import { rastgele, karma } from '../sim/rastgele.js';
 import * as V from '../sim/harita-ham.js';
 import { rampaYuk } from '../sim/carpisma.js';
+import { balkonKapisi } from './balkon.js';
 
 export const TON = ['#f4ead8', '#f8f2e8', '#ecd0a2', '#eacbb2', '#ebe8de'].map(renk);
 const KEPENK = ['#4d8088', '#6f9474', '#86a2b0', '#b06a4c', '#5b7f9c'].map(renk);
@@ -135,7 +136,7 @@ export function yapi(o, b, no, dunya, ek) {
       if (zemin && d.tur === 'zemin' && (i + no) % 3 === 1 && en > 3 && bosMu(f, m - 0.75, m + 0.75, t0 + 0.6, t0 + 2.9, 0.5)) ac.push({ u0: m - 0.6, u1: m + 0.6, y0: t0, y1: t0 + 2.15, tip: 'kapi' });
       for (let k = 0; k < 3; k++) {
         const y = t0 + (zemin ? 3.65 : 0.9) + k * 2.75; if (y + 1.95 > y1) break;
-        if (LEVHA.some(([lx, lz]) => { const p = f.W(m, 0, 0); return Math.hypot(p[0] - lx, p[2] - lz) < 2.35; })) continue;
+        if (LEVHA.some(([lx, lz]) => { const p = f.W(m, 0, 0); return Math.hypot(p[0] - lx, p[2] - lz) < 2.35; }) || balkonKapisi(f.W(m, y + 0.7, 0))) continue;
         if (bosMu(f, m - 0.95, m + 0.95, y - 0.1, y + 1.5) && !(k === 0 && r() < 0.12)) ac.push({ u0: m - 0.45, u1: m + 0.45, y0: y, y1: y + 1.4, tip: 'pencere' });
       }
     }

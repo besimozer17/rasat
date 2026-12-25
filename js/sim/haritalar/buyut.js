@@ -9,6 +9,7 @@ export function buyut(h, k = BUYUTME) {
   const s = { ...h };
   for (const a of ['YAPILAR', 'KEMERLER', 'SIPERLER', 'REVAKLAR', 'ORTULER', 'KORKULUKLAR', 'BARIYERLER', 'KURELER', 'KUKLALAR']) if (h[a]) s[a] = h[a].map((q) => nesne(q, k));
   for (const a of ['ZEMINLER', 'MERDIVENLER', 'KOSELER']) s[a] = dizi(h[a], k, 0, 4);
+  if (h.BALKONLAR) s.BALKONLAR = h.BALKONLAR.map((q) => ({ ...nesne(q, k), olc: k / BUYUTME })); // olc: korkuluk kalınlığı gibi sabitlerin ölçüsü
   s.YERLER = dizi(h.YERLER, k, 1, 5); s.KULE = nesne(h.KULE, k); s.CARDAK = nesne(h.CARDAK, k);
   s.BOLGELER = Object.fromEntries(Object.entries(h.BOLGELER).map(([b, q]) => [b, { ...q, kurma: kat(q.kurma, k), alan: kat(q.alan, k) }]));
   s.DOGMA = Object.fromEntries(Object.entries(h.DOGMA).map(([t, l]) => [t, l.map((q) => nesne(q, k))])); s.OLCUM = kat2(h.OLCUM, k);

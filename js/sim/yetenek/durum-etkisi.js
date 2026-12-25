@@ -22,6 +22,8 @@ export const ETKI = {
   donmus: { ad: 'Donmuş', kilit: true, hasarAlmaz: true, sabit: true }, // sabit: yerinden oynamaz (hareket, itme, çekim yok)
   tepede: { ad: 'Tepede', kilit: true, hasarAlmaz: true, sabit: true }, // gövdesi yerde değil (o.tepe)
   aynada: { ad: 'Aynadan bakıyor', kilit: true },
+  kalkista: { ad: 'Göğe kalkıyor', kilit: true }, // Yıldıray: yerde ve vurulabilir
+  gokte: { ad: 'Gökte', kilit: true, hasarAlmaz: true, sabit: true }, // Yıldıray yıldırım oldu: gövdesi yerde değil (o.tepe)
   // Tebdil'in biçimleri (tebdil.js). atesKilidi: silah kilitli, hareket serbest · islemYok: Nova kurma / çözme ve küre alma yok
   donusum: { ad: 'Dönüşüyor', atesKilidi: true, yetenekKilidi: true, islemYok: true },
   kivilcim: { ad: 'Kıvılcım Koşusu', atesKilidi: true, yetenekKilidi: true, islemYok: true },
@@ -37,6 +39,26 @@ export const ETKI = {
   kulBorcu: { ad: 'Kül Borcu' }, // süresi dolmadan leş ya da pay bulamazsa yeniden ölür
   atilmaHazir: { ad: 'Atılma hazır', hazirlik: true }, // Poyraz: ikinci basışı bekliyor · hazirlik: hazırda bekleyen yetenek, rozet çizilmez (yuvasında görünür)
   yanindaHazir: { ad: 'Yanında', hazirlik: true }, // Vektör: cisim omzunda bekliyor; anahtar: yuva
+  dugumlu: { ad: 'Ayağın bağlı', bagli: true }, // Sarkaç C. bagli: yürüyemez, zıplayamaz, atılamaz; nişan alır, ateş eder, çömelir
+  dolandi: { ad: 'Dolandın', bagli: true }, // Sarkaç X: kordon vurulunca kopar; x, y, z makaranın yeri
+  sarkacta: { ad: 'Sallanıyor' }, // Sarkaç E: görüntü içindir, kilitleri hy.ip'ten okunur (konukta gecikmesin)
+  asili: { ad: 'Duvarda asılı' },
+  bugu: { ad: 'Buğulu' }, // Tunç C: 'gorus' metreden ötesi buhar
+  buharda: { ad: 'Kazan yanıyor' }, // Tunç E: görüntü içindir, hareket hy.kz'den yürür
+  buharInis: { ad: 'Yumuşak iniş' },
+  basincDolum: { ad: 'Basınç doluyor', hiz: 0.7 }, // Tunç X: karşı taraf görür ve duyar
+  basincAkim: { ad: 'Basınç akıyor', hiz: 0.5 },
+  kapida: { ad: 'Kapı kalkık', islemYok: true }, // Siper E: hareket hy.kp'den yürür
+  kapiYuklenme: { ad: 'Kapı yükleniyor', hiz: 0.35 }, // Siper Q: koşudan önce karşı taraf görür
+  hamlede: { ad: 'Kapı hamlesi' },
+  toplandi: { ad: 'Toplandı' }, // Siper X: hizKat
+  boyaBagi: { ad: 'Boyaya tutuldun' }, // Ebru C: askida gibi asılı kalır, silahı susar; yetenekleri serbest. hedefY, sahip
+  boyaDoluyor: { ad: 'Boya büyüyor', hiz: 0.85 }, // Ebru Q: karşı taraf görür
+  boyaPerdesi: { ad: 'Boya perdesi' }, // Ebru E: önündeki perde
+  kirik: { ad: 'Yönün kırıldı', hiz: 0.8, yetenekKilidi: true }, // Ebru X: sapma (radyan) yürüyüş yönüne eklenir
+  fenerParlar: { ad: 'Fener parlıyor', hiz: 0.8 }, // Fener C / Q: ışık çıkmadan önce mercekler parlar, karşı taraf görür
+  fenerDolum: { ad: 'Fener yanıyor', hiz: 0.75 }, // Fener X
+  fenerAkim: { ad: 'Fener tarıyor', hiz: 0.65 },
   gorunmez: { ad: 'Görünmez' }, // ateş ve yetenek yalnız gerçekten görünmezken kilitlidir (gorunmezMi)
 };
 
@@ -88,12 +110,15 @@ export function etkilerAdim(o, dt, bitti, iyilesti) {
   }
 }
 
+// Yerinden oynatan yetenekler kullanılamaz
+export const tutuluyor = (o) => { const k = kisit(o); return k.askida || k.bagli; };
+
 // Bütün etkilerin birleşik sonucu; ana sim silah ve hareket çarpanlarını buradan okur
 export function kisit(o) {
   const gizli = gorunmezMi(o);
   const k = {
     hiz: 1, agir: 1, atilma: 1, hasarCarpan: 1, nisanKapali: false, atis: 1, dolum: 1, cekme: 1, toparlanma: 1, isabetEk: 0, gorus: Infinity, korluk: 0, sesBoguk: false, sagir: false,
-    kilit: false, hasarAlmaz: false, sabit: false, askida: false, gorunmez: gizli, atesKilidi: gizli, yetenekKilidi: gizli,
+    kilit: false, hasarAlmaz: false, sabit: false, askida: false, bagli: false, gorunmez: gizli, atesKilidi: gizli, yetenekKilidi: gizli,
     islemYok: false, susturma: false, yalnizBicak: false, bicak: o.set?.pasif?.bicakHiz || 1, // bicak: bıçak saldırı hızı çarpanı
   };
   let yavas = 1; // farklı kaynakların yavaşlatması çarpılmaz, en güçlüsü geçer
@@ -115,11 +140,12 @@ export function kisit(o) {
     if (t.yalnizBicak || e.bicim === 'azman') k.yalnizBicak = true; // Azman'a dönüşürken de pençe çekilir
     if (t.hasarAlmaz) k.hasarAlmaz = true;
     if (t.sabit) k.sabit = true;
+    if (t.bagli) k.bagli = true;
     if (e.tur === 'yavas') { yavas = Math.min(yavas, e.carpan); if (e.agir) { k.agir = Math.min(k.agir, e.carpan); k.atilma = Math.min(k.atilma, e.carpan); } }
     else if (e.tur === 'guclu') { k.hiz *= e.bonus; k.atis *= e.bonus; k.dolum *= e.bonus; k.cekme *= e.bonus; k.toparlanma *= e.bonus; }
-    else if (e.tur === 'canPayi') k.hiz *= e.hizKat;
-    else if (e.tur === 'yakinGorus') k.gorus = Math.min(k.gorus, e.gorus);
-    else if (e.tur === 'askida') k.askida = k.atesKilidi = true; /* havada asılıyken silah susar */
+    else if (e.tur === 'canPayi' || e.tur === 'toplandi') k.hiz *= e.hizKat;
+    else if (e.tur === 'yakinGorus' || e.tur === 'bugu') k.gorus = Math.min(k.gorus, e.gorus);
+    else if (e.tur === 'askida' || e.tur === 'boyaBagi') k.askida = k.atesKilidi = true; /* havada asılıyken silah susar */
     else if (e.tur === 'kivilcim') { k.hiz *= e.hizKat; k.hasarCarpan *= e.hasarKat; }
     else if (e.tur === 'kor') k.korluk = Math.max(k.korluk, (e.siddet ?? 1) * Math.min(1, e.kalan / korSonme(e.sure))); // önce tam kör, sonra görüş döner
   }

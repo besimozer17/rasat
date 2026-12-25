@@ -17,13 +17,13 @@ export const haritaVar = (k) => HARITALAR.has(k);
 // Etkin haritadan bağımsız, sabit veri (testler ve iki haritayı birden kullananlar için)
 export const haritaVerisi = (k) => HARITALAR.get(k) || HARITALAR.get(VARSAYILAN_HARITA);
 
-export let KIMLIK, AD, TANITIM, TAVAN, ZEMINLER, MERDIVENLER, YAPILAR, KULE, KEMERLER, SIPERLER, REVAKLAR, ORTULER, KOSELER, CARDAK, KORKULUKLAR, BOLGELER, YERLER, DOGMA, BARIYERLER, KURELER, OLCUM, KUKLALAR, YAZI2D;
+export let KIMLIK, AD, TANITIM, TAVAN, ZEMINLER, MERDIVENLER, YAPILAR, KULE, KEMERLER, SIPERLER, REVAKLAR, ORTULER, KOSELER, CARDAK, KORKULUKLAR, BALKONLAR, BOLGELER, YERLER, DOGMA, BARIYERLER, KURELER, OLCUM, KUKLALAR, YAZI2D;
 export let yerAdi, bariyerParcalari, kemerProfili, catiEngelleri, carpismaParcalari;
 
 // Bilinmeyen kimlik varsayılan haritayı seçer. Maç sürerken çağrılmaz. Dönen: seçilen kimlik
 export function haritaSec(k) {
   const h = haritaVerisi(k);
-  ({ KIMLIK, AD, TANITIM, TAVAN, ZEMINLER, MERDIVENLER, YAPILAR, KULE, KEMERLER, SIPERLER, REVAKLAR, ORTULER, KOSELER, CARDAK, KORKULUKLAR, BOLGELER, YERLER, DOGMA, BARIYERLER, KURELER, OLCUM, KUKLALAR, YAZI2D, yerAdi, bariyerParcalari, kemerProfili, catiEngelleri, carpismaParcalari } = h);
+  ({ KIMLIK, AD, TANITIM, TAVAN, ZEMINLER, MERDIVENLER, YAPILAR, KULE, KEMERLER, SIPERLER, REVAKLAR, ORTULER, KOSELER, CARDAK, KORKULUKLAR, BALKONLAR, BOLGELER, YERLER, DOGMA, BARIYERLER, KURELER, OLCUM, KUKLALAR, YAZI2D, yerAdi, bariyerParcalari, kemerProfili, catiEngelleri, carpismaParcalari } = h);
   hamSec(KIMLIK); return KIMLIK;
 }
 haritaSec(VARSAYILAN_HARITA);

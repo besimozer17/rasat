@@ -15,7 +15,7 @@ export const HAREKET = {
   durmaHizi: 1.1,        // bu hızın altında sürtünme sabitlenir: son santimler kaymaz
   birakSurtunme: 11, birakDurma: 2.2, // tuş bırakınca: tam hızdan sıfıra ~11 adım (0,18 sn)
   havaIvme: 4.5,         // havada yön tuşu hemen hissedilir (24.12 kullanıcı isteği; 1,8 idi). Toplam hız artmaz: hareket.js sınırlar
-  yercekimi: 20.4, ziplamaYuk: 1.15, /* havada 0,68 sn; kaynak 0,672 */ comelZiplamaEk: 0.20, azamiDusme: 30,
+  yercekimi: 20.4, ziplamaYuk: 1.15, /* havada 0,68 sn; kaynak 0,672 */ havaBasamak: 0.28, /* zıplarken kenara takılan ayak kendini çeker: 1,40 m'ye dek kutuya çömelmeden çıkılır */ azamiDusme: 30,
   basamak: 0.45, comelmeSuresi: 0.25, kalkmaSuresi: 0.25,
   inisCezaSn: 0.225,     // inişten sonra isabetsiz süre
   inisHizCarpan: 0.86,   // iniş anında yatay hız kaybı

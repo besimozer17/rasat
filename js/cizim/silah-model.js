@@ -69,16 +69,22 @@ function tabanca(ek) {
   return { govde: a, sarjor: sar, surgu: sur, ozel, namlu: [0, 0.047, -0.162], kovan: [0.02, 0.058, -0.035], nisanY: 0.0745, sagEl: [0, -0.04, 0.045], solEl: [-0.012, -0.05, 0.028], sarjorEl: [0, -0.11, 0.05], surguYol: 0.034 };
 }
 
-function bicak(ek) { // Hilal: ters ay namlu, halkalı kabza
-  const a = new Parca(), ozel = new Parca(), dis = [], ic = [];
-  for (let i = 0; i <= 14; i++) { const t = i / 14, f = 0.03 + t * 0.235, y = 0.012 + Math.sin(t * 2.5) * 0.05 - t * 0.012; dis.push([f, y + 0.004 + (1 - t) * 0.012]); ic.push([f - t * 0.004, y - 0.03 * Math.pow(1 - t, 0.55) - 0.004 * (1 - t)]); }
-  const p = [...dis, ...ic.reverse()]; a.profil('govde', p, 0.0062, 0.0028);
-  a.profil('metal', p.map(([f, y], i) => (i < 15 ? [f, y - 0.007] : [f, y + 0.0055])), 0.0078, 0.0005); a.profil('ikincil', [[0.018, -0.026], [0.034, -0.03], [0.04, 0.03], [0.024, 0.036]], 0.026, 0.004);
-  a.profil('ikincil', [[-0.09, -0.012], [-0.04, -0.018], [0.02, -0.012], [0.02, 0.016], [-0.04, 0.012], [-0.09, 0.014]], 0.02, 0.006); for (let i = 0; i < 6; i++) a.kutu('metal', -0.08 + i * 0.016, -0.076 + i * 0.016, -0.0165, 0.0155, 0.0215); a.halka('metal', -0.112, 0, 0.018, 0.005, 'x'); a.yan('vurgu', 0.029, 0.003, 0.0065, 0.029);
-  if (ek === 'dikenler') { for (const [i, j, h] of [[1, 5, 0.03], [6, 10, 0.024]]) a.profil('ikincil', [[dis[i][0], dis[i][1] - 0.012], [dis[j][0], dis[j][1] - 0.012], [dis[i][0] + (dis[j][0] - dis[i][0]) * 0.15, Math.max(dis[i][1], dis[j][1]) + h]], 0.006, 0.0022); a.profil('vurgu', dis.slice(1, 13).map(([f, y]) => [f, y - 0.011]).concat(dis.slice(1, 13).reverse().map(([f, y]) => [f, y - 0.0145])), 0.0086, 0.0003); a.profil('ikincil', [[-0.12, 0.012], [-0.1, 0.02], [-0.16, 0.04]], 0.008, 0.003); }
-  else if (ek === 'halka') { const g = new THREE.TorusGeometry(0.026, 0.0014, 6, 32); g.rotateX(0.4); ozel.ekle('vurgu', g); ozel.konum = [0, 0.003, -0.03]; } else if (ek === 'kakma') { for (const t of [3, 7]) a.kutu('metal', dis[t][0], dis[t][0] + 0.004, dis[t][1] - 0.03, dis[t][1] - 0.002, 0.0074); }
+function bicak(ek) { // Hilal: hilal sırtlı tek ağızlı bıçak. Kalın gövde, oluk, taşlanmış parlak ağız; çelik omurga üstüne iki kabza yanağı, üç pim, serçe parmak halkası
+  const a = new Parca(), ozel = new Parca(), dis = [], en = []; const N = 14;
+  for (let i = 0; i <= N; i++) { const t = i / N; dis.push([0.03 + t * 0.212, 0.0165 + 0.040 * Math.sin(t * 2.25) - 0.012 * t]); en.push(0.0375 * Math.pow(Math.max(0, 1 - t ** 2.6), 0.62) * (1 - 0.10 * Math.sin(t * 3.1416)) + 0.0006); }
+  const serit = (u, v, i0 = 0, i1 = N) => { const L = []; for (let i = i0; i <= i1; i++) L.push([dis[i][0], dis[i][1] - en[i] * u]); for (let i = i1; i >= i0; i--) L.push([dis[i][0] - 0.0002, dis[i][1] - en[i] * v - 0.0002]); return L; };
+  a.profil('govde', serit(0, 0.62), 0.0092, 0.0017); a.profil('metal', serit(0.5, 1), 0.0056, 0.0026); a.profil('metal', serit(0.93, 1.05), 0.0014, 0.0005);
+  for (const x of [-1, 1]) a.profil('ikincil', serit(0.2, 0.36, 2, 9), 0.0012, 0.0004, [], x * 0.0045); // oluk
+  for (let i = 0; i < 5; i++) a.kutu('ikincil', 0.036 + i * 0.0068, 0.0392 + i * 0.0068, 0.0150 + i * 0.0025, 0.0203 + i * 0.0025, 0.0098); // başparmak tırtığı
+  a.profil('metal', [[0.018, -0.030], [0.028, -0.033], [0.031, -0.014], [0.031, 0.020], [0.027, 0.036], [0.017, 0.031], [0.0155, 0]], 0.021, 0.0045);
+  // kabza: parmak yuvalı kıvrım; omurga (metal) yanaklardan kenarlarda görünür
+  const K = [[0.018, 0.0155], [-0.01, 0.0185], [-0.045, 0.0185], [-0.078, 0.0145], [-0.098, 0.008], [-0.101, -0.012], [-0.088, -0.0195], [-0.074, -0.0145], [-0.062, -0.0175], [-0.049, -0.0135], [-0.036, -0.0165], [-0.022, -0.0125], [-0.008, -0.0165], [0.018, -0.0145]], kuc = K.map(([f, y]) => [f * 0.985 - 0.0005, y * 0.86 + 0.0002]);
+  a.profil('metal', K, 0.0075, 0.0012); for (const x of [-1, 1]) { a.profil('ikincil', kuc, 0.0105, 0.0042, [], x * 0.0082); for (let i = 0; i < 7; i++) a.profil('govde', [[-0.088 + i * 0.0135, -0.008], [-0.0855 + i * 0.0135, -0.008], [-0.0785 + i * 0.0135, 0.0115], [-0.081 + i * 0.0135, 0.0115]], 0.0012, 0.0004, [], x * 0.0133); }
+  for (const f of [-0.084, -0.04, 0.006]) a.yan('vurgu', f, 0.002, 0.0031, 0.0282, 0, 10); a.halka('metal', -0.1135, -0.003, 0.0135, 0.0042, 'x', 0, Math.PI * 2, 24);
+  if (ek === 'dikenler') { for (const [i, j, h] of [[1, 5, 0.03], [6, 10, 0.024]]) a.profil('ikincil', [[dis[i][0], dis[i][1] - 0.012], [dis[j][0], dis[j][1] - 0.012], [dis[i][0] + (dis[j][0] - dis[i][0]) * 0.15, Math.max(dis[i][1], dis[j][1]) + h]], 0.006, 0.0022); a.profil('vurgu', dis.slice(1, 13).map(([f, y]) => [f, y - 0.011]).concat(dis.slice(1, 13).reverse().map(([f, y]) => [f, y - 0.0145])), 0.0098, 0.0003); a.profil('ikincil', [[-0.12, 0.012], [-0.1, 0.02], [-0.16, 0.04]], 0.008, 0.003); }
+  else if (ek === 'halka') { const g = new THREE.TorusGeometry(0.026, 0.0014, 6, 32); g.rotateX(0.4); ozel.ekle('vurgu', g); ozel.konum = [0, 0.003, -0.03]; } else if (ek === 'kakma') { for (const t of [3, 7]) a.kutu('metal', dis[t][0], dis[t][0] + 0.004, dis[t][1] - 0.03, dis[t][1] - 0.002, 0.0098); }
   else if (ek === 'disli') { const g = new THREE.TorusGeometry(0.011, 0.0035, 4, 9); g.rotateY(Math.PI / 2); ozel.ekle('metal', g); ozel.konum = [0.016, 0.003, -0.029]; ozel.eksen = 'x'; }
-  return { govde: a, sarjor: new Parca(), surgu: new Parca(), ozel, namlu: [0, 0, -0.26], kovan: [0, 0, 0], nisanY: 0.05, sagEl: [0, -0.004, 0.035], solEl: null, sarjorEl: null, surguYol: 0 };
+  return { govde: a, sarjor: new Parca(), surgu: new Parca(), ozel, namlu: [0, 0.03, -0.24], kovan: [0, 0, 0], nisanY: 0.05, sagEl: [0, 0.002, 0.034], solEl: null, sarjorEl: null, surguYol: 0 };
 }
 
 // Eski üç silahın yeni alanları

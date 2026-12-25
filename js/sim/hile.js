@@ -37,7 +37,9 @@ export function hileOku(k, yazi) { const h = HILELER.find((q) => q.k === k); ret
 export const hileAcik = (h) => HILELER.filter((q) => h && gecerli(q, h[q.k]) && h[q.k] !== q.yok).map((q) => ({ k: q.k, ad: q.ad, yazi: q.sec ? q.sec.find(([v]) => v === h[q.k])[1] : 'Açık' }));
 // raunt.js RAUNT üstüne yazılacak süreler; yalnız değişenler
 export function hileAyari(h) {
-  const a = {}; if (h.alim) a.alim = a.alimIlk = h.alim; if (h.oyun !== HILE_YOK.oyun) a.oyun = h.oyun; if (h.sayac !== HILE_YOK.sayac) a.sayac = h.sayac; return a;
+  const a = {}; if (h.alim) a.alim = a.alimIlk = h.alim; if (h.oyun !== HILE_YOK.oyun) a.oyun = h.oyun; if (h.sayac !== HILE_YOK.sayac) a.sayac = h.sayac;
+  if (h.yeniden) a.fark = 1; // yeniden doğmada hep savunan kazanabilir: 2 fark hiç oluşmaz, uzatmayı ilk raunt bitirir
+  return a;
 }
 // Oyuncu kaydına yazılanlar: hareket ve can hem hostta hem konuk tahmininde buradan okunur
 export function hileOyuncu(o, h) {

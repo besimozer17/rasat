@@ -12,8 +12,8 @@ import { AZAMI_SINYAL, SohbetDagitici } from './sohbet.js';
 
 const PING_MS = 1000, SESSIZ_MS = 8000, LOBI_SESSIZ_MS = 20000, TANIS_MS = 10000, LOBI_KOPUK_MS = 30000, MAC_KOPUK_MS = 3000;
 const HIZ = { ikili: 150, metin: 40 }, KARE_SAKLA = 64;
-const ATLA = new Set(['istekKabul', 'yolDegisti', 'etkiBitti', 'hareketBitti', 'gorunurlukDegisti', 'parcaHasar', 'krediDegisti']); // istemcinin işi olmayan olaylar
-const YALNIZ_SAHIBI = new Set(['istekRet', 'ultiHazir', 'nesneAlindi', 'izYolu', 'secim', 'hakYenilendi', 'bicakYenilendi', 'firsatDogdu']); // izYolu: Tebdil'in iz çizgisi rakibin yerini taşır, yalnız sahibine gider
+const ATLA = new Set(['istekKabul', 'yolDegisti', 'etkiBitti', 'hareketBitti', 'parcaHasar', 'krediDegisti']); // istemcinin işi olmayan olaylar
+const YALNIZ_SAHIBI = new Set(['istekRet', 'ultiHazir', 'nesneAlindi', 'izYolu', 'secim', 'hakYenilendi', 'bicakYenilendi', 'firsatDogdu', 'yukDoldu', 'sezgi']); // izYolu: Tebdil'in iz çizgisi rakibin yerini taşır, yalnız sahibine gider
 const DUYMA = 30; // m: ayak sesi bundan uzağa gönderilmez
 
 export class HostOturum {
@@ -116,11 +116,11 @@ export class HostOturum {
   }
   gorur(e, o, m) { // olay süzgeci: bant genişliği + karşı takımın bilmemesi gerekenler
     if (ATLA.has(e.tip)) return false; if (YALNIZ_SAHIBI.has(e.tip)) return e.oyuncu === o.no; if (e.tip === 'hasar') return e.oyuncu === o.no || e.kaynak === o.no;
-    if (e.tip === 'ayakSesi' || e.tip === 'kristalAdim') return e.oyuncu !== o.no && Math.hypot(e.x - o.h.x, e.z - o.h.z) < Math.max(DUYMA, e.menzil || 0); if (e.tip === 'sonKonumlar') return e.takim === o.takim; if (e.tip === 'islemKesildi') return o.takim === m.w.oyuncu(e.oyuncu)?.takim; /* rakip, bırakıldığını hileyle de öğrenemez */ if (e.tip === 'spikeAlindi' || e.tip === 'spikeDustu') return o.takim === m.r.saldiran; return true;
+    if (e.tip === 'ayakSesi' || e.tip === 'kristalAdim') return e.oyuncu !== o.no && Math.hypot(e.x - o.h.x, e.z - o.h.z) < Math.max(DUYMA, e.menzil || 0); if (e.tip === 'sonKonumlar' || e.tip === 'yankiVurdu' || e.tip === 'taramaBuldu' || e.tip === 'mercekGordu') return e.takim === o.takim; if (e.tip === 'islemKesildi') return o.takim === m.w.oyuncu(e.oyuncu)?.takim; /* rakip, bırakıldığını hileyle de öğrenemez */ if (e.tip === 'spikeAlindi' || e.tip === 'spikeDustu') return o.takim === m.r.saldiran; return true;
   }
   // Yavaş değişen durum bölüm bölüm, yalnız imzası değişince gider. Geri sayımlar imzaya girmez; istemci kendi sayar.
   ortakBolum(m) {
-    const kisi = [], etki = (e) => [e.tur, e.anahtar, e.siddet, e.carpan, e.bonus, e.gorus, e.kalan > 0.5 ? Math.round((m.tik + e.kalan * 60) / 6) : 0];
+    const kisi = [], etki = (e) => [e.tur, e.anahtar, e.siddet, e.carpan, e.bonus, e.gorus, e.kalan > 0.5 ? Math.round((m.tik + e.kalan * 60) / 6) : 0, e.tur === 'sarkacta' || e.tur === 'dolandi' ? [e.x, e.y, e.z, e.yol] : 0];
     for (const { o } of m.r.kayit.values()) { const v = { oyuncu: o.no, elde: o.elde, etkiler: o.etkiler, ruh: o.ruh, gecici: Math.ceil(o.gecici), diriliyor: !!o.diriliyor, donma: !!o.donma, tepe: o.tepe && { evre: o.tepe.evre, kalan: o.tepe.kalan, x: o.tepe.x, y: o.tepe.y, z: o.tepe.z, yaw: o.tepe.yaw } }; kisi.push(['k' + o.no, JSON.stringify([o.elde, o.etkiler.map(etki), o.ruh, v.gecici, v.diriliyor, v.donma, o.tepe?.evre]), v]); }
     const tab = {}; for (const t of m.r.takimlar) tab[t] = [...m.kisi.values()].map((k) => { const q = m.kayit(k.no), dost = k.takim === t; return { oyuncu: k.no, l: q.les, o: q.olum, a: k.asist, u: q.kurma, c: q.cozme, b: m.botlar.has(k.no) ? 1 : 0, ...(dost ? { kr: q.hesap.kredi, s: q.silah.yuva.map((s) => SILAH_LISTE.indexOf(s)) } : {}) }; });
     const oz = {}; for (const t of m.r.takimlar) { const z = m.ozetler[t], s = z.spike; oz[t] = [JSON.stringify([z.evre, z.raunt, z.skor, z.saldiran, z.uzatma, z.canli, z.sonuc, z.kazanan, z.istekler, s.durum, s.tasiyan, s.durum === 'tasiniyor' ? 0 : [s.x, s.y, s.z], s.bolge, s.kayit, s.islem && [s.islem.oyuncu, s.islem.tur, s.islem.yetisir], z.kureler.map((q) => [q.alindi, q.oyuncu]), Math.floor(m.tik / 60)]), z]; } // saniyede bir de saat eşitlenir
@@ -133,7 +133,7 @@ export class HostOturum {
     const k = m.kayit(u.no), h = k.hesap, hv = { kredi: h.kredi, kayipSeri: h.kayipSeri, alinan: h.alinan }, sv = { yuva: k.silah.yuva, gorunum: k.silah.gorunum || {}, mermi: k.silah.mermi, elde: k.silah.elde, atisNo: k.silah.atisNo };
     koy('h', JSON.stringify([hv, h.evre.acik]), { ...hv, evre: h.evre }); koy('s', JSON.stringify(sv), sv);
     const y = {}; for (const a of YUVALAR) if (o.yuva[a]) { const { ist, ...q } = o.yuva[a]; q.tut = o.elde === a && !!(o.g?.d & (DUGME.ates | DUGME.nisan)); y[a] = q; } koy('y', JSON.stringify(Object.values(y).map(({ t, pencere, bekleme, uzak, aci, ...q }) => [q, q.tut ? [Math.round(uzak / 4), Math.round(aci * 2)] : [uzak, aci]])), y); // basılıyken seyrek, bırakınca kesin değer: işaretçiyi konuk kendi yürütür
-    const kay = (q) => q && { yuva: q.yuva, x: q.x, y: q.y, z: q.z, mermi: q.mermi }, mv = { kalkanTur: o.kalkanTur, tb: o.tetikBekle, geri: kay(o.geri), ayna: kay(o.ayna), mezar: kay(o.mezar), omurga: o.omurga }; koy('m', JSON.stringify(mv), { ...mv, havuz: o.havuz, kalan: [o.geri?.kalan, o.ayna?.kalan, o.mezar?.kalan] });
+    const kay = (q) => q && { yuva: q.yuva, x: q.x, y: q.y, z: q.z, mermi: q.mermi }, mv = { kalkanTur: o.kalkanTur, tb: o.tetikBekle, geri: kay(o.geri), ayna: kay(o.ayna), mezar: kay(o.mezar), omurga: o.omurga, ...(o.yuk ? { yuk: o.yuk } : {}), ...(o.inisHedef ? { inis: o.inisHedef } : {}) /* Yıldıray: iniş yeri yalnız sahibine */ }; koy('m', JSON.stringify(mv), { ...mv, havuz: o.havuz, kalan: [o.geri?.kalan, o.ayna?.kalan, o.mezar?.kalan] });
     return var_ ? c : null;
   }
 

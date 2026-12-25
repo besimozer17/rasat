@@ -109,6 +109,21 @@ export const KOSELER = [
 // Korkuluklar: kanyona açık kenarlar. Üstlerinde görünmez engel vardır.
 export const KORKULUKLAR = [{ x0: -12, x1: 14, z0: 37, z1: 37.4, y: 2, h: 1.1 }];
 
+// Tırmanılabilir balkonlar (yalnız tırmanan yetenekler çıkar; kurallar haritalar/balkon.js)
+export const BALKONLAR = [
+  { ad: 'Oluk Terası', x0: -38, x1: -36.76, z0: 9.4, z1: 12.6, y: 7.85, dis: 'e' },
+  { ad: 'Fide Sekisi', x0: 38.76, x1: 40, z0: 7.4, z1: 10.6, y: 4.85, dis: 'w' },
+  { ad: 'Kireç Sokağı, kuzey', x0: -8.24, x1: -7, z0: 6.24, z1: 9.44, y: 6.25, dis: 'w' },
+  { ad: 'Kireç Sokağı, güney', x0: -8.24, x1: -7, z0: 20, z1: 23.6, y: 6.25, dis: 'w' },
+  { ad: 'A arkası', x0: -20, x1: -18.76, z0: 20.24, z1: 23.84, y: 6.25, dis: 'e' },
+  { ad: 'B arkası', x0: 22.76, x1: 24, z0: 22.64, z1: 26.24, y: 5.25, dis: 'w' },
+  { ad: 'Dere, doğu', x0: 10.76, x1: 12, z0: -3.2, z1: 0, y: 3.25, dis: 'w' },
+  { ad: 'Dere, batı', x0: -0.9, x1: 1.9, z0: 8.76, z1: 10, y: 3.25, dis: 'n' },
+  { ad: 'Serin Geçit', x0: 32.76, x1: 34, z0: -28.96, z1: -25.76, y: 5.25, dis: 'w' },
+  { ad: 'Oyma Merdiven', x0: -36, x1: -34.76, z0: -23.6, z1: -20.4, y: 6.25, dis: 'e' },
+  { ad: 'Limonluk', x0: 34.64, x1: 37.84, z0: -8, z1: -6.76, y: 3.25, dis: 's' },
+].map((b) => ({ ...b, tur: 'kanyon' }));
+
 export const BOLGELER = {
   A: { ad: 'Çark Avlusu', kurma: [-30, -22, -1, 7], alan: [-38, -14, -6, 16], renk: '#ffab3d' },
   B: { ad: 'Limonluk', kurma: [24, 32, -2.5, 5.5], alan: [18, 40, -8, 14], renk: '#3ddcb4' },

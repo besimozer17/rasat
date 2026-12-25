@@ -1,0 +1,48 @@
+// Yakın yüz ve saç ekleri (yalnız ek işlevler; ortak.js değişmeden kullanılır): yüz eti, tek tek kıllı kaş, kısa sakal, saç örgüsü, perçin.
+import { Yuzey, yum, can, ara } from './govde-orgu.js';
+import { kart } from './ortak.js';
+const uret = (t) => { let s = t * 71.3; return () => { s++; const v = Math.sin(s * 12.9898) * 43758.5453; return v - Math.floor(v); }; };
+// Yüz eti: düz yanak-çeneyi kıran yumuşak hacimler. Satır: [u, ortak yükseklik, yayılma u, yayılma y, metre, taraf (0 iki yan)]. guc: hepsinin çarpanı
+const ET = [[0.092, 1.6475, 0.030, 0.0105, 0.0024], [0.148, 1.6215, 0.026, 0.0125, -0.0030], [0.192, 1.6035, 0.024, 0.016, 0.0032], [0.135, 1.573, 0.045, 0.0065, 0.0022], [0.078, 1.5785, 0.014, 0.0075, -0.0021], [0.028, 1.5725, 0.016, 0.0065, 0.0016], [0.0, 1.5695, 0.007, 0.006, -0.0011], [0.066, 1.6625, 0.020, 0.0045, -0.0011], [0.052, 1.5905, 0.012, 0.005, -0.0012], [0.047, 1.7235, 0.022, 0.0075, 0.0011], [0.0, 1.705, 0.010, 0.006, -0.0009]];
+export function yuzEt(hz, guc = 1, ek = []) {
+  const eski = hz.kabart, L = [...ET.map((e) => [e[0], e[1], e[2], e[3], e[4] * guc, 0]), ...ek];
+  hz.kabart = (u, Y) => { const h = eski(u, Y), a = Math.abs(u); if (a > 0.3) return h; const y = hz.TI(Y); let e = 0; for (const [m, n, p, q, g, t = 0] of L) if (!t || t * u > 0) e += g * can(a - m, p) * can(y - n, q); return h + e * yum(0.3, 0.235, a); }; return hz;
+}
+const uX = (x) => Math.asin(Math.min(0.99, x / 0.072)) / 6.28318;
+// Kaş: içte dik, dışa doğru yatan ince kartlar. Boyanan kaşla aynı eğriyi izler (kasEgim, kasKavis, kasY, kasBoy), boya altında gölge kalır
+export function kasKoy(o, hz, mal, { n = 34, en = 0.0021, boy = 0.0078, kal = 1, kes = null, tohum = 3 } = {}) {
+  if (o.sev) return; const { gozU = 0.069, kasBoy = 1, kasEgim = 0, kasKavis = 8, kasY = 0, kasFark = 0 } = hz.P, kx = 0.072 * Math.sin(gozU * 6.28318), L0 = kx - 0.0165, L1 = kx + 0.0215 * (0.55 + 0.45 * kasBoy);
+  for (const s of [-1, 1]) { const r = uret(tohum + s); for (let i = 0; i < n; i++) { const t = (i + r()) / n, x = ara(L0, L1, t), v = (r() - 0.5) * 0.0052 * kal * (0.7 + 0.5 * t) * (t > 0.55 ? 1 - ((t - 0.55) / 0.45) ** 1.5 * 0.85 : 1), y = 1.6968 + kasY / 1000 + (s === 1 ? kasFark : 0) / 1950 + (-kasEgim * 0.55 * (1 - 1.5 * t) + kasKavis * 0.42 * (4 * t * (1 - t) * (0.55 + 0.55 * t))) / 1950 + v - 0.0008; if (kes && kes[0] === s && Math.abs(x - kes[1]) < 0.0016) continue; const a = 1.25 * (1 - t) ** 1.7 + (v > 0 ? -0.22 : 0.26) + (r() - 0.5) * 0.3, l = boy * (0.75 + 0.5 * r()); const u0 = uX(x), u1 = uX(Math.min(0.07, x + l * Math.cos(a))); kart(o, hz, { u: s * u0, y, git: [s * (u1 - u0), l * Math.sin(a)], off: 0.0009, kalk: 0.0011 * r(), en: en * (0.8 + 0.4 * r()), kal: 0.0002, n: 2, mal, altY: 1.5 }); } }
+}
+// Kısa sakal: yanak çizgisinin altında, yüze yatık kıl kartları. ust(a): yanak çizgisi, seyrek(a, y): 0-1 yoğunluk
+export function sakalTel(o, hz, mal, { n = 260, boy = 0.008, en = 0.0034, off = 0.0012, kalk = 0.0012, enU = 0.235, ust = (a) => 1.587 + 0.012 * yum(0.05, 0.12, a) + 0.075 * yum(0.14, 0.222, a), alt = (a) => 1.553 + 0.022 * yum(0.06, 0.2, a), biyik = 40, seyrek = null, mal2 = mal, tohum = 7 } = {}) {
+  if (o.sev > 1) return; const r = uret(tohum), N = o.sev ? Math.round(n * 0.3) : n, kk = o.sev ? 1.9 : 1;
+  const S = Math.max(4, Math.round(Math.sqrt(N * 3.4))), Z = Math.ceil(N / S); for (let i = 0; i < N; i++) { /* ızgaralı serpme: öbek oluşmaz */ const u = (((i % S) + r()) / S * 2 - 1) * enU, a = Math.abs(u), y = ara(alt(a), ust(a), (Math.floor(i / S) + r()) / Z); if (a < 0.066 && y > 1.5835) continue; /* ağız çevresi açık */ if (seyrek && r() > seyrek(a, y)) continue; const l = boy * (0.7 + 0.6 * r()); kart(o, hz, { u, y, git: [Math.sign(u) * -0.004 * r() + (r() - 0.5) * 0.006, -l], off, kalk: kalk * r(), en: en * kk * (0.75 + 0.5 * r()), kal: 0.0003, n: 2, mal: r() < 0.35 ? mal2 : mal, altY: 1.5 }); }
+  const B = o.sev ? Math.round(biyik * 0.4) : biyik; for (let i = 0; i < B; i++) { const s = i % 2 ? 1 : -1, t = r(), x = 0.0025 + 0.021 * t; kart(o, hz, { u: s * uX(x), y: 1.6195 - 0.0045 * t - 0.002 * r(), git: [s * (0.004 + 0.012 * t), -0.6 * boy - 0.003 * t], off, kalk: kalk, en: en * kk * 0.8, kal: 0.0003, n: 2, mal: r() < 0.35 ? mal2 : mal, altY: 1.5 }); }
+}
+// Pala bıyık: burun altından yana ve aşağı akan dolgun kartlar (altında gölge dolgusu olarak kısa kartlar)
+export function palaBiyik(o, hz, mal, { n = 90, boy = 0.03, sark = 0.016, mal2 = mal, tohum = 5, kab = 0.004 } = {}) {
+  const r = uret(tohum), N = Math.max(8, Math.round(n * [1, 0.3, 0.12, 0.08][o.sev])), kk = [1, 1.8, 3, 3.5][o.sev];
+  for (let i = 0; i < N; i++) { const s = i % 2 ? 1 : -1, t = r() ** 1.2, x = 0.001 + 0.024 * t, l = boy * (0.55 + 0.45 * r()) * (1 - 0.35 * t); kart(o, hz, { u: s * uX(x), y: 1.6205 - 0.006 * t - 0.003 * r(), git: [s * (uX(Math.min(0.06, x + l * 0.75)) - uX(x)), -sark * (0.55 + 0.45 * r()) - 0.003], off: 0.0025 + kab * r(), kalk: 0.002, savur: [0, 0, -0.001], en: 0.0036 * kk, kal: 0.0008, n: 3, mal: r() < 0.35 ? mal2 : mal, altY: 1.5 }); }
+}
+// Üç kollu örgü. yol(t) -> [x,y,z], dik(t) -> yüzey dışı yön; r(t) kalınlık
+export function orgu(o, yol, dik, r, { bogum = 9, n = 60, mal, mal2 = mal, ag, dil = 7, enCok = 3 } = {}) {
+  if (o.sev > enCok) return; const K = Array.from({ length: n + 1 }, (_, i) => { const t = i / n, p = yol(t), a = yol(Math.max(0, t - 0.01)), b = yol(Math.min(1, t + 0.01)), T = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...T) || 1, d = dik(t), y = T.map((v) => v / L), s = [d[1] * y[2] - d[2] * y[1], d[2] * y[0] - d[0] * y[2], d[0] * y[1] - d[1] * y[0]], q = Math.hypot(...s) || 1; return [p, s.map((v) => v / q), d, r(t)]; });
+  if (o.sev > 1) { o.boru(K.filter((_, i) => i % Math.ceil(n / 6) === 0 || i === n).map(([p, , , q]) => [...p, q * 1.05]), { dil: 6, mal, ag, kapak: [1, 1] }); return; }
+  for (let k = 0; k < 3; k++) { const f = (i) => { const [p, s, d, q] = K[i], w = i / n * bogum * 6.28318 + k * 2.0944, x = Math.sin(w) * q * 0.52, z = Math.sin(2 * w) * q * 0.30; return [0, 1, 2].map((j) => p[j] + s[j] * x + d[j] * z).concat(q * 0.56, q * 0.44); }; const m = o.sev ? Math.round(n * 0.5) : n, H = Array.from({ length: m + 1 }, (_, i) => f(Math.round(i * n / m))), D = dik(0.5), q0 = o.q; if (o.sev) o.q = 1; o.boru(H, { dil: o.sev ? 4 : dil, mal: k === 1 ? mal2 : mal, ag, ref: D, uv: [1, n / 6], kapak: [1, 1] }); o.q = q0; }
+}
+// Perçin: yüzeye oturan basık kubbe. L: [[u, y], ...]
+export function percin(o, yz, L, { r = 0.0042, off = 0.01, mal, ag, enCok = 0 } = {}) { if (o.sev > enCok) return; for (const [u, y] of L) o.otur(yz, u, y, typeof off === 'function' ? off(u, y) : off, () => o.yer({ r: [-Math.PI / 2, 0, 0] }, () => o.boru([[0, -0.002, 0, r], [0, r * 0.35, 0, r * 0.86], [0, r * 0.62, 0, r * 0.35]], { dil: 8, enaz: 6, mal, ag, kapak: [0, 1] }))); }
+// Ayakkabı / bot ayağı: topuk, bilek üstü, tarak ve burun kesitleri ayrı; tarakta bükülme kırışığı, dış hatta oturan taban ve kenar şeridi
+export function kundura(o, { mal, taban, serit = null, en = 1, burun = 1, tabanY = 0.016, kiris = 0.003, uc = null }) {
+  const W = [[-0.080, 0.018], [-0.073, 0.034], [-0.05, 0.041], [-0.012, 0.0425], [0.03, 0.0435], [0.065, 0.0475], [0.10, 0.0505], [0.135, 0.0495], [0.160, 0.0445], [0.177, 0.034], [0.1855, 0.020], [0.1895, 0.007]], H = [0.030, 0.052, 0.060, 0.060, 0.052, 0.038, 0.028, 0.0215, 0.0185, 0.0145, 0.009, 0.003], AL = [0.03, 0.045, 0.045, 0.045, 0.045, 0.045, 0.045, 0.043, 0.038, 0.030, 0.020, 0.010], X = (y) => -0.007 * yum(0.05, 0.17, y) * burun, a = tabanY;
+  o.yer({ p: [0, 0.04 + a, 0], r: [-Math.PI / 2, 0, 0] }, () => { const yz = new Yuzey(W.map(([y, w], i) => [y, w * en, AL[i], H[i] * (0.9 + 0.1 * en), X(y), i > 7 ? -0.003 * (i - 7) : 0, 2.2])); const L = [-0.080, -0.074, -0.062, -0.04, -0.012, 0.02, 0.045, 0.062, 0.075, 0.087, 0.10, 0.12, 0.14, 0.158, 0.170, 0.179, 0.1855, 0.1885], ust = (u) => can(Math.abs(u) - 0.5, 0.14); o.loft(yz, { y: L, dil: 20, enaz: 7, off: (u, y) => { const q = u - Math.round(u); return ust(q) * kiris * can(y - 0.075, 0.02) * Math.sin(y * 480 + q * 5) + 0.0012 * can(y + 0.055, 0.02); }, mal, ag: 'ayak', kapak: [1, 1] });
+    if (uc) o.loft(yz, { y: [0.118, 0.121, 0.14, 0.158, 0.170, 0.179, 0.1855, 0.1885], dil: 20, enaz: 7, off: (u, y) => (y < 0.12 ? 0 : 0.0042), mal: uc, ag: 'ayak', kapak: [0, 1] }); });
+  const w = (y) => { let i = 0; while (i < W.length - 2 && y > W[i + 1][0]) i++; return ara(W[i][1], W[i + 1][1], yum(0, 1, (y - W[i][0]) / (W[i + 1][0] - W[i][0]))); }, dis = (s, e) => { s = 1 - s; const q = s < 0.5 ? s * 2 : 2 - s * 2, y = 0.053 - 0.133 * Math.cos(Math.PI * q), sg = s < 0.5 ? 1 : -1, ww = Math.sin(Math.PI * q) < 0.02 ? 0 : (w(y) + e) * en; return [X(y) + sg * ww, -(y + e * -Math.cos(Math.PI * q))]; }, N = o.d(34, 10);
+  const kat = (h0, h1, e, m) => o.izgara((s, t, i, j) => { const [x, z] = dis(s, [e - 0.004, e, e, e - 0.006][j]); return [x, [h0, h0 + 0.002, h1 - 0.0015, h1][j], z]; }, N, 3, { mal: m, ag: 'ayak', uv: [6, 0.4], kapak: [1, 1] }); kat(0, a, 0.0015, taban); if (serit) kat(a - 0.001, a + 0.0045, 0.0032, serit);
+}
+// Uzak düzeyde (15 m ve ötesi) sakal: tel çizilmez, yerine çeneyi saran ince kabuk ve bıyık şeridi
+export function sakalKabuk(o, hz, mal, kal = 0.008) {
+  if (o.sev < 2) return; const T = hz.T, ust = (a) => 1.589 + 0.014 * yum(0.05, 0.12, a) + 0.06 * yum(0.15, 0.215, a);
+  o.izgara((s, t) => { const u = (s - 0.5) * 0.44, y = 1.552 + (ust(Math.abs(u)) - 1.552) * t; return hz.nokta(u, T(y), kal * (t > 0.99 ? 0.3 : 1)); }, 10, 3, { mal, ag: 'bas', uv: [3, 1] }); if (o.sev < 3) o.izgara((s, t) => { const u = (s - 0.5) * 0.1; return hz.nokta(u, T(1.606 + 0.011 * t - 0.05 * Math.abs(u)), kal * 0.8); }, 4, 1, { mal, ag: 'bas', uv: [1, 0.3] });
+}

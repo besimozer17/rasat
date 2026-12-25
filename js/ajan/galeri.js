@@ -2,9 +2,10 @@
 // Karakter galerisi (bağımsız önizleme). URL: ?k=poyraz&a=vitrin&g=tek|dort|yuz|siluet|kadro|el|kalabalik &lod=0 &takim=dost &kutu=1 &gor=dost &t=1.2 (dondur) &sade=1 &yog=0..1
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { ajanOlustur, yoldasOlustur, KADRO, kadroBul, ajanGeometrisi, YETENEK, YUVALAR, dusmanRengi } from './ajan.js';
+import { ajanOlustur, yoldasOlustur, KADRO as OYUN_KADRO, TASLAK, kadroBul, ajanGeometrisi, YETENEK, YUVALAR, dusmanRengi } from './ajan.js';
 import { elOlustur, EL_POZLARI } from './eller.js';
 const $ = (s) => document.querySelector(s), S = new URLSearchParams(location.search);
+const KADRO = [...OYUN_KADRO, ...TASLAK]; // galeri, yetenekleri henüz gelmeyenleri de gösterir
 export const ANIM = { vitrin: 'Duruş', bekle: 'Bekleme (silahlı)', yuru: 'Yürüme', kos: 'Koşma', depar: 'Depar koşusu (Çakın)', kayma: 'Depar + yerde kayma (Çakın)', sag: 'Sağa adım', sol: 'Sola adım', geri: 'Geri koşma', comel: 'Çömelme', comelyuru: 'Çömelerek yürüme', zipla: 'Zıplama ve iniş', suzulme: 'Havada süzülme', cek: 'Silah çekme', ates: 'Ateş', sarjor: 'Şarjör', kusan: 'Yetenek kuşanma', at: 'Yetenek atma', harita: 'Kol haritası', ulti: 'Ulti', vurulma: 'Vurulma', olum: 'Ölüm (arkaya)', olumon: 'Ölüm (öne)', nisan: 'Yukarı / aşağı nişan', kilit: 'Havada kilitli', korluk: 'Kör olmuş', sersem: 'Sersemlemiş', yavas: 'Yavaşlamış', yaniyor: 'Yanıyor', iyilesme: 'İyileşiyor', dirilme: 'Dirilme', atilma: 'Atılma', savrulma: 'Patlamayla savrulma', golge: 'Işınlanma: gölge (iptalli)', kristal: 'Işınlanma: kristal', koz: 'Işınlanma: köz', yoldas: 'Küçük yoldaş (Omurgakıran)', pence: 'Biçim saldırısı (Tebdil)', donusum: 'Dönüşümler sırayla (Tebdil)' };
 const BICIM_AD = { '': 'Biçim: insan', kosucu: 'Biçim: Kıvılcım Koşusu', izsuren: 'Biçim: İz Süren', gulle: 'Biçim: Gülle', azman: 'Biçim: Son Kılık' }; // ?k=tebdil&b=azman
 const G = { tek: 'Tek karakter', dort: 'Dört açı', yuz: 'Yakın plan', kadro: 'Kadro', siluet: 'Siluet', ucuncu: 'Yetenek pozları', el: 'Birinci şahıs el', kalabalik: '10 karakter ölçümü' };

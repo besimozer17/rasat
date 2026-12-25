@@ -114,10 +114,11 @@ export const SIPERLER = [
   { tur: 'sandik', x0: 25.9, x1: 27.7, z0: 20.2, z1: 22, y: 0, h: 3.2 }, { tur: 'fici', x: 25.4, z: 21.4, r: 0.42, y: 0, h: 1.1 },
   { tur: 'fici', x: 33, z: 21.2, r: 0.42, y: 0, h: 1.1 }, { tur: 'fici', x: 32.9, z: 22.3, r: 0.42, y: 0, h: 1.1 },
   { tur: 'duvarcik', x0: 30.9, x1: 33.5, z0: 8, z1: 8.6, y: 2, h: 1.3 },
-  { tur: 'kulube', x0: 1.5, x1: 6.5, z0: 29, z1: 34.5, y: 0, h: 3.4 },
+  { tur: 'kulube', x0: 1.5, x1: 6.5, z0: 29, z1: 34.5, y: 0, h: 3.2 }, // Ağ Evi: düz damına yalnız tırmanan çıkar
   { tur: 'terazi', x0: -1.3, x1: 1.3, z0: -25.3, z1: -22.1, y: 3, h: 6.2 },
   { tur: 'duvarcik', x0: -16.5, x1: -14, z0: -21.6, z1: -21, y: 3, h: 1.3 },
   { tur: 'sandik', x0: 16.6, x1: 17.7, z0: -24.3, z1: -23.2, y: 3, h: 1.1 },
+  { tur: 'sandik', x0: -5.4, x1: -3.8, z0: -21.6, z1: -20, y: 3, h: 2.3 }, { tur: 'sandik', x0: -3.8, x1: -2.7, z0: -21.2, z1: -20.1, y: 3, h: 1.1 },
 ];
 
 // Revak: orta meydanın batı kenarı. Sütunlar çarpışır, üstünde döşeme var.
@@ -141,6 +142,21 @@ export const KORKULUKLAR = [
   { x0: -12, x1: 12, z0: 38, z1: 38.4, y: 0, h: 1.1 }, { x0: 12, x1: 27, z0: 35.5, z1: 35.9, y: 0, h: 1.1 },
   { x0: 12, x1: 12.4, z0: 35.9, z1: 38.4, y: 0, h: 1.1 }, { x0: -38.4, x1: -38, z0: -10, z1: 5, y: 2, h: 2.7 },
 ];
+
+// Tırmanılabilir balkonlar (yalnız tırmanan yetenekler çıkar; kurallar haritalar/balkon.js)
+export const BALKONLAR = [
+  { ad: 'A avlusu, güney cephe', x0: -27.36, x1: -24.1, z0: 3.76, z1: 5, y: 5.25, dis: 'n' },
+  { ad: 'A arkası', x0: -23.36, x1: -20.16, z0: -25, z1: -23.76, y: 6.25, dis: 's' },
+  { ad: 'B arkası merdiveni', x0: 25.76, x1: 27, z0: -22.4, z1: -18.8, y: 6.25, dis: 'w' },
+  { ad: 'B arkası', x0: 17.84, x1: 21.04, z0: -24.24, z1: -23, y: 6.25, dis: 'n' },
+  { ad: 'Revaklı Sokak, üst', x0: -6, x1: -4.76, z0: 11, z1: 14.4, y: 5.25, dis: 'e' },
+  { ad: 'Revaklı Sokak, alt', x0: -0.24, x1: 1, z0: 18.2, z1: 21.6, y: 4.25, dis: 'w' },
+  { ad: 'Çini Geçidi', x0: 9.04, x1: 12.24, z0: 2.26, z1: 3.5, y: 5.25, dis: 'n' },
+  { ad: 'Alt Geçit', x0: 10.76, x1: 12, z0: 12.24, z1: 15.44, y: 5.25, dis: 'w' },
+  { ad: 'Yelkenci Yokuşu', x0: -28, x1: -26.76, z0: 21.24, z1: 24.84, y: 5.25, dis: 'e' },
+  { ad: 'B Kemeri', x0: 28, x1: 29.24, z0: 8.24, z1: 11.44, y: 5.25, dis: 'e' },
+  { ad: 'Balıkçı Yolu', x0: 21, x1: 22.24, z0: 26.24, z1: 29.44, y: 3.25, dis: 'e' },
+].map((b) => ({ ...b, tur: 'liman' }));
 
 export const BOLGELER = {
   A: { ad: 'Kubbe Avlusu', kurma: [-31, -23, -10, -2], alan: [-38, -16, -17, 5], renk: '#ff9a4a' },

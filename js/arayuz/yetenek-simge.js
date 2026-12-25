@@ -1,11 +1,11 @@
 // Yetenek simgeleri: hepsi bu oyun için elle çizilmiş 48x48 yollar. Renk yazı renginden gelir; class="d" dolu parçadır.
-const kanat = [-52, -26, 0, 26, 52].map((a) => '<path class="d" d="M24 7l2.6 13L24 27l-2.6-7z" transform="rotate(' + a + ' 24 42)"/>').join('');
+const kanat = [-56, -28, 0, 28, 56].map((a) => '<path class="d" d="M22.300 4c3.400 4 4.200 8 3.900 14h1.300v1.800h-1.700v5.200h-3.400v-5.200h-1.700V18h1.300z" transform="rotate(' + a + ' 24 40)"/>').join('');
 const CIZIM = {
   // poyraz
-  canta: '<path d="M11 20h26v19H11zM18 20v-6h12v6M11 27h26"/><circle class="d" cx="24" cy="32" r="3.4"/><path d="M5 25v9M43 25v9"/>',
+  canta: '<path d="M9 21c0-6 5-9 13-9s13 3 13 9l1 18c-9 3-20 3-28 0zM14 12c1-8 15-8 16 0"/><path d="M8 27c9 4 19 4 28 0"/><path class="d" d="M13 25h4v10h-4zM27 25h4v10h-4z"/><path d="M36 20c6-1 7 4 5 8"/><path class="d" d="M41 28l1.500 3.500 3.500.5-3 2.500 1 3.500-3-2-3 2 1-3.500-3-2.500 3.500-.5z"/>',
   cekimCekirdegi: '<path d="M24 24c0-4 6-4 6 1s-8 8-12 2 2-15 10-13 12 12 7 19-17 8-24 0"/><path d="M41 7l-5 5M7 9l5 5"/>',
   atilma: '<path d="M24 9l15 15-15 15M5 15h14M10 24h20M5 33h14"/>',
-  enerjiBicaklari: kanat + '<path d="M13 41a13 9 0 0 1 22 0"/>',
+  enerjiBicaklari: '<g transform="translate(3.6 5) scale(.85)">' + kanat + '<path d="M17 41a8 6 0 0 1 14 0"/></g>',
   // kor
   atesDuvari: '<path d="M4 41h40"/><path class="d" d="M10 36c-5-6 0-9 0-15 5 4 7 10 3 15zM23 36c-7-8 0-13 0-24 8 8 10 17 4 24zM37 36c-5-6 0-9 0-15 5 4 7 10 3 15z"/>',
   yakiciBomba: '<path d="M27 6l9 5-9 16-9-5zM24 5l15 9"/><path class="d" d="M13 43c-7-6 0-10-1-16 7 4 9 11 5 16zM27 43c-4-4 0-6 0-10 5 3 6 7 3 10z"/>',
@@ -14,7 +14,7 @@ const CIZIM = {
   // fitil
   takipRobotu: '<path d="M9 33a15 15 0 0 1 30 0zM24 18v-7M24 11l7-5"/><circle class="d" cx="24" cy="27" r="3.4"/><circle cx="15" cy="38" r="4"/><circle cx="33" cy="38" r="4"/>',
   atesKuresi: '<circle cx="28" cy="29" r="13"/><path class="d" d="M28 37c-8-4-4-9-1-15 6 4 9 11 1 15z"/><path d="M4 8l9 9M14 5l5 7M4 19l7 4"/>',
-  kavisliDuman: '<path d="M6 42c0-13 17-7 15-19" stroke-dasharray="4 4"/><path d="M17 21a7 7 0 0 1 4-12 9 9 0 0 1 16 2 6.500 6.500 0 0 1 0 12H19"/>',
+  kavisliDuman: '<path class="d" d="M12 40a8 8 0 0 1-1-16 8 8 0 0 1 8-10 10 10 0 0 1 18 4 7.500 7.500 0 0 1 4 13 7 7 0 0 1-6 9z"/><path d="M4 45h34M42 45h2M5 9c4-4 8-4 11-1M3 15c2-1 4-1 5 0"/>',
   roketatar: '<path d="M17 21L31 7c6-2 10-2 11-1s1 5-1 11L27 31zM17 21l-9 2 5 5M27 31l-2 9-5-5"/><circle class="d" cx="32" cy="16" r="3"/><path d="M14 34L5 43"/>',
   // vektor
   hareketCapasi: '<path d="M5 43l20-20M19 17l12 12M25 23l7-7"/><path d="M27 6c9-1 16 6 15 15l-6-2M27 6l2 6"/><circle class="d" cx="6" cy="42" r="3"/>',
@@ -59,7 +59,36 @@ const CIZIM = {
   akimKoridoru: '<path d="M8 43L15 6M40 43L33 6"/><path d="M4 34l6-7-3-2 6-8M44 34l-6-7 3-2-6-8"/><path class="d" d="M24 13l6 9h-4v13h-4V22h-4z"/>',
   sekenSarj: '<circle class="d" cx="35" cy="13" r="6"/><path d="M5 9c4 8 6 16 8 27 2-14 5-20 9-20s6 7 8 20M35 3v2M45 13h-2M42 6l-1.500 1.500M42 20l-1.500-1.500"/><path d="M6 39c3 3 11 3 14 0M23 39c3 3 11 3 14 0"/>',
   simsekKosu: '<circle class="d" cx="31" cy="8" r="4.500"/><path d="M29 16l-9 9 8 6-4 12M20 25l-8 3M29 16l4 8 8-1M28 31l-9 3-7 8"/><path d="M4 12h12l-4 6h7M3 22h6"/>',
+  yildirimTopu: '<circle cx="33" cy="17" r="10"/><path class="d" d="M35 9l-8 9h5l-2 8 8-10h-5z"/><path d="M22 24C12 29 8 34 9 42M9 42l-5-5M9 42l6-4M43 24c1 9-5 16-17 18" /><path d="M20 12l-6-3M20 17h-7"/>',
+  gokInisi: '<path class="d" d="M27 3L15 20h8l-5 14 15-19h-8z"/><path d="M5 40c4-6 34-6 38 0M12 44c5-3 19-3 24 0M24 36v8"/><path d="M7 30l-3-5M41 30l3-5"/>',
+  simsekAdimi: '<path d="M4 36l11-8-4-5 13-6-3-6L44 8"/><path class="d" d="M44 8l-13-2 5 11z"/><path d="M5 24h5M10 43h12M27 28h8M24 36h15"/>',
+  firtina: '<path d="M11 21a7 7 0 0 1 2-14 10 10 0 0 1 19-1 8 8 0 0 1 5 15z"/><path class="d" d="M25 23l-7 10h5l-3 10 9-13h-5l3-7z"/><path d="M11 26l-4 7h4l-3 8M38 26l-4 7h4l-3 8"/>',
   canliHat: '<path d="M4 30l8-3 4 3-4 7H4M44 30l-8-3-4 3 4 7h8"/><path class="d" d="M27 2L16 18h6l-4 12 14-17h-7z"/><path d="M12 24l-3-6M36 24l3-6M24 33v11M20 40l4 4 4-4"/>',
+  // sarkac: makara, bağlanmış bilek, saçaklı perde, salınan kişi, dönen makaradan savrulan kordonlar
+  dugum: '<path d="M14 6h20M14 24h20M17 6v18M31 6v18"/><path class="d" d="M18 9h12v12H18z"/><path d="M31 19c9 2 9 10 1 11-9 1-19 1-20 6s13 7 24 4"/><path d="M20 33v10M28 32v10"/>',
+  gergi: '<path d="M5 4v40M43 4v40"/><path d="M5 11c12 5 26 5 38 0"/><path class="d" d="M10 14h4v22l-2 4-2-4zM18 16h4v25l-2 4-2-4zM26 16h4v22l-2 4-2-4zM34 14h4v25l-2 4-2-4z"/>',
+  sarkac: '<path d="M8 5h32"/><path d="M24 5L38 30"/><circle class="d" cx="40" cy="34" r="5.500"/><path d="M8 28c5 10 14 16 24 16M8 28l-3 6M8 28l6 3" /><path d="M24 5L16 22" stroke-dasharray="3 4"/>',
+  dolama: '<path class="d" d="M17 17h14l-3 7 3 7H17l3-7z"/><path d="M31 18c6-1 10-5 9-12M31 30c2 6 7 9 13 7M17 31c-6 1-10 5-9 12M17 18c-2-6-7-9-13-7"/><path d="M24 14V5M24 34v9"/>',
+  // tunc: hortum ağzından açılan koni, kazandan çıkan üç kor, buharla kalkan zırh, basınç göstergeli top
+  buharPuskurtme: '<path class="d" d="M4 19h11v10H4z"/><path d="M15 21l5-2v10l-5-2M4 29c0 8 6 10 12 10"/><path d="M24 21c6-1 7-7 13-7 4 0 7 3 7 6M24 27c6 1 7 7 13 7 4 0 7-3 7-6M25 24h17"/>',
+  korSiseleri: '<path d="M7 24h16v14a5 5 0 0 1-5 5h-6a5 5 0 0 1-5-5zM10 24v-4h10v4M7 31h16"/><path d="M17 16c0-7 6-11 12-11M21 18c3-4 8-5 13-4M25 24c4-2 8-1 11 2"/><path class="d" d="M31 2l5 3-3 4-5-2zM36 11l5 3-3 4-4-3zM37 25l5 3-3 5-4-4z"/>',
+  kazanKalkisi: '<path class="d" d="M16 12h16v13H16z"/><path d="M19 12V6h10v6M16 18h-4v8M32 18h4v8"/><path d="M19 28c-4 4 2 6-2 11M24 28c-3 5 3 7 0 13M29 28c4 4-2 6 2 11M8 43h32"/><path d="M40 14V4M36 8l4-4 4 4"/>',
+  basincTopu: '<circle cx="14" cy="15" r="10"/><path d="M14 15l5-5M8 19h1M19 19h1M14 25v5"/><path class="d" d="M5 30h16v10H5z"/><path d="M21 32c8-1 12-7 23-8M21 35h23M21 38c8 1 12 6 23 7"/>',
+  // siper: taş eşikte duran kapı, kapının arkasında koşu, kaldırılan kanat, tokmak ve çevresine yayılan çağrı
+  esikTasi: '<path d="M12 5h24v32H12zM20 5v13M28 5v13M12 18h24M12 25h24"/><path class="d" d="M6 38h36v6H6z"/><path d="M20 25v12M28 25v12"/>',
+  kapiHamlesi: '<path class="d" d="M31 5l9 3v34l-9-3z"/><circle cx="21" cy="11" r="4.500"/><path d="M19 18l-6 10 8 5-3 11M13 28l-7 8M20 20l9 4M3 14h8M2 21h7"/>',
+  kapiKaldir: '<path d="M13 14h22v28H13zM20 14v11M28 14v11M13 25h22"/><path class="d" d="M13 30h22v5H13z"/><path d="M24 2v7M20 5l4-4 4 4M7 24v12M41 24v12"/>',
+  toplan: '<path class="d" d="M20 6h8v7h-8z"/><circle cx="24" cy="22" r="9"/><path class="d" d="M20 30h8v5h-8z"/><path d="M10 12c-6 7-6 15 0 22M38 12c6 7 6 15 0 22M14 42h20"/>',
+  // fener: duvarda kırılan ışın, mercekten açılan itiş hüzmesi, sehpada mercek ve üç kol, duvarı delen kalın ışın
+  kirikIsik: '<path d="M44 4v40" stroke-width="4"/><path class="d" d="M5 12a6 6 0 0 1 9-5l3 8a6 6 0 0 1-12-3z"/><path d="M17 13l25 11L12 42M20 41l-8 1 4-7"/><path d="M36 17l4-5M38 31l4 5M34 24h-5" />',
+  itisHuzmesi: '<path class="d" d="M4 17h9v14H4z"/><path d="M13 19c3 3 3 7 0 10M17 18L43 6M17 30l26 12"/><path d="M20 24h20M34 18l7 6-7 6M22 20l8-3M22 28l8 3"/>',
+  mercekKur: '<circle cx="19" cy="17" r="12"/><circle cx="19" cy="17" r="7"/><circle class="d" cx="19" cy="17" r="3"/><path d="M19 29v6M19 32L9 45M19 32l10 13"/><path d="M34 17h10M33 11l9-5M33 23l9 5"/>',
+  fenerTaramasi: '<path class="d" d="M3 18h9v12H3z"/><path d="M12 19h14M12 29h14M34 19h11M34 29h11M14 24h31"/><path d="M26 5h8v11M26 5v11M26 32v11h8V32"/><path d="M8 13V8M4 14L1 10M12 14l3-4"/>',
+  // ebru: bizden çıkan boyanın sardığı kişi, içinde ebru dönen damla, önünde perdeyle kayan kişi, taranmış teknede kırılan yön
+  boyaBagi: '<circle class="d" cx="30" cy="8" r="4.500"/><path d="M30 14v13M30 18l-8-4M30 18l8-4M30 27l-5 9M30 27l5 9"/><path d="M4 42c4-12 12-16 22-15s16-3 12-7-20-1-17 5 14 6 20 1"/><path d="M20 45h20" stroke-dasharray="3 4"/>',
+  boyaDamlasi: '<path d="M24 4c7 10 14 16 14 25a14 14 0 0 1-28 0C10 20 17 14 24 4z"/><path class="d" d="M24 19c6 2 8 8 5 12-3 4-10 3-10-2 0-3 4-5 6-2 1-3-1-5-4-5 0-1 1-3 3-3z"/><path d="M13 31c3 7 14 11 21 3"/>',
+  boyaSuzulus: '<circle class="d" cx="17" cy="10" r="4.500"/><path d="M17 16l-4 11 8 5M13 27l-9 8M17 20l9 2"/><path d="M33 5c5 5-4 9 1 15s-5 9 1 14M41 5c5 5-4 9 1 15s-5 9 1 14"/><path d="M4 42c6-5 9 3 15 0s9 3 15 0 7 0 10 0"/>',
+  gerceklikKirilmasi: '<circle cx="24" cy="24" r="19"/><path d="M8 17c5-5 9 4 15 0s10 4 17-1M6 25c6-5 10 4 17 0s12 4 19-1M9 33c5-5 9 4 15 0s9 3 15-1"/><path class="d" d="M24 3l5 8h-3.500v6h-3v-6H19zM24 45l5-8h-3.500v-5h-3v5H19z"/>',
   // tutsu
   canPayi: '<path d="M24 42C9 32 5 25 7 17c2-8 12-9 17-1 5-8 15-7 17 1 2 8-2 15-17 25z"/><path class="d" d="M24 35c-7 0-8-6-3-11 0 3 2 4 3 4 2-3 0-6 0-9 7 5 9 16 0 16z"/>',
   curutenTutsu: '<path d="M15 25h18l-3 10H18zM18 35l-3 7M30 35l3 7M24 36v6"/><path d="M24 21c-6-4 5-7 0-12M17 21c-5-4 2-6-1-10M31 21c5-4-2-6 1-10"/><path class="d" d="M18 28h12l-1.500 4h-9zM8 38l3-3v6zM40 38l-3-3v6z"/>',

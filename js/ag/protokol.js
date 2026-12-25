@@ -5,7 +5,7 @@
 // Biçim değişirse SURUM artar; host farklı sürümü odaya almaz.
 import { SILAHLAR } from '../sim/silah-veri.js';
 
-export const SURUM = 15;
+export const SURUM = 16;
 export const PAKET = { GIRDI: 1, GORUNTU: 2 };
 export const YEDEK = 5;               // her pakette son 5 girdi: %10 kayıpta bir girdinin hiç varmama olasılığı 1e-5
 export const GORUNTU_ARA = 2;         // kaç tickte bir görüntü: 60 / 2 = 30/sn
@@ -65,7 +65,7 @@ export const alanCoz = (a) => ({ x: a[0] / 256, y: a[1] / 256, z: a[2] / 256, ya
 const alanYaz = (y, i, v) => (i < 3 ? y.i16(v) : i === 3 || i === 7 ? y.u16(v) : i === 4 ? y.i8(v) : y.u8(Math.min(255, v)));
 const alanOku = (o, i) => (i < 3 ? o.i16() : i === 3 || i === 7 ? o.u16() : i === 4 ? o.i8() : o.u8());
 export const NESNE = ['mermi', 'robot', 'kopya', 'yoldas'];
-const HAREKET_ALAN = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'comel', 'inisT', 'yol', 'gozSapma', 'tepeY', 'yavasT'];
+const HAREKET_ALAN = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'comel', 'inisT', 'yol', 'gozSapma', 'tepeY', 'yavasT', 'kalk', 'tabanUst'];
 
 // kare: {tick, kisiler: Map no -> alanlar, nesneler: [{tur, no, x, y, z, yaw}]} · taban: alıcının onayladığı kare ya da null
 // ben: {h, hy} (ölüyse null) · ack: işlenen son girdi · kuyruk: hosttaki bekleyen girdi sayısı
@@ -75,9 +75,9 @@ export function goruntuKodla({ kare, taban = null, ben = null, ack = 0, kuyruk =
   for (const [no, a] of kare.kisiler) { const t = taban?.kisiler.get(no); let m = 0; for (let i = 0; i < ALAN; i++) if (!t || t[i] !== a[i]) m |= 1 << i; if (!m) continue; n++; y.u8(no); y.u8(m); for (let i = 0; i < ALAN; i++) if (m & (1 << i)) alanYaz(y, i, a[i]); }
   y.b[yer] = n; const l = kare.nesneler.slice(0, 80); y.u8(l.length);
   for (const q of l) { y.u8(q.tur); y.u32(q.no); y.i16(k256(q.x)); y.i16(k256(q.y)); y.i16(k256(q.z)); y.u8(yawKodla(q.yaw || 0) >> 8); }
-  const hy = ben?.hy, ozel = hy && (hy.atilma || hy.capa || hy.cekim || hy.kos); y.u8((ben ? 1 : 0) | (ozel ? 2 : 0)); if (!ben) return y.son();
-  for (const k of HAREKET_ALAN) y.f32(ben.h[k]); y.f32(hy.affi); y.f32(hy.silahT); y.u8((ben.h.yerde ? 1 : 0) | (ben.h.zipBasili ? 2 : 0) | (hy.suzuluyor ? 4 : 0) | (hy.kalkis != null ? 8 : 0)); if (hy.kalkis != null) y.f32(hy.kalkis);
-  if (ozel) y.metin(JSON.stringify({ a: hy.atilma, c: hy.capa && { ...hy.capa, t: undefined }, k: hy.cekim, s: hy.kos })); // capa.t yetenek tablosudur, alıcı kendi tablosundan koyar
+  const hy = ben?.hy, ozel = hy && (hy.atilma || hy.capa || hy.cekim || hy.kos || hy.ip || hy.kz || hy.kp || hy.hb); y.u8((ben ? 1 : 0) | (ozel ? 2 : 0)); if (!ben) return y.son();
+  for (const k of HAREKET_ALAN) y.f32(ben.h[k] || 0); y.f32(hy.affi); y.f32(hy.silahT); y.u8((ben.h.yerde ? 1 : 0) | (ben.h.zipBasili ? 2 : 0) | (hy.suzuluyor ? 4 : 0) | (hy.kalkis != null ? 8 : 0)); if (hy.kalkis != null) y.f32(hy.kalkis);
+  if (ozel) y.metin(JSON.stringify({ a: hy.atilma, c: hy.capa && { ...hy.capa, t: undefined }, k: hy.cekim, s: hy.kos, i: hy.ip || undefined, z: hy.kz || undefined, d: hy.kp || undefined, h: hy.hb || undefined })); // capa.t yetenek tablosudur, alıcı kendi tablosundan koyar
   return y.son();
 }
 // tabanBul(tick) -> kare. Tabanı bulunamayan ya da bozuk paket null döner.
@@ -89,7 +89,7 @@ export function goruntuCoz(b, tabanBul) {
     for (let j = 0; j < n; j++) { const no = o.u8(), m = o.u8(), a = kisiler.has(no) ? [...kisiler.get(no)] : new Array(ALAN).fill(0); for (let i = 0; i < ALAN; i++) if (m & (1 << i)) a[i] = alanOku(o, i); kisiler.set(no, a); }
     const nesneler = []; for (let j = o.u8(); j > 0; j--) nesneler.push({ tur: o.u8(), no: o.u32(), x: o.i16() / 256, y: o.i16() / 256, z: o.i16() / 256, yaw: yawCoz(o.u8() << 8) });
     const by = o.u8(); let ben = null;
-    if (by & 1) { const h = {}; for (const k of HAREKET_ALAN) h[k] = o.f32(); const hy = { atilma: null, capa: null, cekim: null, affi: o.f32(), silahT: o.f32(), suzuluyor: false, kos: null }, f = o.u8(); h.yerde = !!(f & 1); h.zipBasili = !!(f & 2); hy.suzuluyor = !!(f & 4); hy.kalkis = f & 8 ? o.f32() : null; if (by & 2) { const q = JSON.parse(o.metin()); hy.atilma = q.a || null; hy.capa = q.c || null; hy.cekim = q.k || null; hy.kos = q.s || null; } ben = { h, hy }; }
+    if (by & 1) { const h = {}; for (const k of HAREKET_ALAN) h[k] = o.f32(); const hy = { atilma: null, capa: null, cekim: null, affi: o.f32(), silahT: o.f32(), suzuluyor: false, kos: null, ip: null, kz: null, kp: null }, f = o.u8(); h.yerde = !!(f & 1); h.zipBasili = !!(f & 2); hy.suzuluyor = !!(f & 4); hy.kalkis = f & 8 ? o.f32() : null; if (by & 2) { const q = JSON.parse(o.metin()); hy.atilma = q.a || null; hy.capa = q.c || null; hy.cekim = q.k || null; hy.kos = q.s || null; hy.ip = q.i || null; hy.kz = q.z || null; hy.kp = q.d || null; if (q.h) hy.hb = q.h; } ben = { h, hy }; }
     return o.bitti ? { kare: { tick, kisiler, nesneler }, ack, kuyruk, ben } : null;
   } catch { return null; }
 }
@@ -100,7 +100,7 @@ export const kodla = (t, veri = {}) => JSON.stringify({ t, ...veri }, kisalt);
 export function coz(ham, azami = AZAMI_METIN) { if (typeof ham !== 'string' || ham.length > azami) return null; try { const m = JSON.parse(ham); return m && typeof m === 'object' && !Array.isArray(m) && typeof m.t === 'string' ? m : null; } catch { return null; } }
 
 // --- numara ve takım çevirisi: her oyuncu kendini 1 numara ve 'dost' takımda görür; arayüz tek kişilik maçla aynı kalır
-const KISI = new Set(['oyuncu', 'kaynak', 'sahip', 'olen', 'kurtulan', 'hedefler', 'tasiyan', 'hedefKisi', 'azman']), TAKIM = new Set(['takim', 'kazanan', 'saldiran', 'savunan', 'anahtar']);
+const KISI = new Set(['oyuncu', 'kaynak', 'sahip', 'olen', 'kurtulan', 'hedefler', 'tasiyan', 'hedefKisi', 'azman', 'kisiler']), TAKIM = new Set(['takim', 'kazanan', 'saldiran', 'savunan', 'anahtar']);
 export function cevirici(benNo, takimDegis) {
   const no = (n) => (n === benNo ? 1 : n === 1 ? benNo : n), tk = (t) => (!takimDegis ? t : t === 'dost' ? 'dusman' : t === 'dusman' ? 'dost' : t);
   const cev = (v, k) => {

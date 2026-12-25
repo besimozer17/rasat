@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { KATMAN as K } from './dokular.js';
 import { renk, carp, karis } from './orgu.js';
 import { dis, merdiven, yuzey, yuzeyCapraz } from './yapi.js';
+import { balkonKapisi, balkonlar } from './balkon.js';
 import * as V from '../sim/harita-ham.js';
 
 const TON = ['#efe6dc', '#cfdce6', '#f0d3c4'].map(renk), AYTASI = renk('#f1e9e2'), KOYU = renk('#5d6b93'), GECE = renk('#3d456e'), BAKIR = renk('#d08f63'), PIRINC = renk('#d9b36a'), KAYA = [0.92, 0.80, 1.0], KAYA2 = [0.55, 0.46, 0.64], GOVDE = renk('#c4c3d2');
@@ -16,7 +17,7 @@ const parlak = (c) => ({ k: K.billur, r: c, ao: 1 });
 
 export function kirikayOr(o, r, t, dunya, olc) {
   const ek = { isiklar: [], donen: [] };
-  olc('zemin', () => zeminler(o)); olc('yapi', () => V.YAPILAR.forEach((b, i) => bina(o, b, i, r, ek)));
+  olc('zemin', () => zeminler(o)); olc('yapi', () => V.YAPILAR.forEach((b, i) => bina(o, b, i, r, ek))); olc('balkon', () => sekiler(o));
   olc('kose', () => V.KOSELER.forEach((k) => pah(o, k))); olc('kapi', () => V.KEMERLER.forEach((k) => kapi(o, k, ek))); olc('kule', () => kule(o, ek));
   olc('siper', () => siperler(o, r, ek)); olc('ortu', () => { ortuler(o, ek); korkuluklar(o); }); olc('bitki', () => billurlar(o, r, dunya, ek));
   isaretler(t); olc('dis', () => adalar(o, r)); return ek;
@@ -89,11 +90,18 @@ function bina(o, b, no, r, ek) {
     for (let i = 0; i <= n; i++) { const m = Math.min(u1 - 0.16, Math.max(u0 + 0.16, u0 + ad * i)); f.kutu(m - 0.16, m + 0.16, t0 + 0.34, y1 - 0.42, 0, 0.06, { k: K.panel, r: GOVDE, bol: 1.2 }); }
     for (let i = 0; i < n; i++) {
       const m = u0 + ad * (i + 0.5); if (ad < 1.5) continue;
-      for (let y = t0 + 3.55, k = 0; y + 1.7 < y1 - 0.5; y += 2.5, k++) { const lit = (i * 5 + k * 3 + no) % 7 < 3, g = 0.24; f.kutu(m - g - 0.1, m + g + 0.1, y - 0.1, y + 1.7, 0, 0.05, { k: K.duz, r: KOYU }); f.duz(m - g, m + g, y, y + 1.6, 0.055, lit ? parlak(karis(c, AYTASI, 0.25)) : { k: K.duz, r: carp(GECE, 1.25), ao: 0.95 }); f.duz(m - g, m + g, y + 0.98, y + 1.04, 0.06, { k: K.duz, r: KOYU }); }
+      for (let y = t0 + 3.55, k = 0; y + 1.7 < y1 - 0.5; y += 2.5, k++) { if (balkonKapisi(f.W(m, y + 0.8, 0))) continue; const lit = (i * 5 + k * 3 + no) % 7 < 3, g = 0.24; f.kutu(m - g - 0.1, m + g + 0.1, y - 0.1, y + 1.7, 0, 0.05, { k: K.duz, r: KOYU }); f.duz(m - g, m + g, y, y + 1.6, 0.055, lit ? parlak(karis(c, AYTASI, 0.25)) : { k: K.duz, r: carp(GECE, 1.25), ao: 0.95 }); f.duz(m - g, m + g, y + 0.98, y + 1.04, 0.06, { k: K.duz, r: KOYU }); }
       if ((i + no) % 2 === 0 && lamba < 5) { lamba++; const y = t0 + 2.35, p = f.W(m, y, 0.16); f.kutu(m - 0.09, m + 0.09, y - 0.3, y + 0.02, 0, 0.08, { k: K.duz, r: BAKIR }); f.kutu(m - 0.06, m + 0.06, y - 0.24, y + 0.26, 0.08, 0.16, parlak(karis(c, AYTASI, 0.35))); const l = f.W(m, y, 0.42); ek.isiklar.push([l[0], y, l[2], ISIK[c]]); }
     }
   }
   tepe(o, b, r, ton, mz < -13 ? KEHRIBAR : mz > 9 ? TURKUAZ : MOR);
+}
+// Balkonlar: metal gözlem sekisi, ışıklı ara kuşak, alnında bölge renginde ışık şeridi
+function sekiler(o) {
+  const c = (b) => vurgu((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2), koyu = { k: K.duz, r: KOYU, ao: 0.97 };
+  balkonlar(o, { doseme: { k: K.panel, r: GOVDE, bol: 1 }, direk: koyu, orta: (p, b) => parlak(carp(c(b), 0.85)), kupeste: { k: K.duz, r: BAKIR, ao: 1, pah: 0.012 }, payanda: { k: K.panel, r: KOYU } },
+    { cerceve: { k: K.duz, r: BAKIR }, kanat: () => ({ k: K.panel, r: KOYU }), cam: { k: K.billur, r: carp(MOR, 0.8), ao: 1 } },
+    (o, b, f, u0, u1, d) => { f.duz(u0 + 0.04, u1 - 0.04, b.y - 0.12, b.y - 0.07, d + 0.004, parlak(c(b))); });
 }
 function tepe(o, b, r, ton, c) {
   const { x0, x1, z0, z1, y } = b, w = x1 - x0, d = z1 - z0, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, k = Math.min(w, d), S = { k: K.panel, r: carp(ton, 0.95), ao: 1 };

@@ -18,6 +18,8 @@ export class Parlama {
     const h = () => new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, type: THREE.UnsignedByteType }); this.h = [h(), h(), h(), h()]; this.w = 0; }
   gec(r, mal, hedef) { this.ag.material = mal; r.setRenderTarget(hedef); r.render(this.s, this.kam); }
   bulanik(r, x, y, kay = x.texture) { const u = this.bul.uniforms; u.a.value = kay; u.e.value.set(1 / x.width, 0); this.gec(r, this.bul, y); u.a.value = y.texture; u.e.value.set(0, 1 / x.height); this.gec(r, this.bul, x); }
+  // Isınma: üç programı derletir, ara dokuları gerçek boyda açar (ilk efektte takılma olmasın)
+  isit(r, motor) { const g = this.guc; this.guc = 1; try { this.ciz(r, motor, 0); } finally { this.guc = g; } }
   // motor: EfektMotoru (karenin kopyasını o tutar). dt ile güç yumuşar.
   ciz(r, motor, dt = 1 / 60) {
     const var_ = motor.hazir && motor.etkiler.some((e) => !e.kimlik.endsWith('_durum')); this.guc += ((this.acik && motor.kalite !== 'dusuk' && var_ ? 1 : 0) - this.guc) * Math.min(1, dt * 7); if (this.guc < 0.02) return;

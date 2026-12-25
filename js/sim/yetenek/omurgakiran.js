@@ -12,6 +12,7 @@ import { gecerliYer } from './hedefleme.js';
 import { onYer, yuru } from './robot.js';
 import { susturmaYeri } from './tebdil.js';
 import { yuvaBirak } from './yetenekler.js';
+import { takimGozu } from './siper.js';
 import { uzaklik } from './vektor.js';
 
 const DERECE = Math.PI / 180, SUSTURUCU_MENZIL = 14; // m: mac.js ile aynı, susturuculu ses bundan uzakta duyulmaz
@@ -38,7 +39,7 @@ function inise(w, o) {
   w.olay('tepeIniyor', { oyuncu: o.no, takim: o.takim, x: p.x, y: p.y, z: p.z, sure: p.t.inis });
 }
 function tepeAdim(w, o) {
-  const p = o.tepe; if (!p || (p.kalan -= ADIM) > 1e-9) return;
+  const p = o.tepe; if (!p || p.evre === 'yildirim' /* Yıldıray: yildiray.js yürütür */ || (p.kalan -= ADIM) > 1e-9) return;
   if (p.evre === 'yukseliyor') { p.evre = 'tepede'; p.kalan = p.t.bakis; w.olay('tepede', { oyuncu: o.no, takim: o.takim, sure: p.t.bakis }); return; }
   if (p.evre === 'tepede') { // son görülen yerler takımın mini haritasına düşer
     const liste = tepeGorusu(w, o.no).map(({ yaw, ...q }) => q);
@@ -49,7 +50,7 @@ function tepeAdim(w, o) {
   if (etkiSil(o, 'tepede').length) w.olay('etkiBitti', { oyuncu: o.no, tur: 'tepede', anahtar: '' });
   yuvaBirak(w, o.no, p.yuva, p.ornek); w.olay('tepeIndi', { oyuncu: o.no, takim: o.takim, x, y, z });
 }
-export function omurgaRauntSonu(w) { for (const o of w.oyuncular.values()) if (o.tepe && o.tepe.evre !== 'iniyor') inise(w, o); }
+export function omurgaRauntSonu(w) { for (const o of w.oyuncular.values()) if (o.tepe && o.tepe.evre !== 'iniyor' && o.tepe.evre !== 'yildirim') inise(w, o); }
 
 // --- E: Donma. Süre 'donmus' etkisindedir; öbür etkiler işlemeyi sürdürür.
 export function don(w, o, s, t) {
@@ -141,7 +142,7 @@ function atesle(w, n, h, ad) {
   const sac = () => { const f = r() * Math.PI * 2, q = aci * Math.sqrt(r()); return { yaw: yaw + Math.cos(f) * q, pitch: pitch + Math.sin(f) * q }; };
   const e = { silah: ad, delme: s.delme, ...(s.sacma > 1 ? { sacmalar: Array.from({ length: s.sacma }, sac) } : sac()) };
   const hedefler = [...w.oyuncular.values()].filter((q) => dusmanMi(n.takim)(q) && !q.tepe).map((q) => ({ no: q.no, x: q.h.x, y: q.h.y, z: q.h.z, yaw: q.yaw, comel: q.h.comel, can: q.can }));
-  const c = atisCoz(w.carp, a, e, hedefler, (p, v, u) => w.isinNesne(p, v, u, n.takim)); n.seri++; n.yaw = yaw; n.pitch = pitch;
+  const c = atisCoz(takimGozu(w, n.takim), a, e, hedefler, (p, v, u) => w.isinNesne(p, v, u, n.takim)); n.seri++; n.yaw = yaw; n.pitch = pitch;
   w.olay('yoldasAtes', { yoldas: n.no, oyuncu: n.sahip, silah: ad, x: a[0], y: a[1], z: a[2], uclar: c.yollar.map((y) => y.parcalar[y.parcalar.length - 1].b), hedefler: c.isabetler.map((q) => q.hedef.no), menzil: s.susturucu ? SUSTURUCU_MENZIL : null });
   for (const q of c.nesneler) w.nesneHasar(q.no, q.hasar * t.hasar, n.sahip);
   for (const q of c.isabetler) w.hasarUygula(q.hedef.no, q.toplam * t.hasar, { kaynak: n.sahip, tur: 'yoldas', bolge: q.bolge, yoldas: true });

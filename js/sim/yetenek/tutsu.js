@@ -7,6 +7,7 @@ import { etkiBul } from './durum-etkisi.js';
 import { azamiCan } from './kadro.js';
 import { RET } from './olaylar.js';
 import { iptalEt } from './yetenekler.js';
+import { takimGozu } from './siper.js';
 import { sinirla, uzaklik } from './vektor.js';
 
 const pasif = (o) => (o.set.pasif?.id === 'sonBuhur' ? o.set.pasif : null);
@@ -33,7 +34,7 @@ export function curut(w, p, t, b) {
   const olen = w.oyuncu(b.sahip);
   w.olay('patlama', { ornek: b.ornek, tur: 'curume', sahip: b.sahip, x: p[0], y: p[1], z: p[2], r: t.r, tohum: w.tohumla(b.ornek) });
   for (const o of w.oyuncular.values()) {
-    if (!o.canli || o.tepe) continue; const h = o.h; if (uzaklik(p, [h.x, sinirla(p[1], h.y, h.y + boy(h)), h.z]) > t.r || ![0.25, boy(h) / 2, boy(h) - 0.1].some((y) => w.carp.goruyor(p, [h.x, h.y + y, h.z]))) continue;
+    if (!o.canli || o.tepe) continue; const h = o.h; if (uzaklik(p, [h.x, sinirla(p[1], h.y, h.y + boy(h)), h.z]) > t.r || ![0.25, boy(h) / 2, boy(h) - 0.1].some((y) => takimGozu(w, olen.takim).goruyor(p, [h.x, h.y + y, h.z]))) continue;
     const e = etkiBul(o, 'curume'); if (e) { e.kalan = e.sure = t.sure; e.hedef = Math.min(t.can + e.alinan, azamiCan(o) - 1); } else w.etkiVer(o, 'curume', t.sure, { hedef: t.can, alinan: 0, hiz: t.hiz, donus: t.donus }, b);
     if (olen && o.takim !== olen.takim) yaraYaz(w, o.no, olen.no);
   }

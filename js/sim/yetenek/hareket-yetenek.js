@@ -3,8 +3,11 @@
 import { ADIM, HAREKET as H } from '../ayar.js';
 import { DUGME as D } from '../girdi.js';
 import { hareketAdim, boy, cekimi, dusmeHasari } from '../hareket.js';
-import { kisit, etkiBul } from './durum-etkisi.js';
+import { ETKI, kisit, etkiBul } from './durum-etkisi.js';
 import { kaymaAdim, kosuAdim } from './cakin.js';
+import { kordonAdim } from './sarkac.js';
+import { kazanAdim, yumusakInis } from './tunc.js';
+import { hamleAdim, kapiAdim } from './siper.js';
 import { aciFark, birim, sinirla, uz } from './vektor.js';
 
 const PARCA_YOL = 0.1;   // yetenek hareketinde alt adım uzunluğu
@@ -14,7 +17,7 @@ export const CIKIS_HIZ = 5.4;   // atılma sonunda kalan yatay hız (koşu hız�
 
 const SUZ_FREN = 80; // süzülme freni m/sn² (yerçekimi 20,4 düşülünce net ~60)
 const HAVA_FREN = 45, AGIR_KOSU = 1.2; // AGIR_KOSU: ağır kristalde Çakın'ın koşusu silah hızının en çok bu katı (yoksa yavaşlamış koşu bile yürüyenden hızlıydı) · m/sn² (bizim: kaynak yalnız 'havadaki hız düşer' der)
-export const hareketYetenekKur = () => ({ atilma: null, capa: null, cekim: null, affi: 0, kalkis: null, suzuluyor: false, silahT: 0, kos: null });
+export const hareketYetenekKur = () => ({ atilma: null, capa: null, cekim: null, affi: 0, kalkis: null, suzuluyor: false, silahT: 0, kos: null, ip: null, kz: null, kp: null });
 export const govde = (d) => [d.x, d.y + boy(d) / 2, d.z]; // gövde merkezi
 
 // Yerçekimsiz, sürekli çarpışmalı taşıma. Dönen: yüzeylerde kaybedilen hızlar ve kalan hız.
@@ -79,7 +82,10 @@ export function tusYonu(d, yaw) {
   return [(-s * i + c * y) / u, (-c * i - s * y) / u];
 }
 
-export function atilmaBasla(o, dugme, t) { o.hy.atilma = { yon: tusYonu(dugme, o.yaw), kalan: t.sure, hiz: t.mesafe / t.sure }; o.hy.capa = null; }
+export function atilmaBasla(o, dugme, t) {
+  const a = o.hy.atilma = { yon: tusYonu(dugme, o.yaw), kalan: t.sure, hiz: t.mesafe / t.sure }; o.hy.capa = null;
+  if (t.tirman) { a.ust = (o.hy.kalkis ?? o.h.y) + t.tirman; /* havada yeniden süzülmek tavanı yükseltmez */ a.tirHiz = t.tirmanHiz; if (o.pitch > 0.17 && !(dugme & (D.geri | D.sag | D.sol))) { a.dik = Math.sin(o.pitch) * a.hiz; a.hiz *= Math.cos(o.pitch); } } // Ebru: yukarı bakınca yukarı süzülür, duvara gelince tırmanır
+}
 
 // cikis: tepeye varış süresi (sn). Sert fırlar, tepeye yakın hızla yavaşlar; düşüş olağan yerçekimiyledir.
 const CIKIS = 0.6, UCUS_CEKIM = 0.6;
@@ -122,12 +128,21 @@ function capaAdim(o, g, w, hiz, olaylar) {
 }
 
 function atilmaAdim(o, w, olaylar, carpan) { // carpan: sersem ya da ağır kristaldeyken yarı hız
+  if (o.hy.atilma.ust > o.h.y + 1e-3 && tirmanAdim(o, w, carpan)) return;
   const d = o.h, a = o.hy.atilma, hiz = a.hiz * carpan, c = tasi(d, a.yon[0] * hiz, 0, a.yon[1] * hiz, Math.min(ADIM, a.kalan), w), carpti = c.duvar > hiz * 0.5;
   a.kalan -= ADIM; d.vx = d.vy = d.vz = 0; d.tepeY = d.y;
   if (carpti || a.kalan <= 1e-6) {
     if (!carpti) { d.vx = a.yon[0] * CIKIS_HIZ; d.vz = a.yon[1] * CIKIS_HIZ; }
     o.hy.atilma = null; olaylar.push({ tip: 'hareketBitti', tur: 'atilma', carpti });
   }
+}
+
+// Tırmanan süzülüş: önünde duvar varsa süre durur, gövde duvar boyunca yükselir; kenarı aşınca kalan süre ileri akar. Dönen: bu adım tırmanışla geçti mi
+function tirmanAdim(o, w, carpan) {
+  const d = o.h, a = o.hy.atilma, yuksel = (hiz) => { const y = d.y, k = tasi(d, 0, Math.min(hiz * carpan, (a.ust - y) / ADIM), 0, ADIM, w); o.hy.kalkis ??= y; d.tepeY = d.y; if (k.tavan > 0) a.ust = -1e3; return d.y - y > 1e-4; };
+  if (a.dik > 0 && !yuksel(a.dik)) a.dik = 0; if (!(a.ust > d.y + 1e-3)) return false;
+  const hiz = a.hiz * carpan, s = { ...d }, c = tasi(s, a.yon[0] * hiz, 0, a.yon[1] * hiz, Math.min(ADIM, a.kalan), w); if (c.duvar <= hiz * 0.5) return false;
+  d.vx = d.vy = d.vz = 0; return yuksel(a.tirHiz);
 }
 
 function cekimAdim(o, w, olaylar) {
@@ -144,7 +159,7 @@ export function cekimBitir(o, carpti, olaylar) {
 }
 
 function askiAdim(o, w) {
-  const d = o.h, e = etkiBul(o, 'askida'), k = tasi(d, d.vx * 0.9, sinirla((e.hedefY - d.y) * 5, -1, 4.5), d.vz * 0.9, ADIM, w);
+  const d = o.h, e = etkiBul(o, 'askida') || etkiBul(o, 'boyaBagi'), k = tasi(d, d.vx * 0.9, sinirla((e.hedefY - d.y) * 5, -1, 4.5), d.vz * 0.9, ADIM, w);
   d.vx = k.vx; d.vz = k.vz; d.vy = 0; d.tepeY = d.y;
 }
 
@@ -165,14 +180,21 @@ function gulleAdim(o, e, w, olaylar, carpan) {
 export function hareketliAdim(o, g, w, silahHiz = 5.4, olaylar = [], nisan = false) {
   if (!o.canli) return olaylar;
   const d = o.h, hy = o.hy, k = kisit(o); if (o.hizK) k.hiz *= o.hizK; if (o.cekim) d.cekim = o.cekim; // hile: hareket hızı ve düşük yerçekimi (konuk tahmininde de buradan geçer)
+  const kirik = etkiBul(o, 'kirik'); if (kirik) g = { ...g, yaw: g.yaw + kirik.sapma }; // Ebru X: tuşlar kayık yöne götürür, nişan yerinde kalır
   hy.suzuluyor = false;
   if (hy.silahT > 0) hy.silahT = Math.max(0, hy.silahT - ADIM);
-  const kos = kosuAdim(o, g, !(k.sabit || k.kilit || k.askida || k.yetenekKilidi || hy.cekim || hy.capa), olaylar); // Çakın: koşu hızı ya da 0
+  const kos = kosuAdim(o, g, !(k.sabit || k.kilit || k.askida || k.yetenekKilidi || hy.cekim || hy.capa || k.bagli), olaylar); // Çakın: koşu hızı ya da 0
+  const ipte = kordonAdim(o, g, w, !(k.sabit || k.kilit || k.askida || k.bagli || hy.cekim || hy.capa || hy.atilma || o.etkiler.some((e) => ETKI[e.tur].yetenekKilidi || e.tur === 'sersem')), olaylar, k.gorunmez); // Sarkaç: kordonda ya da duvarda asılı
+  const ucus = kazanAdim(o, g, w, !(k.sabit || k.kilit || k.askida || k.bagli || hy.cekim || hy.capa || hy.atilma || o.etkiler.some((e) => ETKI[e.tur].yetenekKilidi || e.tur === 'sersem')), olaylar, k.gorunmez, k.hiz * (k.agir < 1 ? AGIR_KAYMA : 1)); // Tunç: kazanla yükseliyor
+  const kapi = kapiAdim(o, g, !(k.sabit || k.kilit || k.askida || hy.cekim || hy.capa || hy.atilma || o.etkiler.some((e) => ETKI[e.tur].yetenekKilidi || e.tur === 'sersem')), olaylar, k.gorunmez); if (kapi < 1) { k.hiz *= kapi; g = { ...g, d: g.d & ~D.zipla }; } // Siper: kapı kalkıkken ağır yürür, zıplamaz
   if (k.sabit) { hy.atilma = hy.capa = hy.cekim = null; d.vx = d.vy = d.vz = 0; d.tepeY = d.y; return olaylar; } // donmuş (havada da asılı) ya da tepede
   if (k.kilit) { hy.atilma = hy.capa = hy.cekim = null; d.vx = d.vz = 0; return hareketAdim(d, { ...g, d: 0 }, w, silahHiz, olaylar); }
   if (k.askida) { hy.atilma = hy.capa = hy.cekim = null; askiAdim(o, w); return olaylar; }
+  if (k.bagli) { hy.atilma = hy.capa = hy.cekim = null; d.vx = d.vz = 0; d.vy = Math.min(d.vy, 0); return hareketAdim(d, { ...g, d: g.d & ~(D.ileri | D.geri | D.sol | D.sag | D.zipla) }, w, silahHiz, olaylar, nisan); } // ayağı yere bağlı: havadaysa düşer
+  if (ipte || ucus) return olaylar;
   if (hy.cekim) { hy.atilma = hy.capa = null; cekimAdim(o, w, olaylar); return olaylar; }
   if (hy.atilma?.kay) { hy.capa = null; kaymaAdim(o, g, w, silahHiz * k.hiz, olaylar, k.atilma * (k.agir < 1 ? AGIR_KAYMA : 1)); return olaylar; }
+  if (hy.atilma?.kapi) { hamleAdim(o, w, olaylar, k.atilma); return olaylar; }
   if (hy.atilma) { atilmaAdim(o, w, olaylar, k.atilma); return olaylar; }
   const gl = etkiBul(o, 'gulle'); if (gl) { hy.capa = null; gulleAdim(o, gl, w, olaylar, k.atilma); return olaylar; }
   const sessiz = kos && g.d & D.yuru, hiz = (sessiz ? silahHiz : k.agir < 1 ? Math.min(kos || silahHiz, silahHiz * AGIR_KOSU) : kos || silahHiz) * k.hiz; if (kos) g = { ...g, d: g.d & ~(sessiz ? D.comel : D.yuru | D.comel) }; /* Shift: koşu kapanmaz, sessiz yürüme hızına iner */ // koşarken çömelme tuşu yalnız kaydırır, koşuyu yavaşlatmaz
@@ -190,11 +212,11 @@ export function hareketliAdim(o, g, w, silahHiz = 5.4, olaylar = [], nisan = fal
     d.vx = c.vx / pf; d.vz = c.vz / pf; v = Math.hypot(d.vx, d.vz);
     if (v > TEK_ADIM_HIZ) { kat = v / TEK_ADIM_HIZ; d.vx /= kat; d.vz /= kat; }
   }
-  if (hy.kalkis != null && !d.yerde && !hy.suzuluyor) d.vy += cekimi(d) * (1 - UCUS_CEKIM) * ADIM; // kendi patlamasıyla / çapasıyla uçarken hafif yerçekimi: havada asılı kalma hissi
+  if (hy.kalkis != null && !d.yerde && !hy.suzuluyor && !hy.ip?.uc /* kordondan bırakan gerçek yerçekimiyle uçar */) d.vy += cekimi(d) * (1 - UCUS_CEKIM) * ADIM; // kendi patlamasıyla / çapasıyla uçarken hafif yerçekimi: havada asılı kalma hissi
   if (hy.affi && !d.yerde && d.vy > 0) d.vy = Math.max(0, d.vy - (2 * hy.affi / CIKIS ** 2 - cekimi(d)) * ADIM);
   if (hy.kalkis != null && !d.yerde && !hy.suzuluyor) ucusDumeni(d, g, g.yaw, hiz * 0.5 / kat);
-  const bas = olaylar.length, yerdeydi = d.yerde;
-  hareketAdim(d, g, w, hiz, olaylar, nisan);
+  const bas = olaylar.length, yerdeydi = d.yerde; yumusakInis(o, true);
+  hareketAdim(d, g, w, hiz, olaylar, nisan); yumusakInis(o, false);
   if (kat > 1) { d.vx *= kat; d.vz *= kat; }
   if (k.agir < 1 && !d.yerde) { // ağır kristal: zıplama yüksekliği çarpanla azalır, havadaki fazla hız erir
     if (yerdeydi && d.vy > 0) d.vy *= Math.sqrt(k.agir);

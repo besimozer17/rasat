@@ -141,6 +141,19 @@ export const KORKULUKLAR = [
   { x0: -38.4, x1: -38, z0: -9, z1: 9, y: 2, h: 1.1 }, { x0: -32.4, x1: -32, z0: 16, z1: 27, y: 0, h: 1.1 }, { x0: -32.4, x1: -30, z0: 27, z1: 27.4, y: 0, h: 1.1 },
 ];
 
+// Tırmanılabilir balkonlar (yalnız tırmanan yetenekler çıkar; kurallar haritalar/balkon.js)
+export const BALKONLAR = [
+  { ad: 'Gelgit Merdiveni', x0: 4, x1: 5.24, z0: -12.8, z1: -9, y: 6.25, dis: 'e' },
+  { ad: 'Galeri Merdiveni', x0: -12, x1: -10.76, z0: -12.8, z1: -9, y: 6.25, dis: 'e' },
+  { ad: 'B bahçesi', x0: -16, x1: -14.76, z0: 17.24, z1: 20.44, y: 3.25, dis: 'e' },
+  { ad: 'B arkası', x0: -27.24, x1: -26, z0: 10.74, z1: 13.94, y: 5.25, dis: 'w' },
+  { ad: 'A arkası', x0: -27.24, x1: -26, z0: -13.76, z1: -10.56, y: 6.25, dis: 'w' },
+  { ad: 'Halka Yolu', x0: 25.44, x1: 29.04, z0: -34, z1: -32.76, y: 6.25, dis: 's' },
+  { ad: 'Sera Arkası', x0: 26.76, x1: 28, z0: 23.04, z1: 26.24, y: 3.25, dis: 'w' },
+  { ad: 'Kırık Köprü', x0: 14.24, x1: 17.44, z0: 2, z1: 3.24, y: 5.25, dis: 's' },
+  { ad: 'Dişli Geçidi', x0: 14.24, x1: 17.44, z0: -7, z1: -5.76, y: 3.25, dis: 's' },
+].map((b) => ({ ...b, tur: 'rasat' }));
+
 export const BOLGELER = {
   A: { ad: 'Kırık Mercek Avlusu', kurma: [-5.5, 2.5, -31, -23], alan: [-14, 10, -36, -14], renk: '#ffa04d' },
   B: { ad: 'Billur Bahçe', kurma: [-6.5, 1.5, 21.5, 29.5], alan: [-16, 8, 15, 37], renk: '#3fe0d0' },

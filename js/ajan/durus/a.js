@@ -8,7 +8,7 @@ export const YET = {
     c: { sure: 0.56, yonlu: 0.26, z: { kusan: [[0, 'poyDumTopla', 18], [0.14, 'poyDumHazir', 12]], at: [[-0.2, 'poyDumGer', 34], [0, 'poyDumSavur', 32], [0.13, 'poyDumYonet', 14], [0.3, 'poyDumBirak', 12]] } },
     q: { sure: 0.55, z: { kusan: [[0, 'poyEstTopla', 18], [0.16, 'poyEstHazir', 12]], at: [[-0.2, 'poyEstBas', 32], [0.02, 'poyEstYuksel', 24], [0.24, 'poyEstSuz', 10]] } },
     e: { sure: 0.52, cagriSure: 0.44, z: { kusan: [[0, 'poyAtTopla', 18], [0.16, 'poyAtHazir', 12]], topluAt: [[-0.2, 'poyRuzAl', 22], [0.06, 'poyRuzSar', 17], [0.2, 'poyRuzCek', 20]], at: [[-0.2, 'poyAtDal', 34], [0.24, 'poyAtFren', 11]] } },
-    x: { sure: 0.42, z: { kusan: [[0, 'poyBicCek', 16], [0.18, 'poyBicHazir', 11]], at: [[-0.2, 'poyBicGer', 30], [0, 'poyBicAt', 34], [0.14, 'poyBicTakip', 12]], topluAt: [[-0.2, 'poyBicTopGer', 30], [0, 'poyBicTop', 34], [0.16, 'poyBicTopTakip', 11]] } },
+    x: { sure: 0.42, z: { kusan: [[0, 'poyBicCek', 16], [0.18, 'poyBicHazir', 11]], at: [[-0.2, 'poyBicGer', 30], [0, 'poyBicAt', 34], [0.14, 'poyBicTakip', 12]], topluAt: [[-0.2, 'poyBicHazir', 14], [0.14, 'poyBicTopTakip', 11]] } },
   },
   // Kor: ağır, kalçadan. Ateş duvarı: avucu yere çevirip alevi yerden söker gibi alttan yukarı kaldırır, sonra ileri iter
   kor: {
@@ -184,8 +184,8 @@ export const EL = {
   poyRuzCek: cift(S([-0.2, -0.16, -0.34], [0.2, 0.7, -0.8], [0.9, -0.1, 0.3], [-0.31, -0.33, -0.14], 'yumruk')),
   poyAtDal: ayri(S([-0.2, -0.07, -0.43], [0.75, 0.12, -0.65], [0.1, -0.95, -0.3], [-0.31, -0.2, -0.24], 'acik'), S([0.29, -0.23, -0.27], [0.1, -0.35, -1], [-0.5, 0.8, 0.2], [0.34, -0.36, -0.02], 'gevsek'), { dal: [0.004, 0.003, 0, 13] }), // çırak dümeni: sol önkol yelken gibi önde yatar, sağ kol gövdenin gerisinde kalır
   poyAtFren: cift(S([-0.23, -0.12, -0.44], [-0.1, 0.9, -0.45], [0.2, 0.2, -1], [-0.31, -0.3, -0.24], 'acik')),
-  poyBicCek: ayri(S([-0.19, -0.18, -0.42], [0.15, 0.4, -1], [0.8, 0.6, 0.1], [-0.28, -0.34, -0.23], 'gevsek'), S([0.17, -0.2, -0.38], [-0.15, 0.2, -1], [-0.5, 1, 0.1], [0.28, -0.35, -0.18], 'kure')),
-  poyBicHazir: ayri(S([-0.19, -0.17, -0.42], [0.15, 0.45, -1], [1, 0.05, 0.1], [-0.28, -0.34, -0.23], 'gevsek'), S([0.18, -0.12, -0.42], [-0.12, 0.65, -0.9], [-1, 0.05, 0.1], [0.27, -0.31, -0.24], 'iki'), { dal: [0.004, 0.007, 0.004, 2.6] }),
+  poyBicCek: cift(S([-0.15, -0.2, -0.36], [0.3, 0.1, -1], [0.2, 1, 0.1], [-0.27, -0.36, -0.14], 'kure')),
+  poyBicHazir: cift(S([-0.235, -0.205, -0.4], [0.14, 0.42, -1], [0.95, -0.15, 0.1], [-0.3, -0.35, -0.18], 'kiskac'), null, { dal: [0.003, 0.006, 0.004, 2.6] }),
   poyBicGer: ayri(S([-0.17, -0.16, -0.44], [0.15, 0.45, -1], [1, 0.05, 0.1], [-0.28, -0.33, -0.24], 'gevsek'), S([0.24, -0.03, -0.35], [-0.05, 1, 0], [-0.35, 0.1, -1], [0.3, -0.25, -0.22], 'iki')),
   poyBicAt: ayri(S([-0.22, -0.2, -0.38], [0.15, 0.35, -1], [1, 0.05, 0.1], [-0.3, -0.36, -0.17], 'gevsek'), S([0.1, -0.09, -0.55], [-0.1, 0.12, -1], [-0.5, -0.8, 0], [0.2, -0.24, -0.35], 'iki')),
   poyBicTakip: ayri(S([-0.21, -0.18, -0.4], [0.15, 0.4, -1], [1, 0.05, 0.1], [-0.29, -0.35, -0.2], 'gevsek'), S([0.05, -0.17, -0.48], [-0.6, -0.05, -0.9], [-0.5, -0.8, 0.2], [0.2, -0.28, -0.3], 'gevsek')),

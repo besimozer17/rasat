@@ -35,7 +35,7 @@ export function engelPayi(a, b, goruyor) {
 export function aciklik(isinlar, tavan) { const o = isinlar.reduce((a, b) => a + Math.min(b, 25), 0) / (isinlar.length || 1), yan = kis((o - 3) / 12, 0, 1), ust = tavan > 12 ? 1 : kis((tavan - 2.5) / 9.5, 0, 0.5); return kis(0.35 * yan + 0.65 * ust, 0, 1); }
 
 // --- ayak sesi. kim: ben | dost | dusman
-const AYAK_GUC = { ben: 0.13, dost: 0.27, dusman: 0.52 }, ZEMIN = { tas: 'tas', siva: 'tas', karo: 'karo', cakil: 'cakil', ahsap: 'ahsap', metal: 'metal' };
+const AYAK_GUC = { ben: 0.13, dost: 0.27, dusman: 0.52 }, ZEMIN = { tas: 'tas', siva: 'tas', karo: 'karo', cakil: 'cakil', ahsap: 'ahsap', metal: 'metal', kapi: 'ahsap' };
 export const zeminSesi = (m) => ZEMIN[m] || 'tas';
 export const adimSesi = (zemin, kim) => ({ ad: 'adim_' + zeminSesi(zemin), guc: AYAK_GUC[kim] ?? AYAK_GUC.dusman, kat: 'ayak', oyna: 0.06 });
 export function inisSesi(hiz, kim) { const g = kis((hiz - 1.5) / 7, 0, 1); return g <= 0.02 ? null : { ad: 'inis', guc: (0.35 + 0.65 * g) * (kim === 'ben' ? 0.45 : kim === 'dost' ? 0.55 : 1), kat: 'ayak', oyna: 0.05 }; }

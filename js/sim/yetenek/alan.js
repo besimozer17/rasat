@@ -7,11 +7,17 @@ import { boy, yatayHiz } from '../hareket.js';
 import { patlamaItmesi, govde } from './hareket-yetenek.js';
 import { bakis, goz } from './hedefleme.js';
 import { kisit, korlukHesapla, sabitMi } from './durum-etkisi.js';
+import { firtinaAdim } from './yildiray.js';
+import { buharAdim } from './tunc.js';
+import { kirilmaAdim, lekeAdim } from './ebru.js';
+import { huzmeAdim, mercekAdim } from './fener.js';
+import { kanatPatla, kapiYak, takimGozu } from './siper.js';
+import { dolamaAdim, dugumAgAdim, gergiAdim, kordonPatlama } from './sarkac.js';
 import { aciFark, birim, fark, nokta, sinirla, uzaklik } from './vektor.js';
 
 const VURUS_ADIM = 12; // sürekli hasar 0,2 sn'de bir uygulanır
 const yatay = (o, a) => Math.hypot(o.h.x - a.x, o.h.z - a.z);
-const gorulen = (w, p, o) => [boy(o.h) / 2, 0.25, boy(o.h) - 0.1].some((y) => w.carp.goruyor(p, [o.h.x, o.h.y + y, o.h.z])); // gövdenin bir yeri açıkta mı
+const gorulen = (w, p, o, c = w.carp) => [boy(o.h) / 2, 0.25, boy(o.h) - 0.1].some((y) => c.goruyor(p, [o.h.x, o.h.y + y, o.h.z])); // gövdenin bir yeri açıkta mı
 
 // O anki yarıçap: yayılırken büyür, sönerken merkeze daralır
 const rAnlik = (a) => a.r * (a.buyume ? Math.min(1, a.yas / a.buyume) : 1) * (a.sonme ? sinirla((a.sure - a.yas) / a.sonme, 0, 1) : 1);
@@ -19,7 +25,7 @@ const rAnlik = (a) => a.r * (a.buyume ? Math.min(1, a.yas / a.buyume) : 1) * (a.
 export function alanKur(w, o, s, tur, veri) {
   const a = { no: w.yeniNo(), kok: s.ornek, tur, sahip: o.no, takim: o.takim, yas: 0, gecikme: 0, etkin: false, bitti: false, ...veri };
   w.alanlar.push(a);
-  const { son, vurulan, parcalar, ...gonder } = a; // iç kayıtlar yayılmaz
+  const { son, vurulan, parcalar, degen, baglar, ...gonder } = a; // iç kayıtlar yayılmaz
   w.olay('alanOlustu', { ...gonder, alan: a.no, tohum: w.tohumla(a.no) });
   return a;
 }
@@ -28,7 +34,7 @@ export function alanBitir(w, a, neden = 'sure') {
   a.bitti = true;
   if (a.parcalar) for (const p of a.parcalar) if (!p.kalkti) w.carp.cikar(p);
   w.olay('alanKalkti', { alan: a.no, tur: a.tur, neden });
-  if (a.tur === 'kristal') w.olay('yolDegisti', { alan: a.no });
+  if (a.parcalar) w.olay('yolDegisti', { alan: a.no });
 }
 
 // --- anlık etkiler. p: nokta, b: {sahip, ornek, tur}
@@ -37,20 +43,20 @@ const patlamaOlayi = (w, p, r, b, tur) => w.olay('patlama', { ornek: b.ornek, tu
 // t: {r, ic (tam hasar yarıçapı), hasar:[kenar, merkez], nesne, itme, itmeBaskasi, kendine, dosta}
 export function patlat(w, p, t, b) {
   patlamaOlayi(w, p, t.r, b, b.tur);
-  const sahip = w.oyuncu(b.sahip), ic = t.ic || 0, hasar = (u) => t.hasar[1] + (t.hasar[0] - t.hasar[1]) * Math.max(0, u - ic) / (t.r - ic);
+  const sahip = w.oyuncu(b.sahip), dunya = takimGozu(w, sahip.takim) /* karşı takımın kapısı korur */, ic = t.ic || 0, hasar = (u) => t.hasar[1] + (t.hasar[0] - t.hasar[1]) * Math.max(0, u - ic) / (t.r - ic);
   for (const o of [...w.oyuncular.values()]) {
     if (!o.canli) continue;
     const h = o.h, yk = sinirla(p[1], h.y + 0.1, h.y + boy(h)), u = Math.max(0, uzaklik(p, [h.x, yk, h.z]) - H.yaricap); // gövdenin en yakın yeri
     const ben = o === sahip, R = ben && t.itmeR || t.r;
-    if (u >= R || (w.kilitli && o.takim !== sahip.takim) || !gorulen(w, p, o)) continue;
+    if (u >= R || (w.kilitli && o.takim !== sahip.takim) || !gorulen(w, p, o, dunya)) continue;
     const pay = ben ? t.kendine : o.takim === sahip.takim ? t.dosta : 1;
     if (t.itme && !sabitMi(o)) patlamaItmesi(o, p, R, t.itme * (ben ? 1 : t.itmeBaskasi ?? 0), t.azamiDikey, t.itmeTam, ben ? t.tusPay : 0, ben ? t.dikeyPay : 0);
     if (!b.hasarsiz && pay > 0 && u < t.r) w.hasarUygula(o.no, ben && t.oldurmez ? Math.min(Math.round(hasar(u) * pay), Math.ceil(o.can) - 1) : Math.round(hasar(u) * pay), { kaynak: b.sahip, ornek: b.ornek, tur: b.tur, tekSefer: true });
   }
-  if (b.hasarsiz) return;
+  if (b.hasarsiz) return; kordonPatlama(w, p, t.r, sahip.takim); kanatPatla(w, p, t.r, sahip.takim, (u) => hasar(u) * (t.nesne || 1));
   for (const n of w.vurulabilirler()) {
     const u = uzaklik(p, [n.x, n.y, n.z]);
-    if (n.no !== b.ornek && u < t.r && w.carp.goruyor(p, [n.x, n.y, n.z])) w.nesneHasar(n.no, hasar(u) * (n.tur === 'yoldas' ? 1 : t.nesne || 1), b.sahip);
+    if (n.no !== b.ornek && u < t.r && dunya.goruyor(p, [n.x, n.y, n.z])) w.nesneHasar(n.no, hasar(u) * (n.tur === 'yoldas' ? 1 : t.nesne || 1), b.sahip);
   }
   for (const a of w.alanlar) if (a.parcalar && !a.bitti && a.takim !== sahip.takim) for (const q of a.parcalar) { // düşman kristali
     const u = uzaklik(p, [sinirla(p[0], q.x0, q.x1), sinirla(p[1], q.taban, q.y1), sinirla(p[2], q.z0, q.z1)]);
@@ -101,7 +107,7 @@ function surekliHasar(w, a, o) {
   w.hasarUygula(o.no, Math.round(a.hasar * tik * ADIM * pay * 100) / 100, { kaynak: a.sahip, ornek: a.no, tur: a.tur });
 }
 function nesneYak(w, a, icinde) { // düşman yetenek nesneleri ateşte yarı hasar alır (a.nesne ile değişir)
-  if (w.n % VURUS_ADIM) return;
+  if (w.n % VURUS_ADIM) return; if (!w.kilitli) kapiYak(w, a, icinde, a.hasar * VURUS_ADIM * ADIM);
   for (const n of w.vurulabilirler()) if (n.tur !== 'yoldas' && n.takim !== a.takim && icinde(n)) w.nesneHasar(n.no, a.hasar * VURUS_ADIM * ADIM * (a.nesne ?? 0.5), a.sahip);
 }
 const dairede = (a, yuk) => (n) => Math.hypot(n.x - a.x, n.z - a.z) <= rAnlik(a) && Math.abs(n.y - a.y) <= yuk;
@@ -132,7 +138,7 @@ function akimIlerlet(w, a) {
     const pay = Math.min(yol, a.aralik - c.birikim); yol -= pay; c.birikim += pay; c.x -= Math.sin(c.yaw) * pay; c.z -= Math.cos(c.yaw) * pay;
     if (c.birikim < a.aralik - 1e-9 && !(c.kalan <= 1e-6 && yol <= 1e-9 && c.birikim > 0.05)) continue; c.birikim = 0;
     if (k && (c.x < k.x0 || c.x > k.x1 || c.z < k.z0 || c.z > k.z1)) { c.kalan = 0; return; }
-    const l = w.carp.yakin(c.x, c.z, 0.1).filter((p) => p.oyuncu !== false && !p.engel && p.m !== 'kristal').map((p) => w.carp.ust(p, c.x, c.z, 0.1)).filter((y) => y > c.taban - 8 && y <= c.taban + a.tirman);
+    const l = w.carp.yakin(c.x, c.z, 0.1).filter((p) => p.oyuncu !== false && !p.engel && p.m !== 'kristal' && p.m !== 'kapi').map((p) => w.carp.ust(p, c.x, c.z, 0.1)).filter((y) => y > c.taban - 8 && y <= c.taban + a.tirman);
     if (!l.length) { c.kopuk = true; continue; }
     let y = null; for (const q of l) if ((y === null || Math.abs(q - c.taban) < Math.abs(y - c.taban)) && !w.carp.dolu(c.x, c.z, 0.05, q + 0.1, q + 1)) y = q;
     if (y === null) y = c.taban; // katı yapının içi
@@ -198,6 +204,9 @@ const icinde = (o, a, yuk = 1.6) => o.canli && !o.tepe && yatay(o, a) <= rAnlik(
 export const perdedeMi = (a, o) => icinde(o, a, 3);
 const TUR = {
   duman() {}, // etkisi görüş sorgusundadır
+  buhar: buharAdim, // Tunç C
+  kirilma: kirilmaAdim, boyaLekesi: lekeAdim, // Ebru X ve C
+  huzme: huzmeAdim, mercek: mercekAdim, // Fener Q ve E
   ates(w, a) { for (const o of [...w.oyuncular.values()]) if (icinde(o, a, 1.3) && w.carp.goruyor([a.x, a.y + 0.4, a.z], [o.h.x, o.h.y + 0.5, o.h.z])) yak(w, a, o); nesneYak(w, a, dairede(a, 1.3)); },
   atesDuvari(w, a) { duvarIlerlet(w, a); for (const o of [...w.oyuncular.values()]) if (o.canli && duvardaMi(a, o.h)) yak(w, a, o); nesneYak(w, a, (n) => duvardaMi(a, n)); },
   akimDuvari: akimIlerlet, // yalnız görüşü keser
@@ -214,8 +223,10 @@ const TUR = {
     }
   },
   guc(w, a) { for (const o of w.oyuncular.values()) if (o.takim === a.takim && icinde(o, a, 2)) w.etkiVer(o, 'guclu', a.kalici, { bonus: a.bonus }, a); }, // alandan çıkınca 'kalici' kadar sürer
-  kristal: kristalAdim,
+  kristal: kristalAdim, esikKapi() {}, // Siper C: durur, süresi dolunca kalkar
   tehlike(w, a) { for (const o of [...w.oyuncular.values()]) if (o.canli && yatay(o, a) <= rAnlik(a)) surekliHasar(w, a, o); nesneYak(w, a, dairede(a, Infinity)); }, // gökten iner: yükseklik ve çatı korumaz
+  gergi: gergiAdim, dolama: dolamaAdim, dugumAg: dugumAgAdim,
+  firtina: firtinaAdim, // gökten iner: çatı korur
   dalga(w, a) { // duvarlardan geçer; genişleyerek ilerler, her oyuncuya bir kez değer
     const once = a.yol;
     a.yol = Math.min(a.uzunluk, a.yol + a.hiz * ADIM);

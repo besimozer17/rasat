@@ -9,6 +9,7 @@ import { kisit } from './durum-etkisi.js';
 import { tasi, tusYonu } from './hareket-yetenek.js';
 import { YETENEK_DUGME } from './girdi.js';
 import { bakis, goz } from './hedefleme.js';
+import { takimGozu } from './siper.js';
 import { ileri } from './vektor.js';
 
 const YON = D.ileri | D.geri | D.sol | D.sag;
@@ -93,7 +94,7 @@ export function hatAdim(w, o, s, t) {
   if (acik !== h.acik) { h.acik = acik; if (acik) h.t = 0; w.olay(acik ? 'hatBasladi' : 'hatBitti', { oyuncu: o.no }); }
   if (!acik) return; h.t -= ADIM; if (h.t > 1e-9) return; h.t += t.tik; if (h.t <= 1e-9) h.t = t.tik;
   const g = goz(o), hedefler = []; for (const q of w.oyuncular.values()) if (q.canli && !q.tepe && q.takim !== o.takim) hedefler.push({ no: q.no, x: q.h.x, y: q.h.y, z: q.h.z, yaw: q.yaw, comel: q.h.comel, can: q.can });
-  const m = mermiAt(w.carp, g, o.yaw, o.pitch, hedefler, t.menzil), n = w.isinNesne(g, bakis(o), m.t, o.takim); // sapma yok: koşarken de nişangâha gider
+  const m = mermiAt(takimGozu(w, o.takim), g, o.yaw, o.pitch, hedefler, t.menzil), n = w.isinNesne(g, bakis(o), m.t, o.takim); w.kordonKes(g, bakis(o), n ? n.t : m.t, o.takim); // sapma yok: koşarken de nişangâha gider
   if (n) { w.nesneHasar(n.no, t.hasar.govde, o.no); return; }
   if (!m.hedef) { if (m.duvar?.parca.alan) w.parcaHasar(m.duvar.parca, t.hasar.govde); return; }
   const [x, y, z] = ileri(g, m.v, m.t); w.olay('hatDegdi', { oyuncu: o.no, hedefKisi: m.hedef.no, x, y, z });

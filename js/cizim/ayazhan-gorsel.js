@@ -3,6 +3,7 @@
 import { KATMAN as K } from './dokular.js';
 import { renk, carp, karis } from './orgu.js';
 import { merdiven, yuzey, yuzeyCapraz } from './yapi.js';
+import { balkonKapisi, balkonlar } from './balkon.js';
 import { duvarlar, serit, cember, halka, sandik, gecit, ip, flama, arazi, dipler, YUZLER, levhalar } from './susleme.js';
 import * as V from '../sim/harita-ham.js';
 
@@ -11,11 +12,11 @@ const A_R = renk('#ff9d3f'), B_R = renk('#43cfe0'), SICAK = [1.3, 0.66, 0.16], S
 export const TABELA = { A: '#e07b22', B: '#1687a8', yazi: '#fff6e6', levha: '#7c2c20', kenar: '#e9c98a', font: 'Georgia,serif', isik: ['#ffe6c0', 0.34] };
 const vurgu = (x, z) => (x - z > 14 && z > -8 ? B_R : z < -10 && x < 8 ? A_R : KIZIL), ahsap = (r, ek) => ({ k: K.ahsap, r, ...ek });
 
-const SANCAK = [['x', -36, 1, -15.2, 5.4, A_R], ['x', -36, 1, -5, 5.4, A_R], ['z', -20, 1, -25.6, 4.9, A_R], ['z', 15, 1, 9, 4.4, B_R], ['z', 15, 1, 16.4, 4.6, B_R], ['x', 12, -1, -5.6, 5, KIZIL], ['z', 9, -1, 9.6, 5, KIZIL], ['x', -34, 1, 21, 5, LACI], ['x', -34, 1, 29.6, 5, LACI]]; // [eksen, düzlem, yön, u, y, renk]
+const SANCAK = [['x', -36, 1, -15.2, 5.4, A_R], ['x', -36, 1, -5, 5.4, A_R], ['z', -20, 1, -25.6, 4.9, A_R], ['z', 15, 1, 9, 4.4, B_R], ['z', 15, 1, 16.4, 4.6, B_R], ['x', 12, -1, -5.6, 5, KIZIL], ['x', -34, 1, 21, 5, LACI], ['x', -34, 1, 29.6, 5, LACI]]; // [eksen, düzlem, yön, u, y, renk]
 let kapali = () => false;
 export function ayazhanOr(o, r, t, dunya, olc) {
-  const ek = { isiklar: [] }; kapali = levhalar(isaretler, t, SANCAK);
-  olc('zemin', () => zeminler(o)); olc('yapi', () => V.YAPILAR.forEach((b, i) => bina(o, b, i, r, ek)));
+  const ek = { isiklar: [] }; const levha = levhalar(isaretler, t, SANCAK); kapali = (p) => levha(p) || balkonKapisi(p);
+  olc('zemin', () => zeminler(o)); olc('yapi', () => V.YAPILAR.forEach((b, i) => bina(o, b, i, r, ek))); olc('balkon', () => hanBalkonlari(o, r));
   olc('kose', () => V.KOSELER.forEach((k) => pah(o, k))); olc('gecit', () => V.KEMERLER.forEach((k) => kapi(o, k, ek))); olc('kule', () => kule(o, ek));
   olc('siper', () => siperler(o, r, ek)); olc('ortu', () => { ortuler(o, ek); sundurma(o, ek); korkuluk(o); }); olc('teleferik', () => teleferik(o, ek)); olc('vinc', () => vinc(o, ek));
   olc('asili', () => asili(o, ek, r)); olc('kar', () => yiginlar(o, r, dunya)); olc('dis', () => cevre(o, r)); return ek;
@@ -62,7 +63,6 @@ function zeminler(o) {
 }
 
 // ---- yapılar
-const LEVHA = [[-24, 20], [-16, 27.5], [-28, 2.5], [-5, -6]]; // tabela asılı cepheler: balkon konmaz
 function bina(o, b, no, r, ek) {
   const { ton } = b, kep = [KIZIL, YESIL, LACI][no % 3], govde = ton === 0 ? { k: K.sakinTas, r: TAS } : ton === 1 ? { k: K.kutuk, r: KUTUK } : ton === 3 ? ahsap(KIZIL) : { k: K.siva, r: SIVA }; let lamba = 0;
   if (b.cati === 'buzul') return buzul(o, b, r, ek);
@@ -85,14 +85,19 @@ function bina(o, b, no, r, ek) {
     if (ton === 0 && zemin) for (const [v, k, yn] of [[u0, bas, 1], [u1, son, -1]]) if (k) for (let y = t0 + 0.32, i = 0; y + 0.4 < y1 - 0.4; y += 0.42, i++) { const w = i % 2 ? 0.34 : 0.54; f.kutu(Math.min(v, v + yn * w), Math.max(v, v + yn * w), y, y + 0.39, 0, 0.04, { k: K.duz, r: carp(TAS, 1.0 + (i % 3) * 0.05) }); }
     for (const m of kapilar) kapiKanadi(o, f, m, t0, kep);
     if (zemin && en > 2.4 && lamba < 4) { lamba++; const m = kapilar[0] !== undefined ? kapilar[0] + 1.05 : u0 + ad * 0.5 + (n > 1 ? ad / 2 : 0); fener(o, ek, f, Math.min(u1 - 0.3, m), t0 + 2.35); }
-    if (zemin && en > 6 && y1 > t0 + 5.6 && ton && r() < 0.6 && !LEVHA.some(([p, q]) => Math.hypot(orta[0] - p, orta[2] - q) < 9)) balkon(o, f, u0 + en * (0.3 + r() * 0.4), t0 + 3.2, Math.min(1.9, en * 0.22), r, c);
     f.kutu(u0, u1, y1 - 0.28, y1, 0, 0.14, ahsap(KIRIS));
   });
   cati(o, b, no, r, ek, govde);
 }
-function balkon(o, f, m, y, w, r, c) {
-  const B = ahsap(KIRIS), d = 0.8; f.kutu(m - w, m + w, y, y + 0.12, 0, d, ahsap(renk('#9a6a45'))); for (const u of [m - w + 0.12, m, m + w - 0.12]) { o.cubuk(f.W(u, y - 0.55, 0.02), f.W(u, y, d - 0.1), 0.05, B, 4); f.kutu(u - 0.045, u + 0.045, y + 0.12, y + 0.95, d - 0.09, d, B); }
-  f.kutu(m - w, m + w, y + 0.88, y + 0.97, d - 0.11, d + 0.02, B); f.kutu(m - w - 0.02, m + w + 0.02, y + 0.97, y + 1.05, d - 0.12, d + 0.03, { k: K.kar, r: KAR, ao: 1 }, 0.03); for (let u = m - w + 0.3; u < m + w - 0.1; u += 0.3) f.kutu(u - 0.05, u + 0.05, y + 0.2, y + 0.88, d - 0.06, d - 0.03, ahsap(Math.round((u - m) / 0.3) % 2 ? KIZIL : SIVA)); sarkit(o, [f.W(m - w, 0, d)[0], f.W(m - w, 0, d)[2]], [f.W(m + w, 0, d)[0], f.W(m + w, 0, d)[2]], y, 7, r, 0.4);
+// Balkonlar: kütük döşeme, boyalı tahtalar, küpeştede kar. Hepsi basılır; yalnız süs olan (çarpışmasız) balkon yoktur.
+function hanBalkonlari(o, r) {
+  const B = ahsap(KIRIS), renkler = [KIZIL, SIVA, YESIL];
+  balkonlar(o, { doseme: { k: K.ahsap, r: renk('#a8764e'), bol: 1.2 }, direk: B, kupeste: { ...B, pah: 0.012 }, payanda: { ...B, pah: 0.02 }, dikme: (p) => ahsap(renkler[Math.abs(Math.round((p.x0 + p.z0) / 0.44)) % 2 ? 0 : 1], { ao: 0.95 }) },
+    { cerceve: B, kanat: (b) => ahsap([KIZIL, YESIL, LACI][Math.abs(Math.round(b.x0 + b.z0)) % 3]), cam: { k: K.cam, r: [2.6, 2.6, 2.6], ao: 0.95 } },
+    (o, b, f, u0, u1, d) => {
+      f.kutu(u0, u1, b.y + 0.95, b.y + 0.975, d - 0.08, d, { k: K.kar, r: KAR, ao: 1 }, 0.012); f.kutu(u0 + 0.1, u1 - 0.1, b.y, b.y + 0.02, d - 0.24, d - 0.08, { k: K.kar, r: KAR, ao: 0.98 }, 0.01); // ince kar: basılan yüzeyi değiştirmez
+      const A = f.W(u0, 0, d - 0.02), C = f.W(u1, 0, d - 0.02); sarkit(o, [A[0], A[2]], [C[0], C[2]], b.y - 0.2, Math.round((u1 - u0) * 2.4), r, 0.3);
+    });
 }
 function cati(o, b, no, r, ek, govde) {
   const { x0, x1, z0, z1, y } = b, w = x1 - x0, d = z1 - z0, yat = w >= d; const kar = { k: K.kar, r: KAR, bol: 1.6, ao: 1 }, B = ahsap(KIRIS);
@@ -224,7 +229,7 @@ function asili(o, ek, r) {
   const S = { k: K.duz, r: DEMIR, ao: 1 }, A = [A_R, SIVA, KIZIL], B = [B_R, SIVA, LACI], O = [KIZIL, SIVA, YESIL, renk('#e0b24a')];
   flama(o, [-34, 7.4, 12.6], [-28, 7.6, 11.6], 0.5, A, S); flama(o, [-34, 7.2, -7.6], [-28, 7.4, -8.6], 0.5, A, S); flama(o, [-12, 7.8, -14.8], [-19.6, 7.2, -21.6], 0.6, A, S); flama(o, [15, 6.8, 19.4], [22, 6.8, 21], 0.5, B, S); flama(o, [24, 7, -9], [30, 7, -10], 0.4, B, S); flama(o, [-7, 5.6, 27], [-6.6, 6, 33], 0.5, O, S);
   // orta meydan: istasyondan saçaklara yayılan ampul dizileri
-  for (const [a, b] of [[[-4, 7.4, 5.3], [-12, 7, 10]], [[-4, 7.4, 0.2], [-12, 7.4, -5]], [[3.5, 7.4, 0.2], [9, 7.2, -5]], [[3.5, 7.4, 5.3], [9, 7.2, 10.6]], [[-12, 6.8, 18], [-7, 6.8, 17]], [[-20, 5.4, 25], [-15, 6.6, 19.5]]]) ip(o, a, b, 0.7, S, 9, (i, m) => o.donel(m[0], m[2], [[0.001, m[1] - 0.24], [0.08, m[1] - 0.16], [0.05, m[1] - 0.04]], 5, { k: K.duz, r: FENER, ao: 1 }, { duz: true }));
+  for (const [a, b] of [[[-4, 7.4, 5.3], [-12, 7, 10]], [[-4, 7.4, 0.2], [-12, 7.4, -5]], [[3.5, 7.4, 0.2], [9, 7.2, -1.2]], [[3.5, 7.4, 5.3], [9, 7.2, 11]], [[-12, 6.8, 18], [-7, 6.8, 17]], [[-20, 5.4, 25], [-15, 6.6, 19.5]]]) ip(o, a, b, 0.7, S, 9, (i, m) => o.donel(m[0], m[2], [[0.001, m[1] - 0.24], [0.08, m[1] - 0.16], [0.05, m[1] - 0.04]], 5, { k: K.duz, r: FENER, ao: 1 }, { duz: true }));
   for (const [x, y, z] of [[-10, 6, -3.4], [-8.6, 6.1, 7.7], [6.4, 6.1, 8], [6.4, 6, -2.6]]) ek.isiklar.push([x, y, z, SICAK]);
   // uzun bölge sancakları: üst duvarlarda
   for (const [ax, sb, yn, u, y, c] of SANCAK) { const f = yuzey(o, ax, sb, yn), w = 0.62; f.kutu(u - w - 0.1, u + w + 0.1, y + 2.6, y + 2.7, 0.02, 0.24, ahsap(KIRIS)); o.dortgen(f.W(u - w, y + 2.6, 0.18), f.W(u + w, y + 2.6, 0.18), f.W(u + w, y + 0.4, 0.2), f.W(u - w, y + 0.4, 0.2), f.n, { k: K.kumas + 0.25, uv: [[0.51, 0], [0.61, 0], [0.61, 0.5], [0.51, 0.5]], r: c, ao: 1 }); o.ucg(f.W(u - w, y + 0.4, 0.2), f.W(u + w, y + 0.4, 0.2), f.W(u, y - 0.1, 0.2), f.n, { k: K.kumas + 0.25, uv: [[0.51, 0], [0.61, 0], [0.56, 0.1], [0.56, 0.1]], r: c, ao: 1 }); f.kutu(u - w * 0.45, u + w * 0.45, y + 1.35, y + 1.5, 0.2, 0.3, { k: K.duz, r: SIVA }); f.kutu(u - 0.08, u + 0.08, y + 0.95, y + 1.9, 0.2, 0.3, { k: K.duz, r: SIVA }); }

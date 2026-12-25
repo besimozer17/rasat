@@ -5,6 +5,7 @@ import { DUGME as D } from './girdi.js';
 export const hareketDurumu = (x = 0, y = 0, z = 0) => ({
   x, y, z, vx: 0, vy: 0, vz: 0, yerde: true, comel: 0, // comel: 0 ayakta .. 1 tam çömelik
   zipBasili: false, inisT: 0, yol: 0, gozSapma: 0, tepeY: y, yavasT: 0, zemin: 'tas',
+  kalk: 0, tabanUst: y, // havada çömelme: ayaklar bu kadar yukarı çekildi (m) · çekilmemiş ayağın bu uçuştaki en yüksek yeri
 });
 
 export const boy = (d) => H.boy + (H.boyComel - H.boy) * d.comel;
@@ -17,12 +18,17 @@ export const yatayHiz = (d) => Math.hypot(d.vx, d.vz);
 export function hareketAdim(d, g, dunya, silahHiz, olaylar = [], nisan = false) {
   const dt = ADIM;
   // --- çömelme (yumuşak); kalkarken tavan denetlenir
-  const comelIstek = !!(g.d & D.comel);
-  if (comelIstek) d.comel = Math.min(1, d.comel + dt / H.comelmeSuresi);
-  else if (d.comel > 0) {
-    const yeni = Math.max(0, d.comel - dt / H.kalkmaSuresi);
-    const b = H.boy + (H.boyComel - H.boy) * yeni;
-    if (dunya.tavan(d.x, d.z, H.yaricap - 0.02, d.y + boy(d)) >= d.y + b) d.comel = yeni;
+  // Yerde baş iner. Havada baş ve zıplama yolu değişmez: ayaklar yukarı çekilir, bırakınca geri uzar.
+  const comelIstek = !!(g.d & D.comel), cekme = H.goz - H.gozComel;
+  if (d.yerde) { d.kalk = 0; d.tabanUst = d.y; }
+  if (comelIstek) {
+    const yeni = Math.min(1, d.comel + dt / H.comelmeSuresi);
+    if (!d.yerde) { const e = (yeni - d.comel) * cekme; d.y += e; d.kalk += e; }
+    d.comel = yeni;
+  } else if (d.comel > 0) {
+    const yeni = Math.max(0, d.comel - dt / H.kalkmaSuresi), b = H.boy + (H.boyComel - H.boy) * yeni; let y = d.y, e = 0;
+    if (d.kalk > 0) { e = yeni ? Math.min(d.kalk, (d.comel - yeni) * cekme) : d.kalk; const z = dunya.zemin(d.x, d.z, H.yaricap * 0.92, d.y + 0.001); y = z ? Math.max(z.y, d.y - e) : d.y - e; }
+    if (dunya.tavan(d.x, d.z, H.yaricap - 0.02, d.y + boy(d)) >= y + b) { d.comel = yeni; d.y = y; d.kalk -= e; }
   }
   const yuru = !!(g.d & D.yuru);
 
@@ -33,7 +39,7 @@ export function hareketAdim(d, g, dunya, silahHiz, olaylar = [], nisan = false) 
   const u = Math.hypot(ix, iz);
   if (u > 0) { ix /= u; iz /= u; }
   let hiz = silahHiz;
-  if (d.comel > 0.5) hiz *= H.comelCarpan; else if (yuru) hiz *= H.yuruCarpan;
+  if (d.comel > 0.5 && !(d.kalk > 0)) hiz *= H.comelCarpan; else if (yuru) hiz *= H.yuruCarpan;
   if (nisan) hiz *= H.nisanCarpan;
   if (d.yavasT > 0) { hiz *= 1 - H.vurulmaYavas * (d.yavasT / H.vurulmaSure); d.yavasT = Math.max(0, d.yavasT - dt); }
 
@@ -78,7 +84,8 @@ export function hareketAdim(d, g, dunya, silahHiz, olaylar = [], nisan = false) 
 
   // --- yatay yol
   const eskiX = d.x, eskiZ = d.z, eskiY = d.y;
-  const basamak = d.yerde ? H.basamak : H.comelZiplamaEk * d.comel;
+  if (!d.yerde) d.tabanUst = Math.max(d.tabanUst, d.y - d.kalk);
+  const basamak = d.yerde ? H.basamak : Math.min(Math.max(0, H.havaBasamak - d.kalk), d.tabanUst + H.havaBasamak - d.y); // ayak çekmek tırmanma sınırını yükseltmez
   d.x += d.vx * dt; d.z += d.vz * dt;
   dunya.it(d, H.yaricap, d.y + basamak + 0.001, d.y + boy(d));
 
@@ -93,7 +100,7 @@ export function hareketAdim(d, g, dunya, silahHiz, olaylar = [], nisan = false) 
         if (Math.abs(f) > 0.06) d.gozSapma = Math.max(-0.5, Math.min(0.5, d.gozSapma - f)); // gerçek basamak: göz yumuşar
         d.y = z.y; d.vy = 0; d.zemin = z.parca.m || 'tas';
       }
-    } else { d.yerde = false; d.vy = 0; d.tepeY = d.y; }
+    } else { d.yerde = false; d.vy = 0; d.tepeY = d.tabanUst = d.y; }
   } else {
     d.vy = Math.max(-H.azamiDusme, d.vy - cekimi(d) * dt);
     let y = d.y + (d.vy + cekimi(d) * dt * 0.5) * dt;
@@ -105,12 +112,12 @@ export function hareketAdim(d, g, dunya, silahHiz, olaylar = [], nisan = false) 
       const e = dunya.zemin(d.x, d.z, H.yaricap * 0.92, d.y + 0.001);
       if (e && e.y > y) y = e.y;
     }
-    d.tepeY = Math.max(d.tepeY, y);
+    d.tepeY = Math.max(d.tepeY, y - d.kalk);
     const z = d.vy <= 0 && dunya.zemin(d.x, d.z, H.yaricap * 0.92, d.y + basamak);
     if (z && y <= z.y + 1e-4) {
       const dusme = d.tepeY - z.y, f = z.y - y;
       if (f > 0.06) d.gozSapma -= Math.min(0.3, f);
-      d.y = z.y; d.yerde = true; d.inisT = H.inisCezaSn; d.zemin = z.parca.m || 'tas';
+      d.y = z.y; d.yerde = true; d.kalk = 0; d.inisT = H.inisCezaSn; d.zemin = z.parca.m || 'tas';
       d.vx *= H.inisHizCarpan; d.vz *= H.inisHizCarpan;
       olaylar.push({ tip: 'inis', hiz: -d.vy, dusme, hasar: dusmeHasari(dusme * (d.cekim ?? 1)) });
       d.vy = 0; d.tepeY = d.y;

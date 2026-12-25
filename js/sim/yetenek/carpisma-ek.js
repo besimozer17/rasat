@@ -36,7 +36,7 @@ export const doluMu = (kisiler, x, y, z, pay = 0.02) => kisiler.some((q) => Math
 // bu yüzden sonuç oyuncuların hangi sırayla ilerletildiğine bağlı değildir. d: ilerletilecek hareket durumu.
 export class KisiKatmani extends Dunya {
   constructor(carp, foto, d, haric) {
-    super([]); this.carp = carp; this.kisiler = []; this.son = { x: d.x, z: d.z };
+    super([]); this.carp = carp; this.yurunur = carp.yurunur; this.kisiler = []; this.son = { x: d.x, z: d.z };
     const ust = d.y + boy(d);
     for (const q of foto) {
       const u = Math.hypot(q.x - d.x, q.z - d.z);
