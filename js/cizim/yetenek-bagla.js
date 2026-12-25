@@ -155,6 +155,7 @@ export class YetenekBagi {
     this.ucus.set(o.mermi, this.oynat(kar + '_izle', o.sahip, { konum: [o.x, o.y, o.z], ...y, dolu: o.buyuk, boy: y.boy || 1.2, yan: o.bekleyen ? () => this.yanGuc(o.mermi) : null, canli, yatay: y.yatay ? () => Math.atan2(-o.vx, -o.vz) : undefined }));
   }
   mermiYon(o) {
+    if (o.gudum) return; // yön güncellemesi yeni bir atış değil
     if (o.donuyor) { const u = this.ucus.get(o.mermi); if (u) yefekt.oynat(this.sahne, 'yildiray_c', { hedef: [o.x, o.y, o.z], yalniz: 'don', takim: u.takim, ekran: false }); return; } // Yıldırım Topu döndü
     if (!o.vx && !o.vy && !o.vz) { this.gudum.delete(o.mermi); const u = this.ucus.get(o.mermi); if (u) { u.sec.don = (u.sec.don || 6) * 2.5; u.sec.par = 0.95; yses.cal('guclen', u.karakter, [o.x, o.y, o.z], { guc: 0.6 }); } return; } // durdu, açılmaya hazırlanıyor
     const y = this.gudum.get(o.mermi); if (o.firladi && y) { y.yan = false; y.firT = performance.now(); if (y.son) y.kayma = [y.son[0] - o.x, y.son[1] - o.y, y.son[2] - o.z]; this.oynat(this.kar(y.no) + '_nefes', y.no, { hedef: y.son || [o.x, o.y, o.z] }); if (y.no === this.ben) { this.tep += 0.022; yefekt.sarsinti(this.kam.position.toArray(), 0.3); } }

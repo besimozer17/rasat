@@ -5,7 +5,7 @@
 // hareket, mermi, görüş ve yetenekler onu bu yolla kendiliğinden görür. Haritada KAPILAR yoksa liste boştur ve hiçbir şey değişmez.
 import { ADIM, HAREKET as H } from './ayar.js';
 import { DUGME } from './girdi.js';
-import { kutu } from './carpisma.js';
+import { kutu, isinParca } from './carpisma.js';
 import { boy, gozY } from './hareket.js';
 import { KAPI, kapiEksen, kapiKasasi, kapiParcalari } from './haritalar/kepenk.js';
 import { kisit } from './yetenek/durum-etkisi.js';
@@ -36,9 +36,25 @@ export const kapiKapali = (k) => !k.kirik && (k.hedef === 1 || k.t > 0.35); // g
 // --- basış
 const orta = (k) => [yuvarla((k.v.x0 + k.v.x1) / 2), yuvarla(k.v.y + k.v.h / 2), yuvarla((k.v.z0 + k.v.z1) / 2)];
 const yerli = (k) => { const [x, y, z] = orta(k); return { kapi: k.no, x, y, z }; };
-export const basilir = (w, k) => !w.kilitli && !k.kirik && k.bek <= 0;
+export const basilir = (w, k) => !w.kilitli && !k.kirik && !k.v.tekYon && !k.v.kirilir && k.bek <= 0;
 export function kapiBas(w, k, dugme = 0, uzaktan = false) { // Dönen: kabul edildi mi. Aynı adımda ikinci basış beklemeye takılır
-  if (!basilir(w, k)) return false; k.hedef = k.hedef ? 0 : 1; k.bek = KAPI.bekle; k.tur++; if (k.parca) k.parca.i = k.tur; /* levhaya takılı kordon bırakır (sarkac.js yuzeyYok) */
+  if (!basilir(w, k)) return false;
+  return kapiHareket(w,k,dugme,uzaktan);
+}
+
+// Mermi yolunun gerçekten kat edilen parçası. Panelin önündeki engel atışı keser.
+export function panelVur(w,a,v,u) {
+  if (w.kilitli) return;
+  for (const k of w.kapilar) {
+    if (!k.v.tekYon || k.hedef) continue;
+    for (const p of k.v.paneller) {
+      if (isinParca(p,...a,...v,u+.001)) { kapiHareket(w,k,-1,false); break; }
+    }
+  }
+}
+
+function kapiHareket(w,k,dugme,uzaktan) {
+  k.hedef = k.hedef ? 0 : 1; k.bek = KAPI.bekle; k.tur++; if (k.parca) k.parca.i = k.tur; /* levhaya takılı kordon bırakır (sarkac.js yuzeyYok) */
   w.olay('kepenkHareket', { ...yerli(k), kapaniyor: k.hedef === 1, dugme, uzaktan }); w.olay('yolDegisti', { kapi: k.no }); return true;
 }
 // Elinin altındaki düğme: {k, d} | null. Kırık kapının düğmesi ölüdür (F başka işe kalır); bekleyen düğme yine F'yi tutar.
@@ -64,7 +80,7 @@ export function dugmeNesneleri(w) {
 
 // --- hasar: mermi, bıçak ve patlama (w.parcaHasar buraya yönlendirir)
 export function kapiHasar(w, p, miktar) {
-  const k = kapiBul(w, p.kapi); if (!k || k.kirik || w.kilitli || !(miktar > 0)) return false; const once = kapiEvre(k); k.can -= miktar;
+  const k = kapiBul(w, p.kapi); if (!k || k.v.tekYon || k.kirik || w.kilitli || !(miktar > 0)) return false; const once = kapiEvre(k); k.can -= miktar;
   if (k.can > 0) { if (kapiEvre(k) !== once) w.olay('kepenkVuruldu', { ...yerli(k), evre: kapiEvre(k) }); return false; }
   k.can = 0; k.kirik = true; kopar(w, k, kapiAlt(k)); levhaYaz(w, k); k.tur++; w.olay('kepenkKirildi', yerli(k)); w.olay('yolDegisti', { kapi: k.no }); return true;
 }
@@ -107,7 +123,11 @@ export function kapilarAdim(w, { yetkili = true, o = null } = {}) {
   for (const k of w.kapilar) {
     if (k.bek > 0) k.bek = Math.max(0, k.bek - ADIM); if (k.kirik || k.t === k.hedef) continue;
     const s = ADIM / k.sure; let t = k.hedef ? k.t + s : k.t - s; if (t < 1e-6) t = 0; else if (t > 1 - 1e-6) t = 1;
-    if (k.hedef && altindaVar(w, k, kapiAlt(k, t), yetkili ? null : o || YOK)) {
+    if (k.v.tekYon && k.hedef) {
+      if (yetkili) for (const oyuncu of [...w.canlilar()]) {
+        if (altindaVar(w,k,kapiAlt(k,t),oyuncu)) w.oldur(oyuncu,{tur:'kepenk',kaynak:0});
+      }
+    } else if (k.hedef && altindaVar(w, k, kapiAlt(k, t), yetkili ? null : o || YOK)) {
       if (!yetkili) continue; k.hedef = 0; k.tur++; if (k.parca) k.parca.i = k.tur; k.bek = Math.max(k.bek, k.t * k.sure + 0.6); w.olay('kepenkTakildi', yerli(k)); w.olay('yolDegisti', { kapi: k.no }); continue; // ezmez: durur, geri kalkar
     }
     if (yetkili) kopar(w, k, kapiAlt(k, k.hedef ? t : k.t)); k.t = t; levhaYaz(w, k);

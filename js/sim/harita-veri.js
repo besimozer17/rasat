@@ -1,3 +1,4 @@
+import * as yorunge from './haritalar/yorunge.js';
 import * as dokuma from './haritalar/dokuma.js';
 // ETKİN HARİTA: oyunun bütün modülleri haritayı buradan okur (import * as V). Dışa aktarımlar canlı bağdır:
 // haritaSec(kimlik) çağrılınca V.ZEMINLER vb. yeni haritanın verisini gösterir. Varsayılan İskele'dir.
@@ -12,7 +13,7 @@ import { buyut } from './haritalar/buyut.js';
 import { hamSec } from './harita-ham.js';
 
 export const VARSAYILAN_HARITA = 'iskele';
-const HAMLAR = [iskele, kirikay, ayazhan, alyar, dokuma], HARITALAR = new Map(HAMLAR.map((h) => [h.KIMLIK, haritaKur(buyut(h))]));
+const HAMLAR = [iskele, kirikay, ayazhan, alyar, dokuma, yorunge], HARITALAR = new Map(HAMLAR.map((h) => [h.KIMLIK, haritaKur(buyut(h))]));
 export const HARITA_LISTE = [...HARITALAR.values()].map((h) => ({ kimlik: h.KIMLIK, ad: h.AD, tanitim: h.TANITIM }));
 export const haritaVar = (k) => HARITALAR.has(k);
 // Etkin haritadan bağımsız, sabit veri (testler ve iki haritayı birden kullananlar için)

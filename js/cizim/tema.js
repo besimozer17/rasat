@@ -21,3 +21,6 @@ export const TEMA = {
 export const tema = (kimlik) => TEMA[kimlik] || TEMA.iskele;
 
 TEMA.dokuma = {...TEMA.alyar, sis:'#dfced0',tur:[[-37,5,17,0,-12],[0,2,17,0,0],[38,2,17,0,0],[-34,2,-20,180,0]]};
+
+TEMA.yorunge = {...TEMA.kirikay, sis:'#525880', sisAra:[45,250], yari:['#c0d9ff','#947fb3',2.6],
+  isik:['#dbebff',4.4], tur:[[0,2,-18,180,6],[-40,2,25,0,3],[40,2,25,0,3],[0,2,16,180,0]]};

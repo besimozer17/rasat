@@ -35,6 +35,14 @@ class Kapi {
     const e = this.enkaz = new THREE.Group(); g.add(e); const sac = this.sacEnkaz = M.kasa, dg = this.sakla(dilimGeo()); for (const [px, py, pz, rz, rx, b] of [[-0.24 * en, h - 0.16, 0, 0.2, 0.3, 0.42], [0.27 * en, h - 0.22, 0.03, -0.34, -0.25, 0.34], [-0.33 * en, 0.06, 0.75, 0.06, 1.45, 0.3], [0.3 * en, 0.06, -0.8, -0.05, 1.5, 0.36], [0.36 * en, 0.05, 0.55, 0.04, 1.6, 0.2]]) { const m = new THREE.Mesh(dg, sac); m.scale.x = b * en; m.position.set(px, py, pz); m.rotation.set(rx, py < 1 ? kati(px) * 1.6 - 0.8 : 0, rz); m.castShadow = m.receiveShadow = true; e.add(m); } e.visible = false;
     // düğmeler
     const c = this.tuval = document.createElement('canvas'); c.width = c.height = 128; this.doku = new THREE.CanvasTexture(c); this.doku.colorSpace = THREE.SRGBColorSpace; this.ekran = new THREE.MeshBasicMaterial({ map: this.doku, toneMapped: false }); this.isik = duz('#fff');
+    // Yörünge paneli aynı isabet kutusunu ve aynı kapı durumunu kullanır.
+    for (const p of v.paneller || []) {
+      const yan = p.z0 < g.position.z ? -1 : 1;
+      const panel = new THREE.Mesh(this.sakla(new THREE.PlaneGeometry(p.x1-p.x0,p.y1-p.y0)),this.ekran);
+      panel.position.set((p.x0+p.x1)/2-g.position.x,(p.y0+p.y1)/2-v.y,(yan<0?p.z0:p.z1)-g.position.z+yan*.005);
+      panel.rotation.y = yan<0 ? Math.PI : 0;
+      g.add(panel);
+    }
     this.d = k.dugmeler.map((q) => { const b = new THREE.Group(); b.position.set(q.x, q.y, q.z); b.rotation.y = q.yaw + Math.PI; /* yerel +Z = baktığı yön */ kut(0.34, 0.56, 0.05, M.kasa, 0, 0, 0.025, b); kut(0.28, 0.5, 0.05, M.koyu, 0, 0, 0.06, b); const y = new THREE.Mesh(this.sakla(new THREE.PlaneGeometry(0.22, 0.22)), this.ekran); y.position.set(0, 0.115, 0.087); b.add(y);
       const h2 = new THREE.Mesh(this.sakla(new THREE.CylinderGeometry(0.088, 0.095, 0.03, 20).rotateX(Math.PI / 2)), M.pirinc); h2.position.set(0, -0.13, 0.095); b.add(h2); const t = new THREE.Mesh(this.sakla(new THREE.CylinderGeometry(0.062, 0.066, 0.05, 20).rotateX(Math.PI / 2)), this.isik); t.position.set(0, -0.13, 0.12); b.add(t); kut(0.07, 1.6, 0.04, M.ray, 0, 1.07, 0.02, b); for (const [px, py] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) kut(0.025, 0.025, 0.012, M.pirinc, px * 0.15, py * 0.26, 0.054, b); return { b, t, bas: 0 }; });
   }
@@ -42,6 +50,31 @@ class Kapi {
   nokta(u, y, z = 0) { return this.eksen ? [this.g.position.x + u, y, this.g.position.z + z] : [this.g.position.x + z, y, this.g.position.z - u]; } // yerel (açıklık boyunca u, geçiş yönü z) -> dünya
   // Düğmenin ekranı: küçük kapı resmi (dilimler gerçek yüksekliğinde), basılınca gideceği yönü gösteren ok
   ekranCiz(k, hal, r) {
+    if (k.v.tekYon) {
+      if (this.im===hal) return;
+      this.im=hal;
+      const g=this.tuval.getContext('2d');
+      g.fillStyle='#101725'; g.fillRect(0,0,128,128);
+      g.strokeStyle=g.fillStyle=hal==='acik'?'#ffab34':r;
+      g.lineWidth=6; g.strokeRect(5,5,118,118);
+      g.beginPath();
+      if (hal==='acik') {
+        g.arc(64,64,34,0,Math.PI*2); g.stroke();
+        g.beginPath(); g.arc(64,64,11,0,Math.PI*2); g.fill();
+        for(let i=0;i<4;i++){
+          g.fillRect(61,16,6,26); g.translate(64,64); g.rotate(Math.PI/2); g.translate(-64,-64);
+        }
+        g.resetTransform();
+      } else if (hal==='hareket') {
+        for(const y of [27,60]) { g.moveTo(31,y); g.lineTo(64,y+30); g.lineTo(97,y); }
+        g.stroke();
+      } else {
+        g.lineWidth=10; g.arc(64,53,22,Math.PI,2*Math.PI); g.stroke();
+        g.fillRect(31,53,66,49); g.fillStyle='#101725'; g.fillRect(59,68,10,21);
+      }
+      this.doku.needsUpdate=true;
+      return;
+    }
     const im = hal + Math.round(this.gt * 12) + (k.bek > 0 ? 'b' : ''); if (im === this.im) return; this.im = im; const g = this.tuval.getContext('2d'); g.fillStyle = '#0b1318'; g.fillRect(0, 0, 128, 128); g.strokeStyle = r; g.fillStyle = r; g.lineWidth = 9; g.beginPath(); g.moveTo(20, 116); g.lineTo(20, 16); g.lineTo(108, 16); g.lineTo(108, 116); g.stroke();
     if (k.kirik) { g.lineWidth = 8; g.beginPath(); g.moveTo(44, 48); g.lineTo(84, 92); g.moveTo(84, 48); g.lineTo(44, 92); g.stroke(); this.doku.needsUpdate = true; return; }
     const alt = 24 + 90 * this.gt; for (let y = 24; y + 9 <= alt; y += 15) g.fillRect(30, y, 68, 10); const yon = k.hedef ? -1 : 1, oy = k.hedef ? 78 : 70; if (!(k.bek > 0)) { g.lineWidth = 20; g.strokeStyle = '#0b1318'; g.lineJoin = g.lineCap = 'round'; const ok = () => { g.beginPath(); g.moveTo(40, oy - 11 * yon); g.lineTo(64, oy + 13 * yon); g.lineTo(88, oy - 11 * yon); g.stroke(); }; ok(); g.strokeStyle = '#fff'; g.lineWidth = 9; ok(); } this.doku.needsUpdate = true;

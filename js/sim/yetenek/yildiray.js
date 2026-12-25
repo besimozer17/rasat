@@ -1,3 +1,4 @@
+import { YETENEK_DUGME } from './girdi.js';
 // YILDIRAY'ın kuralları: Statik Yük (pasif), Yıldırım Topu (C), Gök İnişi (Q), Şimşek Adımı (E: hareket-yetenek.js'teki atılma), Fırtına (X). Sayılar kadro.js'te.
 // Oyuncu kayıtları: o.yuk (biriken yük) · o.tepe {evre: 'yildirim', kalan, x, y, z: KALKTIĞI yer} · o.inisHedef [x, y, z]: yalnız sahibine gider (host.js 'm' bölümü)
 import { ADIM, HAREKET as H } from '../ayar.js';
@@ -8,7 +9,7 @@ import { govde, hareketYetenekKur } from './hareket-yetenek.js';
 import { hizVer } from './mermi.js';
 import { mermiSonu, yuvaBirak } from './yetenekler.js';
 import { takimGozu } from './siper.js';
-import { birim, fark, sinirla, uz, uzaklik } from './vektor.js';
+import { birim, dondur, fark, sinirla, uz, uzaklik } from './vektor.js';
 
 const dusmanlar = (w, takim) => [...w.oyuncular.values()].filter((h) => h.canli && !h.tepe && h.takim !== takim);
 
@@ -45,6 +46,19 @@ export function topAdim(w, m) {
     const f = fark(govde(o.h), [m.x, m.y, m.z]), u = uz(f), yol = t.donusHiz * ADIM; if (u <= yol + 0.5) { mermiSonu(w, m, 'dondu'); return; }
     const v = birim(f); hizVer(m, v, t.donusHiz); m.x += v[0] * yol; m.y += v[1] * yol; m.z += v[2] * yol;
   } else {
+    const oncekiYon = [m.vx,m.vy,m.vz];
+    if (o.g?.d & YETENEK_DUGME[m.yuva || 'C']) {
+      const cp=Math.cos(o.pitch), hedef=[-Math.sin(o.yaw)*cp,Math.sin(o.pitch),-Math.cos(o.yaw)*cp];
+      const v=dondur(birim([m.vx,m.vy,m.vz]),hedef,t.gudumHiz*ADIM);
+      hizVer(m,v,t.hiz);
+    }
+    // Virajı ve tuş bırakıldığındaki son doğrultuyu uzak oyunculara bildir.
+    const yeniYon=[m.vx,m.vy,m.vz];
+    if (uzaklik(oncekiYon,yeniYon)>.01) m.yonDegisti=true;
+    if (m.yonDegisti && (w.n%4===0 || !(o.g?.d & YETENEK_DUGME[m.yuva || 'C']))) {
+      w.olay('mermiYon',{mermi:m.no,x:m.x,y:m.y,z:m.z,vx:m.vx,vy:m.vy,vz:m.vz,gudum:true});
+      m.yonDegisti=false;
+    }
     const hiz = t.hiz * (m.yavasK || 1), v = birim([m.vx, m.vy, m.vz]), c = dunya.isin(m.x, m.y, m.z, ...v, hiz * ADIM + m.r + 0.05); let yol = Math.min(hiz * ADIM, t.menzil - m.yol);
     if (c && c.t - m.r < yol) { yol = Math.max(0, c.t - m.r); don = true; if (c.parca.m === 'kapi' || c.parca.m === 'kepenk') w.parcaHasar(c.parca, t.hasar); }
     m.x += v[0] * yol; m.y += v[1] * yol; m.z += v[2] * yol; m.yol += yol; if (m.yol >= t.menzil - 1e-6) don = true;

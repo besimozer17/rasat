@@ -258,7 +258,7 @@ export const YETENEKLER = {
   // --- yıldırım (Yıldıray; kurallar yildiray.js'te)
   yildirimTopu: {
     ad: 'Yıldırım Topu', tur: 'yildirimTopu', aninda: true, hak: 1, fiyat: 250, atma: 0.08, toparlanma: 0.25,
-    hiz: 24, donusHiz: 30, menzil: 26, hasar: 35, isaretSure: 1.5, mermi: { cekim: 0, r: 0.4, omur: 5 }, // iki yönde de vurursa 70: tek başına öldürmez
+    hiz: 24, gudumHiz: 5, donusHiz: 30, menzil: 26, hasar: 35, isaretSure: 1.5, mermi: { cekim: 0, r: 0.4, omur: 5 }, // iki yönde de vurursa 70: tek başına öldürmez
   },
   gokInisi: {
     ad: 'Gök İnişi', tur: 'gokInisi', hak: 1, fiyat: 250, kusanma: 0.4, atma: 0.35, toparlanma: 0.1, silahAcma: 0.45, menzil: 22, // atma: kalkıştan önce yerde ve vurulabilir · silahAcma: inişten sonra
@@ -289,7 +289,7 @@ export const YETENEKLER = {
   },
   koza: {
     ad:'İpek Koza', tur:'koza', ulti:8, kusanma:.74, toparlanma:1, haritadan:true, menzil:60,
-    alan:{r:9, gecikme:1, sure:12.2, tut:12, hiz:36, kalin:.52, koza:true}
+    alan:{r:9, gecikme:1, sure:16.2, tut:16, tikHasar:5, hiz:36, kalin:.52, koza:true}
   },
   dolama: {
     ad: 'Dolama', tur: 'dolama', ulti: 7, kusanma: 0.45, atma: 0.1, toparlanma: 0.5,

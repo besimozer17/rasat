@@ -289,7 +289,7 @@ function kozaAdim(w,al) {
   if (!no || !bagEtkisi(w.oyuncu(no),al)) { al.sure=0; return; }
   if (al.yas-al.sonTik>=.5-1e-6) {
     al.sonTik+=.5;
-    w.hasarUygula(no,7,{kaynak:al.sahip,ornek:al.kok,tur:'koza'});
+    w.hasarUygula(no,al.tikHasar,{kaynak:al.sahip,ornek:al.kok,tur:'koza'});
   }
 }
 export function dolamaAdim(w, al) {

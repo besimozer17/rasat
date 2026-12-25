@@ -86,7 +86,7 @@ export const ACIKLAMA = {
 export const KULLANIM = {
   agCekisi:'Kenara bakıp E’ye bas. Tavana bakarken E ve Boşluk tuşlarını basılı tutarak asıl.',
   agDugumu:'Sol tıkla fırlat, sağ tıkla kısa at. 0,3 sn sonra 3,5 m içindekileri çeker ve 2,25 sn bağlar.',
-  koza:'9 m yarıçap içinde tek düşman seçer. 12 sn boyunca saniyede 14 hasar. Takım arkadaşları iki şarjör isabetle kozayı açabilir.',
+  koza:'9 m yarıçap içinde tek düşman seçer. 16 sn boyunca saniyede 10 hasar. Takım arkadaşları iki şarjör isabetle kozayı açabilir.',
   agTuzagi:'Sol tıkla fırlat, sağ tıkla yakına bırak. Raunt boyunca kalır. Canı 1’in altına düşürmez.',
   canta: 'Tuş ya da aşağı tekerlek: fırlat; yeniden: anında patlat. 3 sn sonra kendi patlar, 1,5 sn’den sonra hasar verir.\nÇift uçuş: Q + tekerlek birlikte → ilki patlar, ikincisi atılır; istediğin an yeniden patlat.',
   cekimCekirdegi: 'Tuş: yanına al (8 sn). Yön: yeniden bas ve basılı tut, fareyi izler; uçarken sağ tık da olur. Değdiği yerde durur.\n0,8 sn sonra 6 m içindeki hedefleri 0,75 sn boyunca çeker. Çarpan 3,5 sn sersemler, hemen ateş et.',
@@ -136,7 +136,7 @@ export const KULLANIM = {
   sekenSarj: 'Tuş: anında fırlat. İki kez seker, değdiği iki yer 1 sn sonra patlar: 5 m içi 4 sn sersemler, seni etkilemez.\nİkisini aynı köşeye düşür, sonra gir.',
   simsekKosu: 'Tuşa dokun: aç ya da kapa; basılı tutarsan bırakınca biter. Ateş edince silah hemen elinde.\nKoşarken sağ tık: 10 m kay (iki hak), kayarken ateş edebilirsin. Yürüme tuşu: sessiz koşu. Hak 5 sn’de ya da iki leşle dolar.',
   canliHat: 'Tuş: ellerini şarj et (10 sn), sol tık basılı: ışın. Koşarken ve zıplarken de tam isabet.\nHer öldürme süreyi, pilini ve kaymanı yeniler.',
-  yildirimTopu: 'Tuş: fırlat, yeniden bas: geri çağır. Basmazsan 26 m’de ya da duvarda döner.\nGidişte 35, dönüşte 35 vurur; vurduğunu 1,5 sn takımına gösterir.',
+  yildirimTopu: 'Basılı tutarak fareyle yönlendir. Bırakınca düz gider. Yeniden basınca, 26 m’de veya duvarda geri döner.\nGidişte 35, dönüşte 35 vurur. Hedefi 1,5 sn takımına gösterir. Sersemletmez.',
   gokInisi: 'Tuş, yere bak (22 m), sol tık. Yalnız kalkarken vurulabilirsin.\n5 m içindekiler 2,25 sn sersemler; iniş yerini yalnız sen görürsün.',
   simsekAdimi: 'Tuş: baktığın yöne 14 m; önündeki alçak duvarın, kutunun, balkonun üstüne çıkarsın.\nYüksek duvarda durursun. İki öldürme hakkı doldurur.',
   dugum: 'Tuş, sol tık: makarayı fırlat, sağ tık: kısa at; 0,4 sn sonra 4 m içindeki herkesi çeker, 2 sn bağlar. İki hakkın var.\nHasar vermez, duvar arkasını tutmaz; bağlanan ateş edebilir.',

@@ -31,7 +31,7 @@ import { hamleVur, kanatHasar, siperEsle, siperRauntBasi, takimGozu } from './si
 import { damlaKes, ebruRauntBasi, perdePayi, sezgiAdim } from './ebru.js';
 import { MERCEK_BOY, fenerRauntBasi, mercekBitir, taramaAdim, taramaKes } from './fener.js';
 import { baslangicRuhu, mezarBitir, olumIsle, ruhlarAdim } from './ruh.js';
-import { kapiHasar, kapiTusu, kapilarAdim, kapilariKur } from '../kapi.js';
+import { panelVur, kapiHasar, kapiTusu, kapilarAdim, kapilariKur } from '../kapi.js';
 import { hazirTemizle, iptalEt, istekIsle, mermiSonu, mermilerAdim, yuvaBirak, yuvalarAdim } from './yetenekler.js';
 import { birim, derece, fark, uzaklik } from './vektor.js';
 
@@ -323,7 +323,7 @@ export class YetenekDunyasi {
     return true;
   }
   takimGozu(takim) { return takimGozu(this, takim); } // Siper'in kapıları: kendi takımının mermisini geçirir, karşı takımınkini keser
-  kordonKes(a, v, u, takim, pay, atis) { return kordonKes(this, a, v, u, takim, pay, atis); } // Sarkaç'ın kordonları: mermi ve bıçak yolu üstündekileri keser, durmaz
+  kordonKes(a, v, u, takim, pay, atis) { if (atis?.sarjor && !pay) panelVur(this,a,v,u); return kordonKes(this, a, v, u, takim, pay, atis); } // Sarkaç'ın kordonları: mermi ve bıçak yolu üstündekileri keser, durmaz
   // Kristal parçası: ana sim'in ışını 'alan' taşıyan bir parçaya çarpınca çağrılır
   parcaHasar(p, miktar) {
     if (p.kanat) return kanatHasar(this, p.kanat, miktar); // elde kalkık kapı
