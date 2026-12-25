@@ -3,8 +3,8 @@ import { rastgele, karma } from '../sim/rastgele.js';
 import { VARSAYILAN_HARITA, haritaVar } from '../sim/harita-veri.js';
 import { hileTemizle, hileVarsayilan } from '../sim/hile.js';
 
-export const ZORLUK = ['kolay', 'orta', 'zor'], UZUNLUK = [5, 13], TARAF = ['a', 'b', 'rastgele'], KOPAN = ['bot', 'bekle'], AZAMI_BOY = 5;
-export const varsayilanAyar = () => ({ harita: VARSAYILAN_HARITA, kazan: 13, saldiran: 'rastgele', kopan: 'bot', hile: hileVarsayilan(), takim: { a: { boy: 5, doldur: true, bot: 0, zorluk: 'orta' }, b: { boy: 5, doldur: true, bot: 0, zorluk: 'orta' } } });
+export const ZORLUK = ['kolay', 'orta', 'zor'], UZUNLUK = [5, 13], TARAF = ['a', 'b', 'rastgele'], KOPAN = ['bot', 'bekle'], SES = ['herkes', 'takim'], AZAMI_BOY = 5;
+export const varsayilanAyar = () => ({ harita: VARSAYILAN_HARITA, kazan: 13, saldiran: 'rastgele', kopan: 'bot', ses: 'herkes', hile: hileVarsayilan(), takim: { a: { boy: 5, doldur: true, bot: 0, zorluk: 'orta' }, b: { boy: 5, doldur: true, bot: 0, zorluk: 'orta' } } });
 const tam = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 
 export class Oda {
@@ -28,7 +28,7 @@ export class Oda {
   // Kısmi ayar; geçersiz alan yok sayılır. Takım boyu içerideki kişi sayısının altına inmez.
   ayarla(a = {}) {
     if (this.evre !== 'lobi') return false; const s = this.ayar;
-    if (haritaVar(a.harita)) s.harita = a.harita; if (UZUNLUK.includes(a.kazan)) s.kazan = a.kazan; if (TARAF.includes(a.saldiran)) s.saldiran = a.saldiran; if (KOPAN.includes(a.kopan)) s.kopan = a.kopan; if (a.hile) s.hile = hileTemizle(a.hile, s.hile);
+    if (haritaVar(a.harita)) s.harita = a.harita; if (UZUNLUK.includes(a.kazan)) s.kazan = a.kazan; if (TARAF.includes(a.saldiran)) s.saldiran = a.saldiran; if (KOPAN.includes(a.kopan)) s.kopan = a.kopan; if (SES.includes(a.ses)) s.ses = a.ses; if (a.hile) s.hile = hileTemizle(a.hile, s.hile);
     for (const t of ['a', 'b']) { const q = a.takim?.[t], h = s.takim[t]; if (!q) continue; if (tam(q.boy, 1, AZAMI_BOY)) h.boy = Math.max(q.boy, this.takimda(t).length); if (typeof q.doldur === 'boolean') h.doldur = q.doldur; if (tam(q.bot, 0, AZAMI_BOY)) { h.bot = q.bot; h.doldur = false; } if (ZORLUK.includes(q.zorluk)) h.zorluk = q.zorluk; }
     return true;
   }

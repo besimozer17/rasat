@@ -85,7 +85,7 @@ export const ACIKLAMA = {
 // Nasıl kullanılır: en çok iki kısa satır (\n ile ayrılır). 'Tuş' yeteneğin kendi tuşudur.
 export const KULLANIM = {
   agCekisi:'Kenara bakıp E’ye bas. Tavana bakarken E ve Boşluk tuşlarını basılı tutarak asıl.',
-  agDugumu:'Sol tıkla fırlat. 0,3 sn sonra 3,5 m içindekileri çeker ve 2,25 sn bağlar.',
+  agDugumu:'Sol tıkla fırlat, sağ tıkla kısa at. 0,3 sn sonra 3,5 m içindekileri çeker ve 2,25 sn bağlar.',
   koza:'9 m yarıçap içinde tek düşman seçer. 12 sn boyunca saniyede 14 hasar. Takım arkadaşları iki şarjör isabetle kozayı açabilir.',
   agTuzagi:'Sol tıkla fırlat, sağ tıkla yakına bırak. Raunt boyunca kalır. Canı 1’in altına düşürmez.',
   canta: 'Tuş ya da aşağı tekerlek: fırlat; yeniden: anında patlat. 3 sn sonra kendi patlar, 1,5 sn’den sonra hasar verir.\nÇift uçuş: Q + tekerlek birlikte → ilki patlar, ikincisi atılır; istediğin an yeniden patlat.',
@@ -139,7 +139,7 @@ export const KULLANIM = {
   yildirimTopu: 'Tuş: fırlat, yeniden bas: geri çağır. Basmazsan 26 m’de ya da duvarda döner.\nGidişte 35, dönüşte 35 vurur; vurduğunu 1,5 sn takımına gösterir.',
   gokInisi: 'Tuş, yere bak (22 m), sol tık. Yalnız kalkarken vurulabilirsin.\n5 m içindekiler 2,25 sn sersemler; iniş yerini yalnız sen görürsün.',
   simsekAdimi: 'Tuş: baktığın yöne 14 m; önündeki alçak duvarın, kutunun, balkonun üstüne çıkarsın.\nYüksek duvarda durursun. İki öldürme hakkı doldurur.',
-  dugum: 'Tuş, sol tık: makarayı fırlat; 0,4 sn sonra 4 m içindeki herkesi çeker, 2 sn bağlar. İki hakkın var.\nHasar vermez, duvar arkasını tutmaz; bağlanan ateş edebilir.',
+  dugum: 'Tuş, sol tık: makarayı fırlat, sağ tık: kısa at; 0,4 sn sonra 4 m içindeki herkesi çeker, 2 sn bağlar. İki hakkın var.\nHasar vermez, duvar arkasını tutmaz; bağlanan ateş edebilir.',
   gergi: 'Tuş, iki yanı duvar olan geçide bak (16 m), sol tık. En çok 14 m genişliğe gerilir, 45 sn durur.\nİlk geçişte 0,8 sn bağlar; geçeni 4 sn takımın görür. Mermi ve bıçak keser.',
   buharPuskurtme: 'Tuş, sol tık. 25 vurur; duvardan geçmez.\nVurduğun 3 sn boyunca 8 metreden ötesini göremez: it, sonra uzaktan vur.',
   korSiseleri: 'Tuş, sol tık: 32 m içinde, gördüğün düşmana. Korlar tek mermiyle söner, köşeyi dönen kurtulur.\nBeşi birden en çok 90 vurur; açık alanda yakala.',

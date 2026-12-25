@@ -3,7 +3,7 @@
 // Ses: medya hosttan GEÇMEZ, oyuncular arasında doğrudan akar. Host her üyeye konuşabileceği kişilerin listesini verir ve tanışma iletilerini
 //      yalnız izinli çiftler arasında taşır: lobide herkes, maçta yalnız takım arkadaşları. Rakiple bağlantı bu yüzden kurulamaz.
 //   istemci -> host: soh {k: 't'|'h', m} · sesDurum {acik, mik} · si {kime, v}
-//   host -> üye: soh {id, ad, tk, k, m, olu} · sis {tur, ad} · sohRet {neden, sn} · sesL {k: 'lobi'|'takim', l: [{id, no, mik}]} · si {kimden, v}
+//   host -> üye: soh {id, ad, tk, k, m, olu} · sis {tur, ad} · sohRet {neden, sn} · sesL {k: 'lobi'|'herkes'|'takim', l: [{id, no, mik}]} · si {kimden, v}
 export const SOHBET_BOY = 120, AZAMI_SINYAL = 16384; // ses tanışması (SDP) sıradan istekten uzundur
 const PATLAMA = 5, DOLUM_MS = 1500, RET_MS = 1000;   // art arda 5 ileti, sonra 1,5 sn'de bir
 const SDP_BOY = 12000, ADAY_AZAMI = 24, SINYAL = new Set(['teklif', 'yanit', 'aday', 'yeniden']);
@@ -47,12 +47,12 @@ export class SohbetDagitici {
   }
 
   // --- ses
-  izinli(a, b) { const o = this.h.oda, x = o.uye(a), y = o.uye(b); return a !== b && !!x?.bagli && !!y?.bagli && !!this.ses.get(a)?.acik && !!this.ses.get(b)?.acik && (o.evre === 'lobi' || (!!x.takim && x.takim === y.takim)); }
+  izinli(a, b) { const o = this.h.oda, x = o.uye(a), y = o.uye(b); return a !== b && !!x?.bagli && !!y?.bagli && !!this.ses.get(a)?.acik && !!this.ses.get(b)?.acik && (o.evre === 'lobi' || o.ayar.ses === 'herkes' || (!!x.takim && x.takim === y.takim)); }
   sesDurum(id, v) { this.ses.set(id, { acik: v?.acik === true, mik: v?.mik === true }); this.kirli = true; } // kalp() toplu yayar: aç-kapa yağmuru herkese yansımaz
   sinyal(id, kime, ham) { const v = sinyalTemizle(ham); if (!v || !Number.isInteger(kime) || !this.izinli(id, kime)) return false; this.ilet(kime, 'si', { kimden: id, v }); return true; }
   listele() { // yalnız listesi değişene gider
     this.kirli = false; const { oda } = this.h; for (const u of oda.uyeler) {
-      if (!u.bagli || !this.ses.has(u.id)) { this.imza.delete(u.id); continue; } const veri = { k: oda.evre === 'lobi' ? 'lobi' : 'takim', l: oda.uyeler.filter((q) => this.izinli(u.id, q.id)).map((q) => ({ id: q.id, no: this.bag(q.id), mik: this.ses.get(q.id).mik })) };
+      if (!u.bagli || !this.ses.has(u.id)) { this.imza.delete(u.id); continue; } const veri = { k: oda.evre === 'lobi' ? 'lobi' : oda.ayar.ses, l: oda.uyeler.filter((q) => this.izinli(u.id, q.id)).map((q) => ({ id: q.id, no: this.bag(q.id), mik: this.ses.get(q.id).mik })) };
       const s = this.bag(u.id) + JSON.stringify(veri); if (this.imza.get(u.id) !== s) { this.imza.set(u.id, s); this.ilet(u.id, 'sesL', veri); }
     }
   }

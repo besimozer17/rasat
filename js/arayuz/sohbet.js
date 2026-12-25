@@ -52,10 +52,13 @@ class SohbetArayuz {
     const k = this.k = el('div', 'sk'); this.kon = el('div', 'sk-kon'); this.l = el('ul', 'sk-l'); this.l.setAttribute('role', 'log'); this.l.setAttribute('aria-label', 'Sohbet'); this.l.tabIndex = -1; const y = el('div', 'sk-y'); this.et = el('b', 'sk-et'); this.g = el('input'); this.g.type = 'text';
     Object.assign(this.g, { maxLength: SOHBET_BOY, autocomplete: 'off', spellcheck: false }); this.g.setAttribute('aria-label', 'İleti yaz'); this.dg = ['t', 'h'].map((a) => { const b = el('button', '', a === 't' ? 'Takıma' : 'Herkese'); b.type = 'button'; b.addEventListener('click', () => { this.yolla(a); this.g.focus({ preventScroll: true }); }); return b; });
     y.append(this.et, this.g, ...this.dg); k.append(this.kon, this.l, y);
-    this.g.addEventListener('keydown', (e) => { if (this.yer !== 'lobi' || e.isComposing) return; if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) this.yolla(e.shiftKey ? 'h' : 't'); } else if (e.key === 'Escape') this.g.blur(); });
+    this.g.addEventListener('keydown', (e) => { if (this.yer !== 'lobi' || e.isComposing) return; if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) { if (!this.g.value.trim()) this.g.blur(); else this.yolla(e.shiftKey ? 'h' : this.asilKanal); } } else if (e.key === 'Escape') this.g.blur(); });
   }
+  // Enter'ın kanalı: takımında başka insan yoksa ileti boşa gitmesin, herkese yazılır
+  get asilKanal() { const t = this.benim?.takim; return t && this.odaZ.uyeler.some((u) => u.id !== this.ben && u.bagli && u.takim === t) ? 't' : 'h'; }
+  ipucu() { const s = this.yer === 'mac' ? '' : this.asilKanal === 't' ? 'Enter: takıma · Shift+Enter: herkese' : 'Enter: herkese'; if (this.g.placeholder !== s) this.g.placeholder = s; }
   yerlestir() {
-    if (this.acik) this.kapatKutu('evre'); const mac = this.yer === 'mac', y = mac ? document.querySelector('#hud') || document.body : this.lobi.querySelector('.lb-soh'); this.k.className = 'sk ' + this.yer; this.g.placeholder = mac ? '' : 'Enter: takıma · Shift+Enter: herkese'; this.g.value = '';
+    if (this.acik) this.kapatKutu('evre'); const mac = this.yer === 'mac', y = mac ? document.querySelector('#hud') || document.body : this.lobi.querySelector('.lb-soh'); this.k.className = 'sk ' + this.yer; this.ipucu(); this.g.value = '';
     if (mac) y.append(this.k); else { y.append(this.k, this.p); this.basUstuTemizle(); } this.l.replaceChildren(...this.satir.map((q) => this.satirCiz(q))); this.alta();
   }
   alta() { this.l.scrollTop = this.l.scrollHeight; }
@@ -74,7 +77,7 @@ class SohbetArayuz {
 
   // --- maçta aç / kapat
   etYaz() { yaz(this.et, '[' + KANAL[this.kanal] + ']'); this.et.className = 'sk-et ' + this.kanal; }
-  ac(kanal = this.shift ? 'h' : 't') {
+  ac(kanal = this.shift ? 'h' : this.asilKanal) {
     if (this.acik || this.yer !== 'mac' || this.kapandi) return false; this.sesli.konus(false); this.acik = true; this.kanal = kanal; this.etYaz(); this.g.value = ''; this.k.classList.add('acik'); this.alta(); this.g.focus({ preventScroll: true }); this.acilinca?.(); return true;
   }
   kapatKutu(neden = 'bitti') { if (!this.acik) return; this.acik = false; this.k.classList.remove('acik'); this.g.value = ''; this.g.blur(); this.alta(); this.kapaninca?.(neden); } // neden: bitti | esc | kilit (fare kilidini tarayıcı bıraktı) | evre
@@ -85,14 +88,22 @@ class SohbetArayuz {
       if (e.key === 'Escape') { e.preventDefault(); this.kapatKutu('esc'); } else if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat && this.yolla(e.shiftKey ? 'h' : this.kanal)) this.kapatKutu(); } else if (e.key === 'Tab') { e.preventDefault(); this.kanal = this.kanal === 't' ? 'h' : 't'; this.etYaz(); }
       else if (/^F\d+$/.test(e.key) || ((e.ctrlKey || e.metaKey || e.altKey) && !e.getModifierState?.('AltGraph') && !(e.ctrlKey && e.altKey) && !/^[acvxz]$/i.test(e.key))) e.preventDefault(); return; // Ctrl+W, F5 yazarken sekmeyi kapatmasın
     }
+    if (this.yer === 'lobi' && !e.repeat && (e.key === 'Enter') && this.lobideAc(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (!e.repeat && this.konusMu(e.code) && !yazilir(e.target) && !document.querySelector('button.dinle')) this.konusBas();
+  }
+  // Lobide Enter yazı kutusuna gider. Klavyeyle gezilen düğmede (odak çerçevesi görünür) Enter düğmenin kendisinindir; fareyle tıklanıp odakta kalan düğmede değil
+  lobideAc(h) {
+    if (yazilir(h) || !this.k.isConnected || !this.g.getClientRects().length || this.lobi.classList.contains('secimde') || document.querySelector('button.dinle') || (h?.closest?.('button,a,[tabindex]') && h.matches(':focus-visible'))) return false;
+    this.g.focus({ preventScroll: true }); return true;
   }
   tusBirak(e) { this.shift = e.shiftKey; if (this.konusMu(e.code)) this.sesli.konus(false); if (this.acik) e.stopImmediatePropagation(); }
   fare(e) {
     if (this.acik) { e.stopImmediatePropagation(); if (e.type === 'mousedown' && e.target !== this.g) e.preventDefault(); return; }
     if (e.type === 'mousedown' && this.konusMu('Fare' + e.button) && !document.querySelector('button.dinle')) this.konusBas(); else if (e.type === 'mouseup' && this.konusMu('Fare' + e.button)) this.sesli.konus(false);
   }
-  konusBas() { if (ayar.sesliAcik) this.sesli.konus(true); else if (this.yer === 'mac') this.bilgi('Sesli sohbet kapalı. Ayarlar > Sesli sohbet sayfasından açabilirsin.'); }
+  // Maçta fare oyunda kilitliyken tarayıcının izin sorusuna tıklanamaz: izin henüz verilmemişse kilit bırakılır
+  async izinYolu() { if (this.sesli.mik || !document.pointerLockElement) return; const h = await navigator.permissions?.query({ name: 'microphone' }).then((p) => p.state, () => ''); if (h === 'prompt' && !this.kapandi && !this.sesli.mik) document.exitPointerLock?.(); }
+  konusBas() { if (ayar.sesliAcik) { this.izinYolu(); this.sesli.konus(true); } else if (this.yer === 'mac') this.bilgi('Sesli sohbet kapalı. Ayarlar > Sesli sohbet sayfasından açabilirsin.'); }
 
   // --- sesli sohbet paneli (lobi) ve kişi listesi (lobi + ayarlar)
   panelKur() {
@@ -109,7 +120,7 @@ class SohbetArayuz {
     const s = this.sesli, t = tusYaz(ayar.tus.konus); if (!s.var) return 'Bu tarayıcı sesli sohbeti desteklemiyor.'; if (!s.ayar.acik) return 'Kapalı: kimseyi duymazsın, kimse seni duymaz.'; if (s.mikHal === 'hata') return s.mikHata; if (s.mikHal === 'isteniyor') return 'Tarayıcının mikrofon sorusunu yanıtla.';
     if (!s.mik) return 'Arkadaşlarını duyarsın. Konuşmak için mikrofonu aç.'; return s.ayar.kip === 'surekli' ? (s.sessizde ? 'Mikrofonun sessizde. Açmak için ' + t + ' tuşuna bas.' : 'Seni sürekli duyuyorlar. Susturmak için ' + t + ' tuşuna bas.') : s.kapi ? 'Seni duyuyorlar.' : 'Konuşmak için ' + t + ' tuşunu basılı tut.';
   }
-  kisiHali(u) { const h = this.sesli.hal(u.id), e = this.sesli.esler.get(u.id); if (this.yer === 'mac' && u.takim !== this.benim?.takim) return 'Rakip takım: maçta sesi gelmez'; return !u.bagli ? 'Bağlantısı koptu' : !this.sesli.ayar.acik ? 'Sesli sohbetin kapalı' : h === 'yok' ? 'Sesli sohbeti kapalı' : h === 'kurulamadi' ? 'Ses bağlantısı kurulamadı, yeniden deneniyor' : h === 'baglaniyor' ? 'Ses bağlantısı kuruluyor' : this.sesli.konusan.has(u.id) ? 'Konuşuyor' : e.mik ? 'Mikrofonu açık' : 'Dinliyor'; }
+  kisiHali(u) { const h = this.sesli.hal(u.id), e = this.sesli.esler.get(u.id); if (this.yer === 'mac' && this.odaZ?.ayar?.ses === 'takim' && u.takim !== this.benim?.takim) return 'Rakip takım: maçta sesi gelmez'; return !u.bagli ? 'Bağlantısı koptu' : !this.sesli.ayar.acik ? 'Sesli sohbetin kapalı' : h === 'yok' ? 'Sesli sohbeti kapalı' : h === 'kurulamadi' ? 'Ses bağlantısı kurulamadı, yeniden deneniyor' : h === 'baglaniyor' ? 'Ses bağlantısı kuruluyor' : this.sesli.konusan.has(u.id) ? 'Konuşuyor' : e.mik ? 'Mikrofonu açık' : 'Dinliyor'; }
   panelCiz(q) {
     const s = this.sesli; yaz(q.dugme, s.mik ? 'Mikrofonu kapat' : 'Mikrofonu aç'); q.dugme.disabled = !s.ayar.acik || s.mikHal === 'isteniyor'; yaz(q.durum, this.mikYazisi()); q.durum.className = s.mikHal === 'hata' ? 'hata' : ''; q.olcek.hidden = !s.mik;
     if (!!s.mik !== !!q.mikVar) { q.mikVar = !!s.mik; q.cihaz.hidden = true; if (s.mik) s.cihazlar().then((l) => { if (!s.mik || l.length < 2) return; q.cihaz.replaceChildren(...[{ id: '', ad: 'Varsayılan mikrofon' }, ...l.filter((c) => c.id !== 'default')].map((c) => { const o = el('option', '', c.ad); o.value = c.id; return o; })); q.cihaz.value = ayar.sesliCihaz; if (q.cihaz.selectedIndex < 0) q.cihaz.value = ''; q.cihaz.hidden = false; }); }
@@ -126,7 +137,7 @@ class SohbetArayuz {
   ciz() {
     const s = this.sesli; if (!s) return; for (const q of [...this.paneller]) { if (q.kap.isConnected || this.p.contains(q.kap)) this.panelCiz(q); else this.paneller.delete(q); }
     const D = (a) => this.p.querySelector('[data-p=' + a + ']'); D('acik').setAttribute('aria-checked', ayar.sesliAcik); yaz(D('bas'), 'Bas-konuş (' + tusYaz(ayar.tus.konus) + ')'); for (const a of ['bas', 'surekli']) D(a).setAttribute('aria-pressed', s.ayar.kip === a); for (const [a, v] of [['gelen', ayar.sesliGelen], ['mik', ayar.sesliMik]]) if (document.activeElement !== D(a)) D(a).value = v;
-    this.satirlar(); this.konusanCiz();
+    this.ipucu(); this.satirlar(); this.konusanCiz();
   }
   satirlar() { // lobi satırlarındaki ses düğmeleri (lobi.js her çizimden sonra çağırır)
     const s = this.sesli; for (const b of this.lobi.querySelectorAll('.lb-ses')) {
@@ -135,14 +146,14 @@ class SohbetArayuz {
     }
   }
   konusanCiz() { // maçta konuşanların adları
-    const s = this.sesli, l = this.yer === 'mac' ? [...s.konusan].filter((id) => id !== this.ben && !s.kisi(id).sustur).map((id) => this.uye(id)?.ad).filter(Boolean) : []; if (this.yer === 'mac') { if (s.kapi) l.unshift('Sen'); else if (s.mikHal === 'hata' || s.mikHal === 'isteniyor') l.unshift('!' + this.mikYazisi()); else if (s.mik && s.sessizde) l.unshift('!Mikrofonun sessizde'); }
-    const imza = l.join('\n'); if (this.konImza === imza) return; this.konImza = imza; this.kon.replaceChildren(...l.map((ad) => { const e = el('p', ad[0] === '!' ? 'uy' : ad === 'Sen' ? 'ben' : ''); e.innerHTML = MIK; e.append(ad[0] === '!' ? ad.slice(1) : ad); return e; }));
+    const s = this.sesli, l = this.yer === 'mac' ? [...s.konusan].filter((id) => id !== this.ben && !s.kisi(id).sustur).map((id) => this.uye(id)?.ad).filter(Boolean) : []; if (this.yer === 'mac') { if (s.kapi) l.unshift('Sen'); else if (s.mikHal === 'hata' || s.mikHal === 'isteniyor') l.unshift('!' + this.mikYazisi()); else if (s.mik && s.sessizde) l.unshift('!Mikrofonun sessizde'); else if (s.ayar.acik && s.esler.size) l.unshift('?' + tusYaz(ayar.tus.konus)); }
+    const imza = l.join('\n'); if (this.konImza === imza) return; this.konImza = imza; this.kon.replaceChildren(...l.map((ad) => { const e = el('p', ad[0] === '!' ? 'uy' : ad[0] === '?' ? 'haz' : ad === 'Sen' ? 'ben' : ''); e.innerHTML = MIK; e.append(/^[!?]/.test(ad) ? ad.slice(1) : ad); return e; }));
   }
   // Baş üstü işareti: kisiler [{no, x, y, z, comel, o: {canli}}], izdus(p) -> ekran ortasına göre [x, y] ya da null
   oyuncuNo(id) { const a = this.o.ayarMac, no = a?.kadro.find((k) => k.uye === id)?.no, ben = a?.ben ?? 1; return no === ben ? 1 : no === 1 ? ben : no; }
   kare(kisiler, izdus) {
     const s = this.sesli, gorulen = new Set(); if (this.yer === 'mac') for (const id of s.konusan) {
-      if (id === this.ben || s.kisi(id).sustur) continue; const no = this.oyuncuNo(id), k = kisiler.find((q) => q.no === no), p = k?.o.canli ? izdus([k.x, k.y + 2.4 - 0.55 * (k.comel || 0), k.z]) : null; if (!p) continue; gorulen.add(id);
+      if (id === this.ben || s.kisi(id).sustur || this.uye(id)?.takim !== this.benim?.takim) continue; const no = this.oyuncuNo(id), k = kisiler.find((q) => q.no === no), p = k?.o.canli ? izdus([k.x, k.y + 2.4 - 0.55 * (k.comel || 0), k.z]) : null; if (!p) continue; gorulen.add(id);
       let e = this.basUstu.get(id); if (!e) { e = el('div', 'sk-bas'); e.innerHTML = MIK; (document.querySelector('#hud') || document.body).append(e); this.basUstu.set(id, e); } e.style.transform = 'translate(' + p[0].toFixed(1) + 'px,' + p[1].toFixed(1) + 'px)';
     }
     if (this.basUstu.size > gorulen.size) for (const [id, e] of this.basUstu) if (!gorulen.has(id)) { e.remove(); this.basUstu.delete(id); }

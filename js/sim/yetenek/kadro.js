@@ -273,7 +273,7 @@ export const YETENEKLER = {
   // --- ipek kordon (Sarkaç; kurallar sarkac.js'te)
   dugum: { // hasarsız: düştüğü yerde 4 m'lik halka açılır, 0,4 sn sonra içindeki HERKESİ ortaya çekip bağlar; bağlanan nişan alıp ateş edebilir
     ad: 'Düğüm', tur: 'firlat', son: 'dugum', hak: 2, fiyat: 250, kusanma: 0.35, atma: 0.04, toparlanma: 0.35,
-    hiz: [22, 22], mermi: { cekim: 6, r: 0.14, temas: 'patla', omur: 3, oyuncuyaCarpar: true },
+    hiz: [20, 12], mermi: { cekim: 18, r: 0.14, temas: 'patla', omur: 5, oyuncuyaCarpar: true }, // yukarı atılınca da kavisle iner: en çok ~23 m · ikinci hız: sağ tık, kısa
     alan: { r: 4, gecikme: 0.4, hiz: 24, yuk: 2.5, cek: 13, ara: 0.9, tut: 2 }, // gecikme: halka görünür, kaçılır · cek: ortaya çekiş hızı · ara: ortaya bu kadar kala durur · tut: bağlı kalma
   },
   gergi: {
