@@ -1,0 +1,11 @@
+// Kapı düğmesinin üstündeki işaret: F tuşu + kapının gideceği yönü gösteren ok; basış beklemesinde halka dolar, basılamazken titrer. Yazı yok.
+const STIL = '.kpi{position:fixed;left:0;top:0;width:64px;height:64px;margin:-32px 0 0 -32px;pointer-events:none;z-index:9;display:none;color:#fff}.kpi.ac{display:block}.kpi u{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,#0e171ccc 24px,transparent 24.5px),conic-gradient(currentColor var(--p,100%),#ffffff2e 0);-webkit-mask:radial-gradient(circle,#000 27px,transparent 27.5px);mask:radial-gradient(circle,#000 27px,transparent 27.5px)}.kpi kbd{position:absolute;left:0;right:0;top:12px;text-align:center;font:800 17px/18px "Trebuchet MS",sans-serif;background:none;border:0;padding:0;color:#fff}.kpi svg{position:absolute;left:20px;top:32px;width:24px;height:18px;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}.kpi.yuk svg{transform:rotate(180deg)}.kpi.dolar kbd{opacity:.35}.kpi.dolar{color:#aeb9bd}.kpi.red{animation:kpr .3s linear}@keyframes kpr{0%,100%{margin-left:-32px}25%,65%{margin-left:-37px}45%,85%{margin-left:-27px}}';
+export class KapiIsareti {
+  constructor() { const e = this.e = document.createElement('div'); e.className = 'kpi'; e.setAttribute('role', 'img'); e.setAttribute('aria-label', 'Kapı düğmesi'); e.innerHTML = '<style>' + STIL + '</style><u></u><kbd></kbd><svg viewBox="0 0 24 18"><path d="M5 5l7 8 7-8"/></svg>'; document.body.append(e); this.u = e.querySelector('u'); this.t = e.querySelector('kbd'); this.son = ''; }
+  // q: null ya da {x, y: ekran pikseli, tus: yazısı, kalkar: basılırsa yukarı mı, bekler: 0..1 (1 = hazır), renk}
+  guncelle(q) {
+    const s = 'kpi' + (q ? ' ac' + (q.kalkar ? ' yuk' : '') + (q.bekler < 1 ? ' dolar' : '') : '') + (performance.now() < (this.redT || 0) ? ' red' : ''); if (s !== this.son) this.e.className = this.son = s; if (!q) return;
+    this.e.style.transform = 'translate(' + q.x.toFixed(1) + 'px,' + q.y.toFixed(1) + 'px)'; this.e.style.color = q.bekler < 1 ? '' : q.renk; this.u.style.setProperty('--p', Math.round(q.bekler * 100) + '%'); if (this.t.textContent !== q.tus) this.t.textContent = q.tus;
+  }
+  ret() { this.redT = performance.now() + 320; }
+}

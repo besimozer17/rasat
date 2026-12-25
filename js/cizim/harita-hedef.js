@@ -1,12 +1,12 @@
 // Haritadan yer seçilen yetenekler (harita dumanı, yörünge saldırısı, uzak geçit) için hedef ekranı. Kuzey hep yukarıda.
 // Fare kilidi bozulmaz: imleç fare hareketinden sürülür; tıklar sim girdisinden okunur. Yeri sim ile aynı eşleme belirler (harita-esleme.js).
-import { Harita2D, S, W, H } from '../arayuz/harita2d.js';
+import { Harita2D, S, W, H, kapilariCiz } from '../arayuz/harita2d.js';
 import { ayar, tusYaz } from '../arayuz/ayarlar.js';
 import { YUVA_TUS } from '../arayuz/yetenek-metin.js';
 import * as V from '../sim/harita-veri.js';
 import { Esleme, farePikseli } from './harita-esleme.js';
-const BASLIK = { haritaDumani: 'Duman yerlerini seç', yorungeSaldirisi: 'Işının ineceği yeri seç', haritaIsinlanma: 'Varılacak yeri seç', firtina: 'Fırtınanın yerini seç' };
-const SOL = { haritaDumani: 'SEÇ', yorungeSaldirisi: 'İNDİR', haritaIsinlanma: 'GEÇ', firtina: 'YAĞDIR' };
+const BASLIK = { koza:'Koza bölgesini seç', haritaDumani: 'Duman yerlerini seç', yorungeSaldirisi: 'Işının ineceği yeri seç', haritaIsinlanma: 'Varılacak yeri seç', firtina: 'Fırtınanın yerini seç' };
+const SOL = { koza:'SAR', haritaDumani: 'SEÇ', yorungeSaldirisi: 'İNDİR', haritaIsinlanma: 'GEÇ', firtina: 'YAĞDIR' };
 const T = Math.PI * 2;
 const HTML = '<style>.hh{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(8,14,18,.72);z-index:20;pointer-events:none;font-family:var(--yazi,sans-serif);color:#f6ecd8}.hh-u{display:flex;align-items:baseline;gap:18px;font-size:21px;font-weight:600}.hh-u b{font-size:27px;color:#ffe36b;font-variant-numeric:tabular-nums}.hh-k{position:relative;overflow:hidden;border-radius:6px;outline:1px solid #ffffff2e}.hh-k canvas{position:absolute;left:0;top:0;transform-origin:0 0}.hh-a{display:flex;gap:10px;font-size:18px;font-weight:600}.hh-a div{display:flex;align-items:center;gap:9px;padding:8px 16px;background:#12232be6;border-radius:5px}.hh-a kbd{font-size:16px;padding:3px 9px}.hh-a .gonder{background:#2f8f63;color:#fff;font-size:22px}.hh-a .gonder.bos{background:#12232be6;color:#8fa3aa}</style><div class="hh-u"><span></span><b></b></div><div class="hh-k"><canvas class="h"></canvas><canvas class="u"></canvas></div><div class="hh-a"></div>';
 export class HaritaHedef {
@@ -35,6 +35,7 @@ export class HaritaHedef {
     this.h.c.style.transform = 'translate(' + X(S.x0) + 'px,' + Z(S.z0) + 'px) scale(' + es.kat + ')'; g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); g.clearRect(0, 0, this.px, es.boy);
     const ox = X(o.x), oz = Z(o.z), uzak = t.menzil && Math.hypot(this.x - o.x, this.z - o.z) > t.menzil, neden = uzak ? 'Menzil dışı' : gecerli ? '' : 'Buraya inmez';
     if (t.menzil) { const m = t.menzil * k; g.fillStyle = 'rgba(8,14,18,.5)'; g.beginPath(); g.rect(0, 0, this.px, es.boy); g.arc(ox, oz, m, 0, T); g.fill('evenodd'); g.strokeStyle = '#ffffffc0'; g.lineWidth = 2; g.setLineDash([9, 6]); g.beginPath(); g.arc(ox, oz, m, 0, T); g.stroke(); g.setLineDash([]); }
+    kapilariCiz(g, X, Z, k, Math.max(4, 0.9 * k));
     // takım mavi, görülen düşman kırmızı, Nova sarı
     for (const n of noktalar) { g.fillStyle = n.renk || '#ff3b30'; g.strokeStyle = '#0c1418'; g.lineWidth = 2; g.beginPath(); g.arc(X(n.x), Z(n.z), 7, 0, T); g.fill(); g.stroke(); }
     // seçilenler: gerçek yarıçap + numara

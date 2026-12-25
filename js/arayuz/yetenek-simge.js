@@ -1,6 +1,9 @@
 // Yetenek simgeleri: hepsi bu oyun için elle çizilmiş 48x48 yollar. Renk yazı renginden gelir; class="d" dolu parçadır.
 const kanat = [-56, -28, 0, 28, 56].map((a) => '<path class="d" d="M22.300 4c3.400 4 4.200 8 3.900 14h1.300v1.800h-1.700v5.200h-3.400v-5.200h-1.700V18h1.300z" transform="rotate(' + a + ' 24 40)"/>').join('');
 const CIZIM = {
+  koza:'<ellipse cx="24" cy="24" rx="13" ry="20"/><path d="M14 12l23 14M12 20l22 15M12 29l17 12M15 35l21-20M12 27l20-19"/>' ,
+  agTuzagi:'<path d="M4 24h40M24 4v40M10 10l28 28M10 38l28-28M24 8l12 4 4 12-4 12-12 4-12-4-4-12 4-12zM24 16l8 8-8 8-8-8z"/>',
+  tavanAgi:'<path d="M5 7h38M24 7v15M12 13l12 10 12-10M15 38l9-15 9 15"/>' ,
   // poyraz
   canta: '<path d="M9 21c0-6 5-9 13-9s13 3 13 9l1 18c-9 3-20 3-28 0zM14 12c1-8 15-8 16 0"/><path d="M8 27c9 4 19 4 28 0"/><path class="d" d="M13 25h4v10h-4zM27 25h4v10h-4z"/><path d="M36 20c6-1 7 4 5 8"/><path class="d" d="M41 28l1.500 3.500 3.500.5-3 2.500 1 3.500-3-2-3 2 1-3.500-3-2.500 3.500-.5z"/>',
   cekimCekirdegi: '<path d="M24 24c0-4 6-4 6 1s-8 8-12 2 2-15 10-13 12 12 7 19-17 8-24 0"/><path d="M41 7l-5 5M7 9l5 5"/>',
@@ -96,6 +99,8 @@ const CIZIM = {
   kullerden: '<path d="M8 43c4-7 28-7 32 0z"/><path d="M24 36c-11-1-14-10-9-18 1 4 3 5 5 5-1-8 2-13 8-18-1 8 9 11 8 21-1 6-5 10-12 10z"/><path class="d" d="M24 33c-5-1-6-6-1-11 0 4 6 5 1 11z"/>',
   azman: '<path d="M10 41C3 27 8 14 14 5c-1 11 4 15 10 15s11-4 10-15c6 9 11 22 4 36"/><path class="d" d="M14 26l8 4-6 3zM34 26l-8 4 6 3z"/><path d="M15 41l4-5 5 5 5-5 4 5"/>',
 };
+CIZIM.agCekisi = CIZIM.sarkac;
+CIZIM.agDugumu = CIZIM.dugum;
 export const SIMGELI = Object.keys(CIZIM);
 // Bilinmeyen kimlikte boş baklava döner; ekran bozulmaz
 export const yetenekSimge = (kimlik) => '<svg class="ysim" viewBox="0 0 48 48" aria-hidden="true">' + (Object.hasOwn(CIZIM, kimlik) ? CIZIM[kimlik] : '<path d="M24 9l15 15-15 15L9 24z" stroke-dasharray="5 4"/>') + '</svg>';

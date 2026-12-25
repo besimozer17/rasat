@@ -36,7 +36,7 @@ export const YETENEK = {
   fitil_c: { ad: 'Takip robotu', tus: 'C', ne: 'Arar, görünce hızlanır, sıçrayıp patlar', sure: 2.3, r: 3, m: 7 },
   kor_q: { ad: 'Ateş küresi', tus: 'Q', ne: 'Elden atılan köz, yanan zemin', ucus: .7, sure: 4, r: 3.4, m: 5.5 },
   poyraz_c: { ad: 'Kavisli duman', tus: 'C', ne: 'Fareyle kavis alan kapsül, kısa ömürlü duman', ucus: .8, sure: 4, r: 3, m: 5 },
-  fitil_x: { ad: 'Roketatar', tus: 'X', ne: 'Geniş alanlı roket patlaması', hazir: .9, ucus: .55, r: 6, m: 8, ulti: 1 },
+  fitil_x: { ad: 'Roketatar', tus: 'X', ne: 'Geniş alanlı roket patlaması', hazir: .9, ucus: .55, r: 9, m: 8, ulti: 1 },
   vektor_p: { ad: 'Uzaktan etkileşim', tus: 'P', ne: 'Uzaktaki silahı enerji çizgileriyle çeker', ucus: .8, r: .6, m: 5 },
   vektor_c: { ad: 'Hareket çapası', tus: 'C', ne: 'Havada asılı kalıp çapaya doğru fırlama', hazir: .65, ucus: .4, r: 1, m: 7 },
   esik_q: { ad: 'Karanlık dalga', tus: 'Q', ne: 'Duvarlardan geçen dalga: uzak görüşü keser', hazir: .4, ucus: 1.5, kisit: 2, r: 3.4, gor: 7, m: 15 },

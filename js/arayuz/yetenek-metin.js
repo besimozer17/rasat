@@ -1,6 +1,10 @@
 // Yeteneklerin arayüz yazıları (tek satır) ve ortak ad çözümü. Sayılar ve adlar sim/yetenek/kadro.js'ten gelir.
 import { KARAKTERLER, YETENEKLER, PASIFLER, setKur } from '../sim/yetenek/kadro.js';
 export const ACIKLAMA = {
+  agCekisi:'Ağla yüksek bir kenara tırman veya tavana çekil.',
+  agDugumu:'Yakındaki oyuncuları merkeze çekip ayaklarını bağlar.',
+  koza:'Haritada seçilen merkeze en yakın düşmanı ölümcül bir kozaya sarar.',
+  agTuzagi:'Düşman basınca haber verir. Hızını ve canını azaltır. Ağdan çıkınca kaybettiği can geri gelir.',
   canta: 'Yapışan çanta; patlatınca seni ve düşmanı savurur.',
   cekimCekirdegi: 'Yakındaki herkesi ortasına çeker; bir yere ya da birine çarpan sersemler.',
   atilma: 'Önce hazırlanırsın, sonra gittiğin yöne anında atılırsın; havada da çalışır.',
@@ -80,8 +84,12 @@ export const ACIKLAMA = {
 };
 // Nasıl kullanılır: en çok iki kısa satır (\n ile ayrılır). 'Tuş' yeteneğin kendi tuşudur.
 export const KULLANIM = {
+  agCekisi:'Kenara bakıp E’ye bas. Tavana bakarken E ve Boşluk tuşlarını basılı tutarak asıl.',
+  agDugumu:'Sol tıkla fırlat. 0,3 sn sonra 3,5 m içindekileri çeker ve 2,25 sn bağlar.',
+  koza:'9 m yarıçap içinde tek düşman seçer. 12 sn boyunca saniyede 14 hasar. Takım arkadaşları iki şarjör isabetle kozayı açabilir.',
+  agTuzagi:'Sol tıkla fırlat, sağ tıkla yakına bırak. Raunt boyunca kalır. Canı 1’in altına düşürmez.',
   canta: 'Tuş ya da aşağı tekerlek: fırlat; yeniden: anında patlat. 3 sn sonra kendi patlar, 1,5 sn’den sonra hasar verir.\nÇift uçuş: Q + tekerlek birlikte → ilki patlar, ikincisi atılır; istediğin an yeniden patlat.',
-  cekimCekirdegi: 'Tuş: yanına al (8 sn). Yön: yeniden bas ve basılı tut, fareyi izler; uçarken sağ tık da olur. Değdiği yerde durur.\n0,8 sn sonra 6 m içini çeker; çarpan 2,5 sn sersemler, hemen ateş et.',
+  cekimCekirdegi: 'Tuş: yanına al (8 sn). Yön: yeniden bas ve basılı tut, fareyi izler; uçarken sağ tık da olur. Değdiği yerde durur.\n0,8 sn sonra 6 m içindeki hedefleri 0,75 sn boyunca çeker. Çarpan 3,5 sn sersemler, hemen ateş et.',
   atilma: 'Tuş: hazırlan (7,5 sn). Yön: yeniden bas, hareket tuşu yönüne anında 13,5 m atılırsın; dururken ileri, havada da olur.\nSüre dolarsa hakkın gider. Sersem ya da ağır kristaldeyken daha az gidersin.',
   enerjiBicaklari: 'Sol tık: tek kesici, öldürünce beşi de yenilenir. Sağ tık: sol, sağ, sol elle art arda üç, sonra kalan iki; yenilenmez.\nKoşarken ve havada da tam isabet, 80 m menzil; süzülmeyle birleştir.',
   atesDuvari: 'Sol tık: 21 m düz hat. Yön: sol tıkı basılı tut, fareyi çevir, hat kıvrılır; bırakınca düz gider, geri dönmez.\n10 sn yanar, görüşü keser. İçinde durursan iyileşirsin.',
@@ -91,7 +99,7 @@ export const KULLANIM = {
   takipRobotu: 'Tuşa bas: baktığın yöne anında salınır. Yön: sonradan verilemez; duvardan seker, 15 m içinde gördüğünü kovalar.\n5 sn yaşar; son saniyede düşman görüyorsa ona gidip patlar. 60 canı var, 6 m patlar.',
   atesKuresi: 'Sol tık: uzağa at. Sağ tık: alttan, kısa at. En çok 1,5 sn uçar.\n4,5 m alan 5 sn yanar. Kombo: köşedekini ateşle çıkar, roketle vur.',
   kavisliDuman: 'Tuşa dokun: düz at. Yön: tuşu basılı tut, fareyle çevir (en çok 2 sn); bırakınca düşer, bir daha dönmez.\n3,35 m duman 3,75 sn sürer; geçerken kullan.',
-  roketatar: 'Tuş: eline al (10 sn süren var), sol tık: ateşle. Düz gider, 7 m alanda patlar.\nAyağının dibine sık: seni göğe fırlatır, canını alır ama öldürmez. Kombo: çantayla birlikte çok uzağa.',
+  roketatar: 'Tuş: eline al (10 sn süren var), sol tık: ateşle. Düz gider, 9 m alanda patlar.\nAyağının dibine ya da yakınına sık: seni göğe fırlatır, canını alır ama öldürmez. Kombo: çantayla birlikte çok uzağa.',
   hareketCapasi: 'Tuş: yanına al (8 sn). Yön: çekilmek istediğin yere bak, yeniden bas. 14 m menzil, saniyede 22,5 m hız.\n0,3 sn sonra çekilirsin; havadayken basarsan beklerken asılı kalırsın.',
   karanlikDalga: 'Sol tık: baktığın yöne yolla, sonradan dönmez. 25 m gider, duvardan geçer, 3 sn 7 m’den ötesini gizler.\nTakım arkadaşını da etkiler. Kombo: hemen arkasından gir.',
   gucAlani: 'Tuş: baktığın yere anında fırlat, eline almazsın. 6 m alan 12 sn sürer.\nÇıkınca etkisi 4 sn daha sürer; içinden geçip saldır.',
@@ -158,10 +166,11 @@ export const KULLANIM = {
   kullerden: 'Öldükten sonra 4 sn içinde tuşa bas: düştüğün yerde kalkarsın, ilk 2 sn hasar almazsın.\nSonra 12 sn içinde bir düşmanın ölümünde payın olmalı, yoksa ölürsün.',
 };
 export const PASIF_ACIKLAMA = {
+  tavanAgi:'Tavana ağ atıp yükselirken Boşluk tuşunu basılı tut. Tavanda veya duvarda 4 sn asılı kalabilirsin. Bırakınca ayrılırsın.',
   agirAdim: 'Hiçbir yükseklikten düşünce canın yanmaz; inişini herkes duyar.',
   suzulme: 'Havadayken zıplamayı basılı tut: yavaşça süzülürsün.',
   atesIyilesme: 'Kendi ateşinde yanmaz, iyileşirsin: ateş başına en çok 50 can. Çıkınca da sürer, hasar alınca duraklar.',
-  uzaktanAlma: '37 m\'ye dek gördüğün silahı etkileşimle 1 sn\'de kendine çekersin. 30 sn bekleme; yanındakini alırken bekleme yok.',
+  uzaktanAlma: '37 m\'ye dek gördüğün yerdeki silahı ya da saldırırken Nova\'yı etkileşimle 1 sn\'de kendine çekersin. 30 sn bekleme; yanındakini alırken bekleme yok.',
   izBirakmaz: 'Üstündeki işaretler yarı sürede silinir.',
   pil: 'Koşu pil harcar; koşmazken pil kendiliğinden dolar.',
   sonBuhur: 'Öldükten sonra 10 saniye daha duman indirebilirsin.',

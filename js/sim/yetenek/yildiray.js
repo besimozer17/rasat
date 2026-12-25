@@ -46,7 +46,7 @@ export function topAdim(w, m) {
     const v = birim(f); hizVer(m, v, t.donusHiz); m.x += v[0] * yol; m.y += v[1] * yol; m.z += v[2] * yol;
   } else {
     const hiz = t.hiz * (m.yavasK || 1), v = birim([m.vx, m.vy, m.vz]), c = dunya.isin(m.x, m.y, m.z, ...v, hiz * ADIM + m.r + 0.05); let yol = Math.min(hiz * ADIM, t.menzil - m.yol);
-    if (c && c.t - m.r < yol) { yol = Math.max(0, c.t - m.r); don = true; if (c.parca.m === 'kapi') w.parcaHasar(c.parca, t.hasar); }
+    if (c && c.t - m.r < yol) { yol = Math.max(0, c.t - m.r); don = true; if (c.parca.m === 'kapi' || c.parca.m === 'kepenk') w.parcaHasar(c.parca, t.hasar); }
     m.x += v[0] * yol; m.y += v[1] * yol; m.z += v[2] * yol; m.yol += yol; if (m.yol >= t.menzil - 1e-6) don = true;
   }
   const p = [m.x, m.y, m.z], deg = (x, y0, y1, z, r) => uzaklik(p, [x, sinirla(m.y, y0, y1), z]) <= m.r + r;

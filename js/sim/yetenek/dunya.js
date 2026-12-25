@@ -31,6 +31,7 @@ import { hamleVur, kanatHasar, siperEsle, siperRauntBasi, takimGozu } from './si
 import { damlaKes, ebruRauntBasi, perdePayi, sezgiAdim } from './ebru.js';
 import { MERCEK_BOY, fenerRauntBasi, mercekBitir, taramaAdim, taramaKes } from './fener.js';
 import { baslangicRuhu, mezarBitir, olumIsle, ruhlarAdim } from './ruh.js';
+import { kapiHasar, kapiTusu, kapilarAdim, kapilariKur } from '../kapi.js';
 import { hazirTemizle, iptalEt, istekIsle, mermiSonu, mermilerAdim, yuvaBirak, yuvalarAdim } from './yetenekler.js';
 import { birim, derece, fark, uzaklik } from './vektor.js';
 
@@ -38,14 +39,16 @@ const IYI_DURMA = 1; // hasar alınca iyileşme kaç saniye duraklar (bizim: kay
 const HAREKET_TURU = { atilma: 'atilma', simsekAdimi: 'atilma', kapiHamlesi: 'atilma', boyaSuzulus: 'atilma', hareketCapasi: 'capa' }; // yetenek türü -> hy alanı
 
 export class YetenekDunyasi {
-  constructor({ harita, yurunur = null, sinir = null, gezinme = null, tohum = 1, dusmeHasari = true }) {
-    Object.assign(this, { carp: new KatmanliDunya(harita), yurunur, sinir, gezinme, tohum, dusmeHasari });
+  constructor({ harita, yurunur = null, sinir = null, gezinme = null, kapiVeri = [], tohum = 1, dusmeHasari = true }) {
+    Object.assign(this, { carp: new KatmanliDunya(harita), yurunur, sinir, gezinme, kapiVeri, tohum, dusmeHasari });
     this.n = 0; this.sayac = 0; this.hile = HILE_YOK; /* js/sim/hile.js; Raunt yazar, Mac.kapat geri alır */ this.kilitli = false; // kilitli: alım evresi. Yetenekler kullanılır; bariyer aşılmaz, rakibe etki ve kimseye hasar geçmez
     this.oyuncular = new Map(); this.kuyruk = new OlayKuyrugu(); this.nesneler = [];
     this.carp.yurunur = yurunur; // Sarkaç'ın tırmanışı: konuk tahmini de çatıyı aynı yerden bilir
     this.temizle();
   }
-  temizle() { this.mermiler = []; this.alanlar = []; this.robotlar = []; this.kopyalar = []; this.golgeler = []; this.olumler = []; this.ruhlar = []; this.hayaletler = []; this.sutunlar = []; this.yoldaslar = []; this.kirmalar = []; this.sonGorulen = []; this.vurulanlar = new Set(); this.yaralar = new Map(); this.erisim = null; this.carp.ek.length = 0; }
+  temizle() { this.mermiler = []; this.alanlar = []; this.robotlar = []; this.kopyalar = []; this.golgeler = []; this.olumler = []; this.ruhlar = []; this.hayaletler = []; this.sutunlar = []; this.yoldaslar = []; this.kirmalar = []; this.sonGorulen = []; this.vurulanlar = new Set(); this.yaralar = new Map(); this.erisim = null; this.carp.ek.length = 0; this.nova = null; /* yerdeki / kurulu Nova; Raunt yazar */ kapilariKur(this); }
+  mermiKir(m) { mermiSonu(this, m, 'kirildi'); const o = this.oyuncu(m.sahip); if (o?.ayna?.mermi === m.no) this.aynaBitir(o, 'kirildi'); }
+  alanKir(a, neden = 'kirildi') { alanBitir(this, a, neden); }
 
   // --- küçük yardımcılar
   yeniNo() { return ++this.sayac; }
@@ -77,6 +80,7 @@ export class YetenekDunyasi {
       const g = girdiler.get(o.no) || o.g; // girdi gelmediyse sonuncusu sürer
       o.g = g; o.oncekiYaw = o.yaw; o.yaw = g.yaw; o.pitch = g.pitch;
       if (!(g.d & DUGME.ates)) o.tetikBekle = false;
+      kapiTusu(this, o, g); // düğme: yetenek F'lerinden önce
       for (const i of istekleriCikar(o, g)) istekIsle(this, o, i);
       yuvalarAdim(this, o);
     }
@@ -131,7 +135,7 @@ export class YetenekDunyasi {
       const g = o.canli && gorunmezMi(o);
       if (g !== o.gorunmezdi) { o.gorunmezdi = g; this.olay('gorunurlukDegisti', { oyuncu: o.no, gorunmez: g }); }
     }
-    omurgaAdim(this); yildirayAdim(this); tebdilAdim(this); tutsuAdim(this); sezgiAdim(this); taramaAdim(this);
+    kapilarAdim(this); omurgaAdim(this); yildirayAdim(this); tebdilAdim(this); tutsuAdim(this); sezgiAdim(this); taramaAdim(this);
     for (const g of [...this.golgeler]) if (g.bekle > 0) { if ((g.bekle -= ADIM) <= 1e-9) this.golgeAc(g); } else if ((g.kalan -= ADIM) <= 1e-9) this.golgeBitir(g, 'tamam');
     if (this.hile.yetenek) this.hepsiniDoldur(); return this.kuyruk.bosalt();
   }
@@ -319,10 +323,11 @@ export class YetenekDunyasi {
     return true;
   }
   takimGozu(takim) { return takimGozu(this, takim); } // Siper'in kapıları: kendi takımının mermisini geçirir, karşı takımınkini keser
-  kordonKes(a, v, u, takim, pay) { return kordonKes(this, a, v, u, takim, pay); } // Sarkaç'ın kordonları: mermi ve bıçak yolu üstündekileri keser, durmaz
+  kordonKes(a, v, u, takim, pay, atis) { return kordonKes(this, a, v, u, takim, pay, atis); } // Sarkaç'ın kordonları: mermi ve bıçak yolu üstündekileri keser, durmaz
   // Kristal parçası: ana sim'in ışını 'alan' taşıyan bir parçaya çarpınca çağrılır
   parcaHasar(p, miktar) {
     if (p.kanat) return kanatHasar(this, p.kanat, miktar); // elde kalkık kapı
+    if (p.kapi !== undefined) return kapiHasar(this, p, miktar); // düğmeli kapı
     if (!p.alan || p.kalkti || !(miktar > 0)) return false;
     p.can -= miktar;
     if (p.can > 0) { this.olay('parcaHasar', { alan: p.alan, i: p.i, can: p.can }); return false; }

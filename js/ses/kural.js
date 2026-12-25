@@ -10,6 +10,7 @@ export const KATEGORI = {
   ayak: { yakin: 4, menzil: 30, us: 1.15, tav: 0, duvar: 0.62, boguk: 1150, onc: 8, yanki: 0.1 },
   olum: { yakin: 5, menzil: 45, us: 1.4, tav: 0, duvar: 0.65, boguk: 1100, onc: 7, yanki: 0.25 },
   yetenek: { yakin: 5, menzil: 45, us: 1.4, tav: 0, duvar: 0.65, boguk: 900, onc: 6, yanki: 0.25 },
+  kepenk: { yakin: 9, menzil: 85, us: 1.25, tav: 0, duvar: 0.75, boguk: 1700, onc: 8, yanki: 0.35 }, // düğmeli kapı: ağır, uzaktan duyulur
   silah: { yakin: 5, menzil: 110, us: 1.7, tav: 0.06, duvar: 0.62, boguk: 950, onc: 6, yanki: 0.5 },
   sessizSilah: { yakin: 3, menzil: 26, us: 1.5, tav: 0, duvar: 0.55, boguk: 800, onc: 6, yanki: 0.15 },
   el: { yakin: 3, menzil: 16, us: 1.3, tav: 0, duvar: 0.55, boguk: 1100, onc: 5, yanki: 0.1 }, // dolum, bıçak, düşen silah

@@ -19,3 +19,5 @@ export const TEMA = {
   },
 };
 export const tema = (kimlik) => TEMA[kimlik] || TEMA.iskele;
+
+TEMA.dokuma = {...TEMA.alyar, sis:'#dfced0',tur:[[-37,5,17,0,-12],[0,2,17,0,0],[38,2,17,0,0],[-34,2,-20,180,0]]};

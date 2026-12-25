@@ -7,6 +7,7 @@ import { AgMac } from './ag-mac.js';
 import { Oda } from './oda.js';
 import { SURUM, GORUNTU_ARA, AZAMI_ISTEK, SILAH_LISTE, adTemizle, coz, girdiCoz, goruntuKodla, jetonUret, kisiAlan, kodUret, kodla } from './protokol.js';
 import { DUGME } from '../sim/girdi.js';
+import { kapiImza, kapiYaz } from '../sim/kapi.js';
 import { YUVALAR } from '../sim/yetenek/durum.js';
 import { AZAMI_SINYAL, SohbetDagitici } from './sohbet.js';
 
@@ -116,6 +117,7 @@ export class HostOturum {
   }
   gorur(e, o, m) { // olay süzgeci: bant genişliği + karşı takımın bilmemesi gerekenler
     if (ATLA.has(e.tip)) return false; if (YALNIZ_SAHIBI.has(e.tip)) return e.oyuncu === o.no; if (e.tip === 'hasar') return e.oyuncu === o.no || e.kaynak === o.no;
+    if (e.tip === 'kepenkRed') return Math.hypot(e.x - o.h.x, e.z - o.h.z) < DUYMA;
     if (e.tip === 'ayakSesi' || e.tip === 'kristalAdim') return e.oyuncu !== o.no && Math.hypot(e.x - o.h.x, e.z - o.h.z) < Math.max(DUYMA, e.menzil || 0); if (e.tip === 'sonKonumlar' || e.tip === 'yankiVurdu' || e.tip === 'taramaBuldu' || e.tip === 'mercekGordu') return e.takim === o.takim; if (e.tip === 'islemKesildi') return o.takim === m.w.oyuncu(e.oyuncu)?.takim; /* rakip, bırakıldığını hileyle de öğrenemez */ if (e.tip === 'spikeAlindi' || e.tip === 'spikeDustu') return o.takim === m.r.saldiran; return true;
   }
   // Yavaş değişen durum bölüm bölüm, yalnız imzası değişince gider. Geri sayımlar imzaya girmez; istemci kendi sayar.
@@ -130,6 +132,7 @@ export class HostOturum {
     const c = {}; let var_ = false; const koy = (ad, imza, veri) => { if (u.imza.get(ad) === imza) return; u.imza.set(ad, imza); c[ad] = veri; var_ = true; };
     for (const [ad, imza, v] of ortak.kisi) if (u.imza.get(ad) !== imza) { u.imza.set(ad, imza); (c.k ||= []).push(v); var_ = true; }
     koy('l', JSON.stringify(ortak.tab[o.takim]), ortak.tab[o.takim]); koy('z', ...ortak.oz[o.takim]);
+    if (m.w.kapilar.length) koy('kp', m.r.no + '|' + kapiImza(m.w), kapiYaz(m.w)); // düğmeli kapılar: hareket başında bir kez gider, gerisini konuk aynı adımla yürütür
     const k = m.kayit(u.no), h = k.hesap, hv = { kredi: h.kredi, kayipSeri: h.kayipSeri, alinan: h.alinan }, sv = { yuva: k.silah.yuva, gorunum: k.silah.gorunum || {}, mermi: k.silah.mermi, elde: k.silah.elde, atisNo: k.silah.atisNo };
     koy('h', JSON.stringify([hv, h.evre.acik]), { ...hv, evre: h.evre }); koy('s', JSON.stringify(sv), sv);
     const y = {}; for (const a of YUVALAR) if (o.yuva[a]) { const { ist, ...q } = o.yuva[a]; q.tut = o.elde === a && !!(o.g?.d & (DUGME.ates | DUGME.nisan)); y[a] = q; } koy('y', JSON.stringify(Object.values(y).map(({ t, pencere, bekleme, uzak, aci, ...q }) => [q, q.tut ? [Math.round(uzak / 4), Math.round(aci * 2)] : [uzak, aci]])), y); // basılıyken seyrek, bırakınca kesin değer: işaretçiyi konuk kendi yürütür

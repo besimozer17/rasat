@@ -236,3 +236,36 @@ function cevre(o, r) {
   for (const [x, z, R, H, y0] of [[-20, 118, 13, 58, -26], [34, 142, 18, 78, -26], [4, 196, 24, 96, -26], [-66, 170, 20, 74, -26], [84, 190, 26, 104, -26], [12, 84, 4.5, 34, -24], [-12, 70, 3, 22, -24]]) masa(x, z, R, H, y0);
   for (let i = 0; i < 34; i++) { const a = 0.13 + r() * 0.24, q = 4 + r() * 26, an = a * T, c = Math.cos(an), s = Math.sin(an), tt = Math.min(44.5 / Math.max(1e-6, Math.abs(c)), 42.5 / Math.max(1e-6, Math.abs(s))); palmiye(o, 0.5 + c * (tt + q), yuk(a, q) - 0.4, -1.5 + s * (tt + q), 5 + r() * 4, r, 3); }
 }
+
+// Dokuma, çarşı cephelerini Alyar ile paylaşır.
+export function dokumaOr(o,r,t,dunya,olc) {
+  const ek={isiklar:[]};
+  kapali=()=>false;
+  olc('zemin',()=>{
+    for(const [a,b,c,d,y] of V.ZEMINLER)
+      o.kutu(a,b,-3,y,c,d,{k:K.sakinDoseme,r:renk(y?'#d79968':'#dccbb5')});
+    for(const m of V.MERDIVENLER) merdiven(o,m,K.sakinDoseme);
+  });
+  olc('yapi',()=>V.YAPILAR.forEach((b,i)=>bina(o,b,i,r,ek)));
+  const boya=x=>duz(renk(x<-10?'#ff9349':x>10?'#ba91ff':'#31d5bd'));
+  for(const s of V.SIPERLER) sandik(o,s,renk('#cc9767'),renk('#775244'),boya(s.x0));
+  for(const {x0,x1,z0,z1,y,ust} of V.ORTULER){
+    o.kutu(x0,x1,y,ust,z0,z1,{k:K.kumtasi,r:KUM});
+    for(let z=z0+.4;z<z1;z+=2){
+      o.kutu(x0,x1,y-.12,y,z,z+.18,ahsap(AHSAP));
+      o.kutu(x0+.4,x1-.4,y-.14,y-.12,z+.04,z+.14,duz([2,1.5,.7],{ao:1}));
+      ek.isiklar.push([(x0+x1)/2,y-.25,z,SICAK]);
+    }
+  }
+  for(const [id,q] of Object.entries(V.BOLGELER)){
+    const [a,b,c,d]=q.kurma, x=(a+b)/2,z=(c+d)/2;
+    serit(o,a,b,c,d,.18,.014,boya(x));
+    cember(o,x,z,.012,2.7,.09,boya(x));
+    const [u,v]={A:[-29,17],B:[0,16],C:[30,17]}[id];
+    t.ekle(id,[u-1.6,3.6,v-.24],[u+1.6,3.6,v-.24],3.2,[0,0,-1]);
+    ip(o,[u-5,7.2,v-.3],[u+5,7.2,v-.3],.7,duz(DEMIR),16,(i,m)=>{
+      if(i%2) o.donel(m[0],m[2],[[.02,m[1]-.55],[.18,m[1]-.4],[.18,m[1]-.12],[.01,m[1]]],8,boya(x));
+    });
+  }
+  return ek;
+}

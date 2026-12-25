@@ -29,6 +29,7 @@ export const OLAY = {
   mermiSekti: { ag: 'PROJECTILE_BOUNCE', g: false },
   mermiCarpti: { ag: 'PROJECTILE_IMPACT', g: true },
   patlama: { ag: 'EXPLOSION', g: true },
+  agTetiklendi: { ag: 'WEB_TRIGGERED', g: true },
   alanOlustu: { ag: 'AREA_CREATED', g: true },
   alanKalkti: { ag: 'AREA_REMOVED', g: true },
   duvarNoktasi: { ag: 'AREA_POINT', g: true },
@@ -150,6 +151,12 @@ export const OLAY = {
   fenerDoluyor: { ag: 'SWEEP_CHARGE', g: true },
   fenerAkti: { ag: 'SWEEP_FLOW', g: true },
   fenerSondu: { ag: 'SWEEP_STOP', g: true },
+  kepenkHareket: { ag: 'DOOR_MOVE', g: true }, // düğmeli kapı (sim/kapi.js): kimin bastığı yazmaz
+  kepenkDurdu: { ag: 'DOOR_STOP', g: true },
+  kepenkTakildi: { ag: 'DOOR_BLOCKED', g: true },
+  kepenkVuruldu: { ag: 'DOOR_DENTED', g: true },
+  kepenkKirildi: { ag: 'DOOR_BROKEN', g: true },
+  kepenkRed: { ag: 'DOOR_BUTTON_IDLE', g: false },
   agirInis: { ag: 'HEAVY_LAND', g: true },
   gorunurlukDegisti: { ag: 'VISIBILITY_CHANGED', g: true },
 };

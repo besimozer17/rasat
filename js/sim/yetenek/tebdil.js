@@ -2,6 +2,7 @@
 // Tasarım: IS_OZET/2026-12-23_arena-donusen.md. o.bicim {tur, evre: 'donusum' | 'etkin', yuva, ornek, tanim, ...} biçim sürerken doludur.
 // Süreler ve kilitler etkilerdedir (donusum, kivilcim, izSuren, gulle, azman, izleniyor, susturma): etkiler ağdan gittiği için istemci tahmini de aynı kuralı işletir.
 // Gülle'nin hareketi hareket-yetenek.js'te (gulleAdim), susturmanın ve pasifin silaha etkisi silah.js'te.
+import { kapiEngelleri } from '../kapi.js';
 import { ADIM } from '../ayar.js';
 import { Gezinme } from '../gezinme.js';
 import { DURUM, gec } from './durum.js';
@@ -52,7 +53,7 @@ function gezinmeAl(w, o) { // ilk kullanımda kurulur; verilmediyse (deneme hari
 }
 const yuvarla = (v) => Math.round(v * 100) / 100;
 function yolBul(w, o, h, ara) {
-  const g = gezinmeAl(w, o), a = o.h, b = h.h, engel = []; // kehribar set haritada yoktur: varsa çevresinden dolaşılır
+  const g = gezinmeAl(w, o), a = o.h, b = h.h, engel = kapiEngelleri(w.kapilar); // kehribar set haritada yoktur: varsa çevresinden dolaşılır
   for (const q of w.alanlar) if (q.parcalar && !q.bitti) for (const p of q.parcalar) if (!p.kalkti) engel.push({ x: (p.x0 + p.x1) / 2, z: (p.z0 + p.z1) / 2, r: 1.5, ek: 40 });
   const l = g.yol([a.x, a.y, a.z], [b.x, b.y, b.z], engel); if (!l) return null;
   l[0] = [a.x, l[0][1], a.z]; const c = [l[0]];

@@ -13,6 +13,7 @@ import { kirilmaAdim, lekeAdim } from './ebru.js';
 import { huzmeAdim, mercekAdim } from './fener.js';
 import { kanatPatla, kapiYak, takimGozu } from './siper.js';
 import { dolamaAdim, dugumAgAdim, gergiAdim, kordonPatlama } from './sarkac.js';
+import { kapiPatla } from '../kapi.js';
 import { aciFark, birim, fark, nokta, sinirla, uzaklik } from './vektor.js';
 
 const VURUS_ADIM = 12; // sürekli hasar 0,2 sn'de bir uygulanır
@@ -53,7 +54,7 @@ export function patlat(w, p, t, b) {
     if (t.itme && !sabitMi(o)) patlamaItmesi(o, p, R, t.itme * (ben ? 1 : t.itmeBaskasi ?? 0), t.azamiDikey, t.itmeTam, ben ? t.tusPay : 0, ben ? t.dikeyPay : 0);
     if (!b.hasarsiz && pay > 0 && u < t.r) w.hasarUygula(o.no, ben && t.oldurmez ? Math.min(Math.round(hasar(u) * pay), Math.ceil(o.can) - 1) : Math.round(hasar(u) * pay), { kaynak: b.sahip, ornek: b.ornek, tur: b.tur, tekSefer: true });
   }
-  if (b.hasarsiz) return; kordonPatlama(w, p, t.r, sahip.takim); kanatPatla(w, p, t.r, sahip.takim, (u) => hasar(u) * (t.nesne || 1));
+  if (b.hasarsiz) return; kordonPatlama(w, p, t.r, sahip.takim); kanatPatla(w, p, t.r, sahip.takim, (u) => hasar(u) * (t.nesne || 1)); kapiPatla(w, p, t.r, (u) => hasar(u) * (t.nesne || 1));
   for (const n of w.vurulabilirler()) {
     const u = uzaklik(p, [n.x, n.y, n.z]);
     if (n.no !== b.ornek && u < t.r && dunya.goruyor(p, [n.x, n.y, n.z])) w.nesneHasar(n.no, hasar(u) * (n.tur === 'yoldas' ? 1 : t.nesne || 1), b.sahip);
@@ -138,7 +139,7 @@ function akimIlerlet(w, a) {
     const pay = Math.min(yol, a.aralik - c.birikim); yol -= pay; c.birikim += pay; c.x -= Math.sin(c.yaw) * pay; c.z -= Math.cos(c.yaw) * pay;
     if (c.birikim < a.aralik - 1e-9 && !(c.kalan <= 1e-6 && yol <= 1e-9 && c.birikim > 0.05)) continue; c.birikim = 0;
     if (k && (c.x < k.x0 || c.x > k.x1 || c.z < k.z0 || c.z > k.z1)) { c.kalan = 0; return; }
-    const l = w.carp.yakin(c.x, c.z, 0.1).filter((p) => p.oyuncu !== false && !p.engel && p.m !== 'kristal' && p.m !== 'kapi').map((p) => w.carp.ust(p, c.x, c.z, 0.1)).filter((y) => y > c.taban - 8 && y <= c.taban + a.tirman);
+    const l = w.carp.yakin(c.x, c.z, 0.1).filter((p) => p.oyuncu !== false && !p.engel && p.m !== 'kristal' && p.m !== 'kapi' && p.m !== 'kepenk').map((p) => w.carp.ust(p, c.x, c.z, 0.1)).filter((y) => y > c.taban - 8 && y <= c.taban + a.tirman);
     if (!l.length) { c.kopuk = true; continue; }
     let y = null; for (const q of l) if ((y === null || Math.abs(q - c.taban) < Math.abs(y - c.taban)) && !w.carp.dolu(c.x, c.z, 0.05, q + 0.1, q + 1)) y = q;
     if (y === null) y = c.taban; // katı yapının içi
@@ -214,7 +215,24 @@ const TUR = {
     if (a.vurdu) return; a.vurdu = true;
     for (const o of w.oyuncular.values()) if (o.canli && !o.tepe && o.no !== a.sahip && yatay(o, a) <= a.r + H.yaricap && Math.abs(o.h.y - a.y) <= a.yuk) w.etkiVer(o, 'sersem', a.sersem, {}, a);
   },
-  yavas(w, a) { if (a.yas < (a.kurulma || 0)) return; for (const o of w.oyuncular.values()) if (icinde(o, a)) w.etkiVer(o, 'yavas', a.kalinti || 0.25, { carpan: a.carpan, agir: true }, a); }, // zıplayan da yavaşlar
+  yavas(w,a) {
+    if (a.yas < (a.kurulma || 0)) return;
+    for (const o of w.oyuncular.values()) {
+      if (!icinde(o,a)) continue;
+      if (!a.agTuzagi) {
+        w.etkiVer(o,'yavas',a.kalinti || .25,{carpan:a.carpan,agir:true},a);
+        continue;
+      }
+      if (o.takim===a.takim || Math.abs(o.h.y-a.y)>.65 ||
+          !w.carp.goruyor([a.x,a.y+.2,a.z],[o.h.x,o.h.y+.4,o.h.z])) continue;
+      const e=w.etkiVer(o,'agKaybi',12,{alinan:0,temas:0},a);
+      if (!e || e.icerde) continue;
+      if (!e.temas) w.olay('agTetiklendi',{sahip:a.sahip,x:a.x,z:a.z});
+      e.icerde=true;
+      e.temas+=ADIM;
+      w.etkiVer(o,'yavas',.06,{anahtar:'ag',carpan:Math.max(a.carpan,1-e.temas*.25),agir:true},a);
+    }
+  },
   agit(w, a) { // ses gibi yayılır: duvar korumaz, yalnız düşmanı etkiler
     for (const o of w.oyuncular.values()) {
       const h = o.h; // gövdenin merkeze en yakın yeri
@@ -260,7 +278,7 @@ export function alanlarAdim(w) {
       if (a.tur === 'tehlike' || a.gecikmeli) w.olay('isinBasladi', { alan: a.no, tur: a.tur });
     }
     a.yas += ADIM;
-    if (a.yas > a.sure + 1e-6) alanBitir(w, a); else TUR[a.tur](w, a);
+    if (!a.agTuzagi && a.yas > a.sure + 1e-6) alanBitir(w, a); else TUR[a.tur](w, a);
   }
   w.alanlar = w.alanlar.filter((a) => !a.bitti);
 }

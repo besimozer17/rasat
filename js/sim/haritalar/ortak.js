@@ -2,6 +2,7 @@
 // haritaKur(veri) -> veri + { yerAdi, bariyerParcalari, kemerProfili, catiEngelleri, carpismaParcalari }. Yeni harita yalnız veri dosyasıdır.
 import { kutu, rampa, silindir, prizma } from '../carpisma.js';
 import { balkonParcalari } from './balkon.js';
+import { kapiParcalari } from './kepenk.js';
 
 export const TAVAN = 30; // görünmez engellerin üst sınırı (hiçbir yetenek buraya çıkaramaz)
 const USTE_CIKILMAZ = 3.3; // siper bundan yüksekse üstüne çıkılmaz (yetenek/harita-bagla.js USTE_PAY ile aynı sınır)
@@ -13,7 +14,7 @@ export function kemerProfili(k) { // açıklığın yarı genişliği ve tepe y�
 }
 
 export function haritaKur(veri) {
-  const { ZEMINLER, MERDIVENLER, YAPILAR, KEMERLER, SIPERLER, KORKULUKLAR, BARIYERLER, YERLER, KULE = null, CARDAK = null, REVAKLAR = [], ORTULER = [], KOSELER = [], BALKONLAR = [] } = veri;
+  const { ZEMINLER, MERDIVENLER, YAPILAR, KEMERLER, SIPERLER, KORKULUKLAR, BARIYERLER, YERLER, KULE = null, CARDAK = null, REVAKLAR = [], ORTULER = [], KOSELER = [], BALKONLAR = [], KAPILAR = [] } = veri;
   const yerAdi = (x, z) => (YERLER.find(([, a, b, c, d]) => x >= a && x <= b && z >= c && z <= d) || [''])[0];
   const bariyerParcalari = () => BARIYERLER.map((b) => kutu(b.x0, b.x1, b.y - 1, TAVAN, b.z0, b.z1, { engel: true, mermi: false, bariyer: b.taraf }));
 
@@ -65,6 +66,7 @@ export function haritaKur(veri) {
     for (const o of ORTULER) p.push(kutu(o.x0, o.x1, o.y, o.ust, o.z0, o.z1, { m: 'ahsap' }));
     if (CARDAK) { const c = CARDAK; for (const x of [c.x0, c.x1]) for (const z of [c.z0, c.z1]) p.push(silindir(x, z, c.r, c.y, c.y + c.h, { m: 'ahsap' })); }
     for (const b of BALKONLAR) p.push(...balkonParcalari(b));
+    for (const k of KAPILAR) p.push(...kapiParcalari(k, TAVAN)); // yalnız üstteki kasa; levha oyunda iner çıkar (sim/kapi.js)
     for (const k of KORKULUKLAR) {
       p.push(kutu(k.x0, k.x1, k.y - 1, k.y + k.h, k.z0, k.z1, { m: 'tas' }));
       p.push(kutu(k.x0 - 0.3, k.x1 + 0.3, k.y + k.h - 0.5, 30, k.z0, k.z1, { engel: true, mermi: false }));
@@ -72,5 +74,5 @@ export function haritaKur(veri) {
     return p;
   }
 
-  return Object.freeze({ ...veri, TAVAN, KULE, CARDAK, REVAKLAR, ORTULER, KOSELER, BALKONLAR, yerAdi, bariyerParcalari, kemerProfili, catiEngelleri, carpismaParcalari });
+  return Object.freeze({ ...veri, TAVAN, KULE, CARDAK, REVAKLAR, ORTULER, KOSELER, BALKONLAR, KAPILAR, yerAdi, bariyerParcalari, kemerProfili, catiEngelleri, carpismaParcalari });
 }

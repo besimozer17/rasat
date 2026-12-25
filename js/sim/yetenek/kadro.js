@@ -49,7 +49,7 @@ export const YETENEKLER = {
   roketatar: {
     ad: 'Barut Topu', tur: 'roketatar', ulti: 8, kusanma: 0.55, atma: 0.03, toparlanma: 0.35, kusanincaHarca: true, pencere: 10, geriTepme: 8,
     mermi: { hiz: 38, cekim: 0, r: 0.15, temas: 'patla', omur: 6, oyuncuyaCarpar: true },
-    patlama: { r: 7, ic: 4, hasar: [30, 150], nesne: 10, kendine: 0.35, oldurmez: true, dosta: 0, itme: 16, itmeTam: 3.5, tusPay: 0.6, itmeBaskasi: 0.6, azamiDikey: 14.5 }, // yere vurunca sahibini ~7 m fırlatır; canını alır ama öldürmez
+    patlama: { r: 9, ic: 5, hasar: [30, 150], nesne: 10, kendine: 0.35, oldurmez: true, dosta: 0, itme: 16, itmeR: 11, itmeTam: 5, dikeyPay: 0.75, tusPay: 0.6, itmeBaskasi: 0.6, azamiDikey: 14.5 }, // yere vurunca sahibini ~7 m fırlatır; 5 m öteye sıkınca da havaya kaldırır (dikeyPay); canını alır ama öldürmez
   },
   parcaliBomba: {
     ad: 'Parçalı Çekirdek', tur: 'firlat', son: 'parcali', hak: 1, oldurme: 2, fiyat: 250, kusanma: 0.45, atma: 0.04, toparlanma: 0.45,
@@ -140,7 +140,7 @@ export const YETENEKLER = {
   cekimCekirdegi: {
     ad: 'Girdap', tur: 'yonluCekirdek', son: 'cekim', aninda: true, hak: 1, oldurme: 2, fiyat: 250, toparlanma: 0.35,
     bekle: 8, hiz: 18, hazirlik: 0.8, omur: 3, mermi: { cekim: 0, r: 0.15, temas: 'patla', kavis: { kip: 'tut', donus: 5 } }, // değdiği yerde durur, sonra çeker
-    cekim: { r: 6, hiz: 13, sure: 0.6, carpmaHiz: 3, sersem: 3.5 },
+    cekim: { r: 6, hiz: 13, sure: 0.75, carpmaHiz: 3, sersem: 3.5 },
   },
   havayaKaldirma: {
     ad: 'Askı Küresi', tur: 'havayaKaldirma', son: 'kaldir', aninda: true, ulti: 8, toparlanma: 0.5,
@@ -287,6 +287,10 @@ export const YETENEKLER = {
     // enAz: takılan yer gözden en az bu kadar yukarıda · azami: en uzun asılma
     pay: 1.2, acik: 0.6, sarma: [4, 11, 20], ivme: 7, azamiHiz: 16, kalkis: 3.2, dolanma: 3, // pay: kordonun gövdede tutulduğu yükseklik · acik: en altta ayak yerden bu kadar yukarıda · sarma: [ilk, en çok] m/sn, artışı · dolanma: en çok köşe
   },
+  koza: {
+    ad:'İpek Koza', tur:'koza', ulti:8, kusanma:.74, toparlanma:1, haritadan:true, menzil:60,
+    alan:{r:9, gecikme:1, sure:12.2, tut:12, hiz:36, kalin:.52, koza:true}
+  },
   dolama: {
     ad: 'Dolama', tur: 'dolama', ulti: 7, kusanma: 0.45, atma: 0.1, toparlanma: 0.5,
     alan: { r: 12, gecikme: 0.35, hiz: 36, tut: 3.5, yuk: 4, kalin: 0.14, saglam: 3 }, // gecikme: makara saplanır · yuk: kat farkı · kalin: kordonun vurulma yarıçapı · saglam: kaç mermide kopar (bıçak ve patlama hemen keser)
@@ -384,6 +388,20 @@ export const PASIFLER = {
 
 // Dağıtım (24.12, kullanıcı kararı; 23.12'deki karışık dağıtımın yerine): her karakterin dört yeteneği esinlendiği setle aynı işi yapar, ad ve görünüş bizimdir.
 // C ve Q krediyle, E imza (ilk hakkı bedava), X puanla.
+
+YETENEKLER.agCekisi = {
+  ...YETENEKLER.sarkac, ad:'Ağ Çekişi', cekis:23, sarma:[9,15,25], enAz:.7
+};
+YETENEKLER.agDugumu = {
+  ...YETENEKLER.dugum, ad:'Ağ Düğümü',
+  alan:{...YETENEKLER.dugum.alan,r:3.5,gecikme:.3,tut:2.25}
+};
+YETENEKLER.agTuzagi = {
+  ...YETENEKLER.yavaslatma, ad:'Ağ Tuzağı', hiz:[11,3],
+  alan:{r:2.8,carpan:.35,kurulma:.55,agTuzagi:true}
+};
+PASIFLER.tavanAgi = {...PASIFLER.gerginIp, ad:'Tavan Ağı', sure:4, tavan:true};
+
 export const KARAKTERLER = {
   poyraz: { ad: 'Poyraz', rol: 'Hava hareketliliği', pasif: 'suzulme', C: 'kavisliDuman', Q: 'dikeySicrama', E: 'atilma', X: 'enerjiBicaklari' },
   kor: { ad: 'Kor', rol: 'Ateş ve parlama', pasif: 'atesIyilesme', C: 'atesDuvari', Q: 'atesKuresi', E: 'kavisliFlas', X: 'geriDonus' },
@@ -401,7 +419,7 @@ export const KARAKTERLER = {
   yildiray: { ad: 'Yıldıray', rol: 'Yıldırım öncüsü', pasif: 'yuk', C: 'yildirimTopu', Q: 'gokInisi', E: 'simsekAdimi', X: 'firtina' },
   sarkac: { ad: 'Sarkaç', rol: 'Kordon ustası', pasif: 'gerginIp', C: 'dugum', Q: 'gergi', E: 'sarkac', X: 'dolama' },
   tunc: { ad: 'Tunç', rol: 'Buhar öncüsü', pasif: 'derinYanki', C: 'buharPuskurtme', Q: 'korSiseleri', E: 'kazanKalkisi', X: 'basincTopu' },
-  siper: { ad: 'Siper', rol: 'Kapı öncüsü', pasif: 'agirAdim', C: 'esikTasi', Q: 'kapiHamlesi', E: 'kapiKaldir', X: 'toplan' },
+  siper: { ad: 'Siper', rol: 'Ağ avcısı', pasif: 'tavanAgi', C: 'agTuzagi', Q: 'agDugumu', E: 'agCekisi', X: 'koza' },
   ebru: { ad: 'Ebru', rol: 'Boya ustası', pasif: 'sezgi', C: 'boyaBagi', Q: 'boyaDamlasi', E: 'boyaSuzulus', X: 'gerceklikKirilmasi' },
   fener: { ad: 'Fener', rol: 'Işık öncüsü', pasif: 'tarama', C: 'kirikIsik', Q: 'itisHuzmesi', E: 'mercekKur', X: 'fenerTaramasi' },
 };

@@ -27,6 +27,7 @@ import { basincAdim, basincBaslat, korGudum, korSac } from './tunc.js';
 import { esikKur, esikYeri, hamleBasla, takimGozu, topla } from './siper.js';
 import { damlaAdim, damlaHizi, damlaMermisi, damlaPatla, lekeYeri, perdeMermi } from './ebru.js';
 import { huzmeVerisi, isinAdim, kirikAt, mercekSigar, mercekTopla, taramaBaslat } from './fener.js';
+import { dugmeNesneleri, kapiBas, kapiBul } from '../kapi.js';
 import { birim, derece, fark, ileri, sinirla, uzaklik, yatayDon } from './vektor.js';
 
 // --- ortak yardımcılar
@@ -206,6 +207,13 @@ const H = {
     at: harcaVe((w, o, s, t) => {
       const { sure, uzunluk, ...ek } = t.alan, { x, y, z } = o.h;
       alanKur(w, o, s, 'atesDuvari', { x, y, z, r: uzunluk, sure, noktalar: [], son: {}, ...ek, cekirdek: { x, y, z, yaw: o.yaw, kalan: uzunluk, birikim: 0, kopuk: false, birakildi: false } });
+    }),
+  },
+  koza: {
+    denetle: haritaNoktasiIle,
+    at: harcaVe((w,o,s,t,i)=>{
+      const [x,y,z]=i.nokta;
+      alanKur(w,o,s,'dolama',{x,y,z,...t.alan,gecikmeli:true,yol:0,baglar:[],degen:[]});
     }),
   },
   yorungeSaldirisi: {
@@ -507,7 +515,7 @@ export function iptalEt(w, o, s, t) { // yalnız henüz atılmamış yetenek ipt
 export const YAKIN_ALMA = 1.9;
 export function uzaktanHedef(w, o) {
   const p = o.set.pasif, g = goz(o), v = bakis(o); let en = null, enAci = Infinity, uzak = false; if (p?.id !== 'uzaktanAlma' || !o.canli) return { neden: RET.hazir };
-  for (const n of w.nesneler) {
+  for (const n of alinabilir(w)) {
     if (!p.turler.includes(n.tur) || (n.takim != null && n.takim !== o.takim)) continue; if (n.tur === 'silah' && Math.hypot(n.x - o.h.x, n.z - o.h.z) <= YAKIN_ALMA && Math.abs(n.y - o.h.y) <= 1.5) continue;
     const u = uzaklik(g, [n.x, n.y, n.z]), aci = Math.min(...[0, 0.35].map((k) => derece(birim(fark([n.x, n.y + k, n.z], g)), v))); if (aci > p.koni + Math.atan2(0.5, u) * 180 / Math.PI || aci >= enAci) continue;
     if (!PARCA_GOR.some((k) => w.carp.goruyor(g, [n.x, n.y + k, n.z]))) continue; // önündeki alçak engel ya da zemin kıvrımı kesmesin
@@ -515,6 +523,7 @@ export function uzaktanHedef(w, o) {
   }
   return en ? { hedef: en } : { neden: uzak ? RET.uzak : RET.hedef };
 }
+const alinabilir = (w) => (w.kapilar?.length ? [...w.nesneler, ...dugmeNesneleri(w)] : w.nesneler); // kapı düğmeleri de uzaktan basılır
 const PARCA_GOR = [0, 0.4, 0.9];
 function uzaktanAl(w, o) {
   const p = o.set.pasif; if (p?.id !== 'uzaktanAlma' || o.uzakIs || kisit(o).yetenekKilidi) return RET.hazir;
@@ -524,8 +533,8 @@ function uzaktanAl(w, o) {
 }
 function uzakElAdim(w, o) { // çekiş sürerken ölürse ya da nesne başkasınca alınırsa boşa gider; bekleme de başlamaz
   const u = o.uzakIs; if (!u) return; if (!o.canli) { o.uzakIs = null; return; } if ((u.kalan -= ADIM) > 1e-9) return;
-  o.uzakIs = null; if (!w.nesneler.some((n) => n.no === u.n.no)) { o.uzakEl = 0; return; }
-  w.olay('nesneAlindi', { oyuncu: o.no, nesne: u.n.no, tur: u.n.tur }); w.nesneAl?.(o, u.n);
+  o.uzakIs = null; if (!alinabilir(w).some((n) => n.no === u.n.no)) { o.uzakEl = 0; return; }
+  w.olay('nesneAlindi', { oyuncu: o.no, nesne: u.n.no, tur: u.n.tur }); if (u.n.tur === 'salter') { kapiBas(w, kapiBul(w, u.n.kapi), u.n.dugme, true); return; } w.nesneAl?.(o, u.n);
 }
 
 // --- yuva saatleri

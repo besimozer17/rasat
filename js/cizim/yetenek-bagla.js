@@ -116,7 +116,9 @@ const ATES_EFEKT = { yakiciBomba: 'maresal_q', atesKuresi: 'kor_q' }, UCUS_YETEN
 export class YetenekBagi {
   // o: {sahne: THREE.Scene, r, kam, dunya: () => YetenekDunyasi, ben: 1, ajan: {kopyaEkle, kopyaSil}}
   constructor(o) { Object.assign(this, o); this.atis = new Map(); this.ucus = new Map(); this.gudum = new Map(); /* mermi -> {no, yuva, kip, yan: bekliyor, bas, kayma} */ this.alan = new Map(); this.kisi = new Map(); this.robot = new Map(); this.ruh = new Map(); this.sutun = []; yefekt.bagla(this.sahne, this.r, this.kam); yefekt.ses = yses; this.f = 0; this.tep = 0; this.tepZ = 0; this.on = new Onizleme(this.sahne); this.geriB = new GeriBildirim({ dunya: this.dunya, ben: this.ben, cal: (tip, guc = 0.8) => yses.cal(tip, null, null, { guc }) }); }
-  temizle() { this.geriB.temizle(); this.on.gizle(); this.tep = this.tepZ = 0; yefekt.temizle(); for (const m of [this.atis, this.ucus, this.gudum, this.alan, this.kisi, this.robot, this.ruh]) m.clear(); this.sutun.length = 0; this.dur = null; }
+  temizle() {
+    for (const e of [...this.alan.values(),...this.kisi.values()]) if(e.agOrgu) e.durdur();
+    this.geriB.temizle(); this.on.gizle(); this.tep = this.tepZ = 0; yefekt.temizle(); for (const m of [this.atis, this.ucus, this.gudum, this.alan, this.kisi, this.robot, this.ruh]) m.clear(); this.sutun.length = 0; this.dur = null; }
   kar(no) { return this.dunya().oyuncu(no)?.karakter || 'poyraz'; }
   takim(no) { return this.dunya().oyuncu(no)?.takim === this.dunya().oyuncu(this.ben)?.takim ? 'dost' : 'dusman'; }
   yuva(ornek, no) { const a = this.atis.get(ornek); return a ? a.yuva.toLowerCase() : null; }
@@ -192,7 +194,31 @@ export class YetenekBagi {
     else this.oynat(kar + '_patlat', no, { hedef: z, r: o.r, guc: o.tur === 'parcaliBomba' ? 0.9 : 1 });
   }
 
+  agOrgu(p,r,koza=false) {
+    const noktalar=[];
+    function nokta(i,j){
+      const a=i*Math.PI/8+j*.12, t=j/16;
+      const yaricap=koza ? .56*Math.sin(Math.PI*t)**.48 : r*t;
+      return [Math.cos(a)*yaricap,koza ? t*2 : .035,Math.sin(a)*yaricap];
+    }
+    for(let i=0;i<16;i++) for(let j=0;j<16;j++){
+      noktalar.push(...nokta(i,j),...nokta(i,j+1));
+      if(koza || j%3===0) noktalar.push(...nokta(i,j+1),...nokta(i+1,j+1));
+    }
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(noktalar,3));
+    const m=new THREE.LineBasicMaterial({color:koza?0xffcbee:0x69ffe0});
+    const l=new THREE.LineSegments(g,m);
+    l.position.set(...p); this.sahne.add(l);
+    const durdur=()=>{ l.removeFromParent(); g.dispose(); m.dispose(); };
+    return {agOrgu:true,durdur,bitir:durdur,l};
+  }
   alanOlustu(o) {
+    if(o.agTuzagi) {
+      this.alan.get(o.alan)?.durdur();
+      this.alan.set(o.alan,this.agOrgu([o.x,o.y,o.z],o.r));
+      return;
+    }
     const no = o.sahip, kar = this.kar(no), p = [o.x, o.y, o.z], sec = { hedef: p, sure: o.sure, tohum: o.tohum % 1e6, p: { r: o.r } }; let e = null; if (o.tur === 'duman') sec.kisiler = () => [...(this.dunya().oyuncular?.values?.() || [])].filter((q) => q.canli && q.no !== this.ben && q.h).map((q) => [q.no, q.h.x, q.h.y, q.h.z]);
     switch (o.tur) {
       case 'duman': { const y = kar === 'esik' ? 'esik_e' : kar === 'maresal' ? 'maresal_e' : kar === 'tutsu' ? 'tutsu_e' : 'poyraz_c'; const zy = this.yer(o.x, o.y, o.z); if (kar === 'maresal') sec.ust = this.tepe(o.x, o.y, o.z); sec.by = Math.min(o.y - zy, o.r * 0.9); sec.hedef = [o.x, o.y - sec.by, o.z]; // çember ve hale zeminde, gövde sim'in merkezinde
@@ -390,7 +416,8 @@ export class YetenekBagi {
       this.bagli('ip' + o.no, ip, () => { const y = { v: ip }; const e = this.oynat('sarkac_e', o.no, { izle: this.izleyici(o.no), kendi: ben, sure: 1e5, el: () => this.el(o), ip: () => (y.v ? { a: this.el(o), ...y.v } : null) }); e.ipYaz = (q) => { y.v = q; }; return e; }, (e) => e.ipYaz(ip));
       this.bagli('as' + o.no, d && o.canli, () => this.oynat('sarkac_p', o.no, { izle: this.izleyici(o.no), sure: 1e5, kendi: ben, el: (i) => this.el(o, i ? -1 : 1, 0.34, 0.45), duvar: { nx: d.nx, nz: d.nz } }));
       this.bagli('dg' + o.no, g, () => this.oynat('sarkac_bag', o.no, { izle: this.izleyici(o.no), sure: 1e5, ayak: true, kendi: ben }));
-      this.bagli('dl' + o.no, b, () => { const uc = [b.x, b.y - 0.75, b.z]; return this.oynat('sarkac_bag', o.no, { izle: this.izleyici(o.no), sure: 1e5, kendi: ben, bag: () => bagUclari({ x: uc[0], y: uc[1], z: uc[2] }, o.h) }); });
+      this.bagli('koza'+o.no,b?.koza && !ben,()=>this.agOrgu([o.h.x,o.h.y,o.h.z],.56,true),e=>e.l.position.set(o.h.x,o.h.y,o.h.z));
+      this.bagli('dl' + o.no, b && !b.koza, () => { const uc = [b.x, b.y - 0.75, b.z]; return this.oynat('sarkac_bag', o.no, { izle: this.izleyici(o.no), sure: 1e5, kendi: ben, bag: () => bagUclari({ x: uc[0], y: uc[1], z: uc[2] }, o.h) }); });
     }
   }
   bagli(ad, var_, kur, her) { const e = this.kisi.get(ad); if (var_ && (!e || e.bitti)) this.kisi.set(ad, kur()); else if (e) { her?.(e); if (!var_) this.birak(ad); } }

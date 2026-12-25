@@ -149,7 +149,9 @@ export class Raunt {
   etkilesim(no) { return this.islemTuru(this.kayit.get(no)); }
 
   once(girdiler = new Map()) {
-    const cikti = new Map();
+    const cikti = new Map(), s = this.spike, yerde = s?.durum === 'yerde' && (this.evre === EVRE.ALIM || this.evre === EVRE.OYUN), eski = this.w.nesneler || []; // yerdeki Nova'yı saldıranın Vektör'ü uzaktan çekebilir (kurmaz, çözmez)
+    if (yerde || eski.some((n) => n.tur === 'bomba')) { this.w.nesneler = eski.filter((n) => n.tur !== 'bomba'); if (yerde) this.w.nesneler.push({ no: 'nova', tur: 'bomba', x: s.x, y: s.y + 0.1, z: s.z, takim: this.saldiran }); }
+    this.w.nova = s && (s.durum === 'yerde' || s.durum === 'kurulu') ? { x: s.x, y: s.y, z: s.z } : null; // üstüne düğmeli kapı kapanmaz (kapi.js)
     for (const k of this.kayit.values()) {
       const g = k.ham = girdiler.get(k.no) || k.ham; let d = g.d; // girdi gelmediyse süzülmemiş sonuncusu sürer
       if (!(d & D.kullan)) { k.maske = false; k.tur = null; } else if ((k.tur = this.islemTuru(k))) { k.maske = true; d &= SERBEST; if (k.tur !== 'kure') d |= D.comel; /* kurarken ve çözerken kendiliğinden çömelir; bitince / bırakınca kendi Ctrl'si geçerlidir */ }
@@ -164,6 +166,7 @@ export class Raunt {
   sonra(dunyaOlaylari = []) {
     if (this.evre === null || this.evre === EVRE.BITTI) return this.bosalt();
     this.lesleriIsle(dunyaOlaylari); this.olumleriIsle();
+    for (const e of dunyaOlaylari) if (e.tip === 'nesneAlindi' && e.tur === 'bomba' && this.spike.durum === 'yerde') { const k = this.kayit.get(e.oyuncu); if (k?.o.canli && k.o.takim === this.saldiran) this.spikeVer(k); }
     if (this.evre === EVRE.ALIM) {
       for (const k of this.kayit.values()) alimAdim(k.hesap, ADIM);
       this.spikeAlma(); if (--this.kalan <= 0) this.oyunBasla();

@@ -78,14 +78,12 @@ export const YET = {
     x: { sure: 0.9, z: { kusan: [[0, 'ebrTarAl', 14], [0.22, 'ebrTarTut', 8]], at: [[-0.2, 'ebrTarKaldir', 20], [0, 'ebrTarCek', 17], [0.26, 'ebrTarBit', 12], [0.62, 'ebrTarIn', 10]] } },
   },
   siper: {
-    // Kanadı iki kulpundan tartar, göğsüne kaldırır, bütün ağırlığıyla yere vurur, itip bırakır
-    c: { sure: 0.6, z: { kusan: [[0, 'sipTut', 13], [0.26, 'sipTart', 8]], at: [[-0.28, 'sipKaldir', 20], [-0.08, 'sipVur', 34], [0.12, 'sipBirak', 12]] } },
-    // Kapının arkasına çöküp omzunu dayar, koşarken bütün bedeni öne yıkılır; durunca ayağını basıp dikilir
-    q: { sure: 0.45, z: { kusan: [[0, 'sipGer', 16]], at: [[-0.44, 'sipGer', 15], [-0.06, 'sipKos', 30]], etkin: [[0, 'sipKos', 26]], topluAt: [[-0.05, 'sipDayan', 30], [0.16, 'sipIndir', 12]] } },
-    // Kanadı sol eliyle aşağıdan yukarı çekip önüne diker, sağ elindeki tabancayı parmaklığın arasından uzatır; indirirken yana savurur
-    e: { sure: 0.32, z: { kusan: [[0, 'sipAlT', 22]], at: [[-0.05, 'sipDurT', 22]], etkin: [[0, 'sipAlT', 30], [0.09, 'sipDurT', 20]], topluAt: [[-0.05, 'sipIndirT', 18]] } },
-    // Kapıyı sol eliyle dik tutup yumruğuyla üç kez çalar, sonra yumruğunu kaldırıp çağırır
-    x: { sure: 0.8, z: { kusan: [[0, 'sipCalKal', 14]], at: [[-0.45, 'sipCalKal', 24], [-0.33, 'sipCalVur', 40], [-0.24, 'sipCalKal', 32], [-0.15, 'sipCalVur', 42], [-0.07, 'sipCalKal', 34], [0, 'sipCalVur', 44], [0.14, 'sipCagir', 15], [0.52, 'sipIndir1', 10]] } },
+    c: { sure: 0.5, z: { kusan: [[0, 'sarMakTut', 15], [0.2, 'sarMakCevir', 9]], at: [[-0.06, 'sarMakGer', 32], [0, 'sarMakAt', 30], [0.18, 'sarMakSon', 11]] } },
+    q: { sure: 0.5, z: { kusan: [[0, 'sarMakTut', 15], [0.2, 'sarMakCevir', 9]], at: [[-0.06, 'sarMakGer', 32], [0, 'sarMakAt', 30], [0.18, 'sarMakSon', 11]] } },
+    e: { sure: 0.3, z: { kusan: [[0, 'sarAsilUzan', 30]], etkin: [[0, 'sarAsilUzan', 34], [0.1, 'sarAsil', 13]] } },
+    // Makarayı önünde döndürüp yere vurur, kollarını kordonlarla birlikte savurup açar
+    x: { sure: 0.95, z: { kusan: [[0, 'sarDolTut', 14], [0.22, 'sarDolCevir', 10]], at: [[-0.12, 'sarDolKaldir', 26], [0, 'sarDolVur', 32], [0.16, 'sarDolSavur', 18], [0.5, 'sarDolSon', 9]] } },
+    pasif: { sure: 0.3, z: { kusan: [[0, 'sarDuvar', 26]], etkin: [[0, 'sarDuvar', 26]] } },
   },
   tutsu: {
     // Uzaktaki dumanı parmaklarıyla sarıp dudağına çeker, içine alıp avucunu göğsüne basar

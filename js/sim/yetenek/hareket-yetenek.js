@@ -66,6 +66,7 @@ export function patlamaItmesi(o, p, r, guc, azamiDikey = Infinity, tam = 0, tusP
   if (tusPay) o.hy.kalkis ??= o.h.y; // kendi patlaması / çapasıyla kazandığı yükseklik düşme hasarına sayılmaz, yalnız kalktığı yerden aşağısı sayılır
   if (tusPay && tus && (!o.h.yerde || b[1] > 0.5)) { // havadayken kendi çantan: açı ne kadar yatay / dikey gideceğini, basılı yön tuşu hangi yöne gideceğini belirler
     const y = tusYonu(o.g.d, o.yaw), h = Math.hypot(b[0], b[2]) || 1e-6, q = [b[0] / h * (1 - tusPay) + y[0] * tusPay, b[2] / h * (1 - tusPay) + y[1] * tusPay], n = Math.hypot(...q) || 1, H2 = Math.min(u < 1.6 ? 0.85 : 1, Math.max(h, 0.45)); // yeni bırakılan çanta daha göz hizasındayken de aşağı itmez
+    if (!o.h.yerde) { const d = o.h, V = Math.hypot(d.vx, d.vz), c = V > 1e-6 ? sinirla((d.vx * y[0] + d.vz * y[1]) / V, -1, 1) : 1, k = V * (1 - DONUS_KAYIP * Math.acos(c) / Math.PI) * f; d.vx = d.vx * (1 - f) + y[0] * k; d.vz = d.vz * (1 - f) + y[1] * k; } // eldeki hız da istenen yöne döner: havada arkanı dönüp bırakınca eski hız geri çekmez
     b = [q[0] / n * H2, (u < 1.6 ? 1 : Math.sign(b[1] || 1)) * Math.sqrt(1 - Math.min(1, H2 * H2)), q[1] / n * H2];
   }
   if (b[1] < dikeyPay && p[1] < o.h.y + boy(o.h)) { const h = Math.hypot(b[0], b[2]) || 1, k = Math.sqrt(1 - dikeyPay ** 2) / h; b = [b[0] * k, dikeyPay, b[2] * k]; } // yandaki ya da uzaktaki çanta da havaya kaldırır
@@ -89,10 +90,10 @@ export function atilmaBasla(o, dugme, t) {
 
 // cikis: tepeye varış süresi (sn). Sert fırlar, tepeye yakın hızla yavaşlar; düşüş olağan yerçekimiyledir.
 const CIKIS = 0.6, UCUS_CEKIM = 0.6;
-const DUMEN = 4.2, DUMEN_ACI = 2.2; // rad/sn · rad: kendi patlamasıyla / çapasıyla uçarken hız, basılı tuş + bakış yönüne HIZ KAYBETMEDEN döner; bundan geniş açı frendir (S ile durma)
+const DUMEN = 6, DUMEN_ACI = 2.2, DONUS_KAYIP = 0.2; // rad/sn · rad: kendi patlamasıyla / çapasıyla uçarken hız, basılı tuş + bakış yönüne HIZ KAYBETMEDEN döner; S ile bundan geniş açı frendir (durma) · DONUS_KAYIP: havada patlatınca tam arkaya dönen hızın yitirdiği pay
 function ucusDumeni(d, g, yaw, taban) {
   if (!(g.d & (D.ileri | D.geri | D.sag | D.sol))) return; const v = Math.hypot(d.vx, d.vz); if (v <= taban) return;
-  const y = tusYonu(g.d, yaw), a = Math.atan2(d.vz * y[0] - d.vx * y[1], d.vx * y[0] + d.vz * y[1]); if (Math.abs(a) > DUMEN_ACI) return;
+  const y = tusYonu(g.d, yaw), a = Math.atan2(d.vz * y[0] - d.vx * y[1], d.vx * y[0] + d.vz * y[1]); if (g.d & D.geri && Math.abs(a) > DUMEN_ACI) return;
   const k = -sinirla(a, -DUMEN * ADIM, DUMEN * ADIM), s = Math.sin(k), c = Math.cos(k), x = d.vx; d.vx = x * c - d.vz * s; d.vz = x * s + d.vz * c;
 }
 export function dikeySicra(o, yukseklik, cikis = CIKIS) {

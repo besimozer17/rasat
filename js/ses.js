@@ -8,7 +8,7 @@ import { SesHavuzu, aciklik, duzey, engelDuzeyi, engelPayi, kategori, tizlik, ya
 import { SILAHLAR } from './sim/silah-veri.js';
 
 const VARSAYILAN = { ana: 0.8, efekt: 0.9, ayak: 1, konusma: 0.8, ortam: 0.6, vurus: 0.9, hrtf: true };
-const KAT = [[/^adim_|^inis$|^zipla$/, 'ayak'], [/^nova/, 'nova'], [/^olum/, 'olum'], [/^kovan/, 'ufak'], [/^(savur|bicak|silahDus)/, 'el']]; // adından kategori
+const KAT = [[/^adim_|^inis$|^zipla$/, 'ayak'], [/^nova/, 'nova'], [/^kepenk(Bas|Red)$/, 'el'], [/^kepenk/, 'kepenk'], [/^olum/, 'olum'], [/^kovan/, 'ufak'], [/^(savur|bicak|silahDus)/, 'el']]; // adından kategori
 const GERI = /^(vur|kalp|kalkanKir|oldur|takimSil|hasar|olum$|tini_)/, ARA = /^(dugme|satin|geriSat|red|menuAc|kalkanTak|telsiz|raunt|evre|mac|sonSn|kureAl|imza_)/;
 const VURUS_YOL = 2; // sıkıştırıcının kendi yükseltmesinin karşılığı (ölçüm: IS_OZET vurus-hissi)
 const rast = (a) => 1 + (Math.random() * 2 - 1) * a, SAG = [];
@@ -68,7 +68,7 @@ export class Ses {
   }
   liste(l, o = {}) { for (const [ad, guc, gecikme] of l) this.cal(ad, { guc, gecikme, oyna: ad.startsWith('oldur') || ad === 'takimSil' ? 0 : 0.025, ...o }); }
   // Dünya noktasında. din: {x, y, z}; dunya.goruyor(a, b) varsa duvar arkası hesaplanır
-  yerBilgi(p, din, kat, dunya) { const a = [din.x, din.y, din.z], u = Math.hypot(p[0] - a[0], p[1] - a[1], p[2] - a[2]), e = dunya && u < kategori(kat).menzil ? engelPayi(a, p, (x, y) => dunya.goruyor(x, y)) : 0; return { u, e, d: duzey(kat, u) * engelDuzeyi(kat, e), lp: tizlik(kat, u, e), yer: u > 0.7 ? p : null }; }
+  yerBilgi(p, din, kat, dunya) { const a = [din.x, din.y, din.z], u = Math.hypot(p[0] - a[0], p[1] - a[1], p[2] - a[2]), e = (dunya = dunya && (this.duvarlar?.() || dunya)) && u < kategori(kat).menzil ? engelPayi(a, p, (x, y) => dunya.goruyor(x, y)) : 0; return { u, e, d: duzey(kat, u) * engelDuzeyi(kat, e), lp: tizlik(kat, u, e), yer: u > 0.7 ? p : null }; }
   yerde(ad, p, din, { guc = 1, perde = 1, oyna = 0.04, kat, gecikme = 0, kanal, atla = 0 } = {}, dunya) {
     if (!this.calisir) return SAG; kat ||= o_kat(ad); const q = this.yerBilgi(p, din, kat, dunya), k = kategori(kat); if (guc * q.d < 0.004) return SAG; const l = this.al(ad); if (!l) return SAG;
     return this.oynat({ tampon: this.cesit(ad, l), guc: guc * q.d, perde: perde * rast(oyna), lp: q.lp, yer: q.yer, kanal: this.kanali(ad, { kanal: kanal || (kat === 'ayak' ? 'ayak' : 'efekt') }), yanki: k.yanki * (1 + q.e * 0.6), onc: k.onc, gecikme, atla }) || SAG;

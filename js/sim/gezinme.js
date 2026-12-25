@@ -6,6 +6,7 @@
 import { HAREKET as H } from './ayar.js';
 import { Dunya } from './carpisma.js';
 import { YolIzgarasi } from './yol.js';
+import { kutuKeser } from './kapi.js';
 import * as ETKIN from './harita-veri.js';
 
 const KOK2 = Math.SQRT2;
@@ -58,10 +59,11 @@ export class Gezinme {
   yer(i) { const [x, z] = this.iz.konum(i); return [x, this.iz.y[i], z]; }
   yakinYer(x, z, y = null, azami = 4) { const i = this.yakinHucre(x, z, y, azami); return i < 0 ? null : this.yer(i); }
 
-  // engeller: [{x, z, r, ek}] ek: hücre başına metre cinsinden ek maliyet (ateş, duman, tıkalı yer, çekinilen bölge)
+  // engeller: [{x, z, r, ek}] ek: hücre başına metre cinsinden ek maliyet (ateş, duman, tıkalı yer, çekinilen bölge). kutu: [x0, x1, z0, z1] varsa daire yerine o (kapalı düğmeli kapı)
   engelleriYaz(l) {
     const { iz, nx, nz } = this;
     for (const o of l) {
+      if (o.kutu) { const [x0, x1, z0, z1] = o.kutu; for (let b = Math.max(1, Math.ceil((z0 - iz.z0) / iz.adim)); b <= Math.min(nz - 2, Math.floor((z1 - iz.z0) / iz.adim)); b++) for (let a = Math.max(1, Math.ceil((x0 - iz.x0) / iz.adim)); a <= Math.min(nx - 2, Math.floor((x1 - iz.x0) / iz.adim)); a++) { const i = a + b * nx; if (!this.ek[i]) this.ekli.push(i); this.ek[i] = Math.max(this.ek[i], o.ek); } continue; }
       const a0 = Math.max(1, Math.floor((o.x - o.r - iz.x0) / iz.adim)), a1 = Math.min(nx - 2, Math.ceil((o.x + o.r - iz.x0) / iz.adim));
       const b0 = Math.max(1, Math.floor((o.z - o.r - iz.z0) / iz.adim)), b1 = Math.min(nz - 2, Math.ceil((o.z + o.r - iz.z0) / iz.adim));
       for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) {
@@ -114,7 +116,7 @@ export class Gezinme {
   yumusat(l, engeller = []) {
     if (l.length < 3) return l;
     const kesen = (i, j) => engeller.some((o) => { // düz çizgi ek maliyetli alana girmesin
-      const [ax, az] = this.iz.konum(i), [bx, bz] = this.iz.konum(j), dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((o.x - ax) * dx + (o.z - az) * dz) / (dx * dx + dz * dz || 1)));
+      const [ax, az] = this.iz.konum(i), [bx, bz] = this.iz.konum(j); if (o.kutu) return kutuKeser(o.kutu, ax, az, bx, bz); const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((o.x - ax) * dx + (o.z - az) * dz) / (dx * dx + dz * dz || 1)));
       return Math.hypot(ax + dx * t - o.x, az + dz * t - o.z) < o.r;
     });
     const c = [l[0]]; let k = 0;

@@ -11,6 +11,13 @@ const can = (r, sn, f, k, parlak = 1) => birim(kipler(sn, [[f, 1, k], [f * 1.003
 // Kasklı baş sesi: uyumsuz, parlak metal; ilk 5 ms kırılma
 const cin = (r, sn, f, k) => birim(kipler(sn, [[f, 1, k], [f * 1.006, 0.5, k], [f * 1.483, 0.75, k * 1.25], [f * 1.94, 0.5, k * 1.6], [f * 2.57, 0.42, k * 2.3], [f * 0.47, 0.22, k * 2.2]], r));
 
+// Kepenk yolu, 1,5 sn. yon 1: iner (perde alçalır, sonda hızlanan takırtı), -1: kalkar (motor yüklenir, perde yükselir)
+const kepenkYol = (r, yon) => {
+  const sn = 1.56, x = bos(sn), f = yon > 0 ? (t) => 74 - 14 * t : (t) => 52 + 18 * t; ekle(x, birim(suz(ton(sn, f, 'testere'), 'lp', 420, 0.8)), 0, 0.5); ekle(x, birim(suz(gurultu(sn, r), 'bp', (t) => (yon > 0 ? 520 - 90 * t : 420 + 160 * t), 0.7)), 0, 0.42); ekle(x, surtunme(r, sn, 1900, 1.2, yon > 0 ? 1300 : 2500), 0, 0.2);
+  for (let i = 0, t = 0.03; t < sn - 0.14; i++) { const u = t / sn; ekle(x, tikirti(r, { f: (i % 2 ? 760 : 940) * o(r, 0.08), boy: 1.9, k: 46 }), t, 0.55 * (yon > 0 ? 0.7 + 0.5 * u : 1.05 - 0.3 * u)); if (i % 3 === 0) ekle(x, tok(0.1, 150, 84, 40), t, 0.5); t += (yon > 0 ? 0.088 - 0.03 * u : 0.074 + 0.014 * u) * o(r, 0.12); }
+  for (let i = 0; i < 900; i++) x[i] *= i / 900; return son(doyur(x, 1.3), 0.85, 0.07);
+};
+
 // --- vuruş geri bildirimi
 const VURUS = {
   vurGovde: [4, (r) => son(doyur(kat(0.13, [[nefes(r, 0.03, 'bp', 1900 * o(r, 0.1), 0.9, 0.0004, 150), 0, 1], [nefes(r, 0.1, 'lp', 800, 0.8, 0.001, 62), 0.002, 0.7], [tok(0.12, 340 * o(r, 0.05), 160, 46), 0, 0.6]]), 1.6), 0.85)],
@@ -101,6 +108,15 @@ const islem = (sn, f0, adim) => (r) => { // kurma boyunca süren iş sesi: sık 
   return son(x, 0.75, 0.08);
 };
 const NOVA = {
+  // düğmeli kapı (kepenk): düğme, 1,5 sn'lik iniş / kalkış (motor + zincir + dilim takırtısı), yere vuruş, sıkışma, ezilme, kırılma
+  kepenkBas: [2, (r) => son(kat(0.3, [[tikirti(r, { f: 1300, boy: 1.7, k: 60 }), 0, 1], [tok(0.12, 220, 110, 34), 0, 0.7], [tikirti(r, { f: 2100, boy: 1 }), 0.075, 0.5], [zarf(ton(0.18, 740), 0.004, 18), 0.05, 0.22]]), 0.8)],
+  kepenkRed: [1, (r) => son(kat(0.24, [[tikirti(r, { f: 800, boy: 1.7, k: 90, plastik: 0.6 }), 0, 1], [zarf(suz(ton(0.14, 140, 'testere'), 'lp', 800), 0.004, 24), 0.03, 0.6]]), 0.6)],
+  kepenkIn: [2, (r) => kepenkYol(r, 1)],
+  kepenkKalk: [2, (r) => kepenkYol(r, -1)],
+  kepenkVur: [2, (r) => { const x = bos(1.6); ekle(x, doyur(kat(0.7, [[tok(0.7, 150, 38, 7), 0, 1], [nefes(r, 0.4, 'lp', supur(2600, 200, 24), 0.7, 0.001, 14), 0, 0.8]]), 1.9), 0, 1); ekle(x, birim(kipler(1.5, [[118 * o(r, 0.03), 1, 4], [197, 0.7, 5], [331, 0.55, 6.5], [563, 0.4, 9], [921, 0.25, 13]], r)), 0, 0.55); for (let i = 0; i < 6; i++) ekle(x, tikirti(r, { f: 900 + r() * 900, boy: 1.6, k: 50 }), 0.03 + i * 0.045 * o(r, 0.4), 0.42 * 0.75 ** i); return son(x, 0.92, 0.3); }],
+  kepenkTak: [2, (r) => son(kat(0.8, [[doyur(tok(0.3, 190, 70, 16), 1.7), 0, 0.9], [cin(r, 0.6, 410 * o(r, 0.05), 11), 0, 0.5], [surtunme(r, 0.4, 1500, 1.4, 700), 0.03, 0.5], [tikirti(r, { f: 1000, boy: 1.8 }), 0.12, 0.6], [tikirti(r, { f: 1200, boy: 1.6 }), 0.2, 0.45]]), 0.9, 0.12)],
+  kepenkEz: [2, (r) => son(kat(0.9, [[birim(kipler(0.85, [[173 * o(r, 0.05), 1, 6], [291, 0.8, 8], [467, 0.6, 10], [1010, 0.3, 16]], r)), 0, 0.8], [doyur(tok(0.3, 210, 80, 18), 1.6), 0, 0.8], [zarf(suz(ton(0.5, (t) => 300 + 160 * Math.sin(t * 31), 'testere'), 'bp', 900, 1.6), 0.03, 8), 0.05, 0.35]]), 0.85, 0.15)],
+  kepenkKir: [1, (r) => { const x = bos(2.2); ekle(x, doyur(kat(0.8, [[tok(0.8, 170, 34, 6), 0, 1], [nefes(r, 0.6, 'lp', supur(5200, 240, 12), 0.7, 0.001, 8), 0, 0.95]]), 2), 0, 1); ekle(x, birim(kipler(1.8, [[141, 1, 3.6], [233, 0.8, 4.4], [389, 0.6, 5.6], [702, 0.4, 8]], r)), 0, 0.5); for (let i = 0; i < 11; i++) ekle(x, tikirti(r, { f: 700 + r() * 1500, boy: 1.9, k: 34, sn: 0.3 }), 0.12 + r() * 1.2, 0.5 * (1 - i / 16)); return son(x, 0.95, 0.4); }],
   novaBip: [1, (r) => son(kat(0.26, [[nefes(r, 0.01, 'hp', 3000, 0.7, 0.0002, 500), 0, 0.3], [can(r, 0.25, 1244, 19, 0.6), 0, 0.8], [tok(0.08, 240, 150, 50), 0, 0.4]]), 0.8)],
   novaKurSur: [1, islem(4, 165, 0.21)], 
   novaCozBas: [1, (r) => son(kat(1.25, [[tikirti(r, { f: 1700, boy: 1.6 }), 0, 0.9], [tok(0.25, 210, 90, 16), 0, 0.6], [tikirti(r, { f: 2700, boy: 1 }), 0.16, 0.6], [tikirti(r, { f: 3100, boy: 1 }), 0.3, 0.6], [zarf(suz(ton(0.8, supur(330, 990, 2.2), 'ucgen'), 'lp', 2600), 0.02, 3.4), 0.12, 0.45], [can(r, 0.8, 988, 6, 0.6), 0.42, 0.55]]), 0.9)], // çözme başlangıcı: bir kez çalar; sürerken de bırakılınca da başka ses yok

@@ -20,7 +20,7 @@ import { ileri, nokta, sinirla, uzaklik } from './vektor.js';
 
 const YON = D.ileri | D.geri | D.sol | D.sag, UCUS_TAVAN = 25; // m: bırakınca en çok bu yüksekliğe fırlar (görünmez duvarlar 30 m'de biter)
 export const sarkacTanimi = (o) => (o?.set?.E?.tur === 'sarkac' ? o.set.E : null);
-export const gerginTanimi = (o) => (o?.set?.pasif?.id === 'gerginIp' ? o.set.pasif : null);
+export const gerginTanimi = (o) => (o?.set?.pasif?.tavan || o?.set?.pasif?.id === 'gerginIp' ? o.set.pasif : null);
 export const sallaniyor = (o) => !!o?.hy?.ip?.a;
 export const asili = (o) => !!o?.hy?.ip?.b;
 
@@ -29,7 +29,7 @@ const DENE = [0, 0.1, -0.1, 0.2, -0.2, 0.32, -0.32]; // rad
 export function bagYeri(o, yaw, pitch, dunya, t = sarkacTanimi(o)) {
   const c = dunya.carp || dunya, d = o.h, G = [d.x, gozY(d), d.z];
   for (const ek of DENE) {
-    const v = yon(yaw, Math.min(1.5, pitch + ek)), s = c.isin(...G, ...v, t.menzil); if (!s || s.ny > 0.6 || s.t < 2) continue;
+    const v = yon(yaw, Math.min(1.5, pitch + ek)), s = c.isin(...G, ...v, t.menzil); if (!s || s.ny > 0.6 || s.t < (o.set?.pasif?.tavan ? .8 : 2)) continue;
     const p = ileri(G, v, s.t); if (p[1] - G[1] < t.enAz || (c.ek || []).some((q) => q.engel && isinParca(q, ...G, ...v, s.t))) continue;
     return { p: [p[0] + s.nx * 0.06, p[1] + s.ny * 0.06, p[2] + s.nz * 0.06].map((q) => Math.round(q * 1000) / 1000), n: [s.nx, s.ny, s.nz], parca: s.parca };
   }
@@ -146,7 +146,7 @@ function duvarBul(d, w) {
 
 function salinBasla(o, y, w, k, t) {
   const d = o.h, c = w.carp || w, L = uzaklik(y.p, [d.x, d.y + t.pay, d.z]), alt = Math.max(c.zemin(d.x, d.z, 0.3, d.y + 0.3)?.y ?? -99, c.zemin(y.p[0] + y.n[0] * 0.6, y.p[2] + y.n[2] * 0.6, 0.2, y.p[1] - 0.5)?.y ?? -99, d.y - 6);
-  Object.assign(k, { a: y.p, yol: [], t: 0, g: 0, L, H: sinirla(y.p[1] - alt - t.pay - t.acik, 1.2, L), e: y.parca.alan ? [y.parca.alan, y.parca.i] : null }); if (d.yerde) { d.yerde = false; d.vy = Math.max(d.vy, t.kalkis); }
+  Object.assign(k, { a: y.p, yol: [], t: 0, g: 0, L, H: o.set.pasif?.tavan && y.n[1]<-.8 ? .55 : sinirla(y.p[1] - alt - t.pay - t.acik, 1.2, L), e: y.parca.alan ? [y.parca.alan, y.parca.i] : null }); if (d.yerde) { d.yerde = false; d.vy = Math.max(d.vy, t.kalkis); }
 }
 
 // Her hareket adımının başında (hareketliAdim). serbest: kısıtlayan etki yok. true: hareketi bu adımda kordon yürüttü.
@@ -155,6 +155,15 @@ export function kordonAdim(o, g, w, serbest, olaylar, gizli = false) {
   const d = o.h, E = YETENEK_DUGME.E, k = o.hy.ip ||= { hak: o.yuva?.E?.hak || 0, p: g.d, a: null, c: null, m: null, yol: [], b: null, kul: 0, uc: 0 }, yeni = g.d & ~k.p;
   k.p = g.d; if (o.yetSinirsiz && t) k.hak = t.hak; if (d.yerde && !k.a) k.kul = k.uc = 0;
   if (!serbest) { if (k.a) kopar(o, k, olaylar, 'etki'); k.b = null; return false; }
+  if (tp?.tavan && !d.yerde && !k.kul && g.d & D.zipla && !d.comel) {
+    const c = w.carp || w, hit = c.isin(d.x,d.y+1,d.z,0,1,0,boy(d)-1+.32);
+    if (hit && hit.ny < -.8 && !hit.parca.kapi && !hit.parca.alan && !hit.parca.engel) {
+      if (k.a) kopar(o,k,olaylar,'tavan');
+      k.b = {nx:0,nz:0,t:tp.sure,tavan:true};
+      k.kul=1; k.uc=0; o.hy.affi=0;
+      olaylar.push({tip:'duvaraAsildi'});
+    }
+  }
   if (k.a) {
     k.t += ADIM; if (yeni & D.zipla) { firlat(o, k, g, t, olaylar); return false; }
     if (k.c) { // kısa basış: kenara çıkar · tuş 'tut'tan uzun basılı kalırsa ve yol hâlâ uzunsa aynı kordonla sallanır
@@ -174,6 +183,9 @@ export function kordonAdim(o, g, w, serbest, olaylar, gizli = false) {
   if (!tp) return false;
   if (k.b) {
     k.b.t -= ADIM;
+    if (k.b.tavan && (!(g.d & D.zipla) || yeni & E)) {
+      k.b=null; d.vy=-1; d.zipBasili=false; return false;
+    }
     if (!(g.d & D.zipla)) { // bırakınca duvardan sıçrar: bakışa, duvarın içine değil
       const [x, , z] = yon(g.yaw, 0), q = Math.min(0, x * k.b.nx + z * k.b.nz), y = [x - q * k.b.nx + k.b.nx * tp.duvarPay, z - q * k.b.nz + k.b.nz * tp.duvarPay], u = Math.hypot(...y) || 1, h = tp.sicrama[0] * (o.hizK || 1);
       d.vx = y[0] / u * h; d.vz = y[1] / u * h; d.vy = tp.sicrama[1]; d.tepeY = d.y; d.zipBasili = false; k.b = null; olaylar.push({ tip: 'duvardanSicradi' }); return false;
@@ -261,7 +273,27 @@ export function dolamaKur(w, o, s, t) {
 }
 export const bagUclari = (al, h) => [[al.x, al.y + 0.75, al.z], [h.x, h.y + 0.55, h.z]];
 const bagEtkisi = (o, al) => o?.canli && o.etkiler.find((e) => e.tur === 'dolandi' && e.no === al.no);
+function kozaAdim(w,al) {
+  if (!al.secildi) {
+    al.secildi=true;
+    const mesafe=h=>Math.hypot(h.h.x-al.x,h.h.z-al.z);
+    const h=dusmanlar(w,al.takim).filter(o=>mesafe(o)<=al.r && !o.etkiler.some(e=>e.tur==='dolandi'))
+      .sort((a,b)=>mesafe(a)-mesafe(b)||a.no-b.no)[0];
+    if (!h || !w.etkiVer(h,'dolandi',al.tut,{x:h.h.x,y:h.h.y+1.6,z:h.h.z,no:al.no,koza:true},al)) {
+      al.sure=0; return;
+    }
+    al.baglar.push(h.no); al.sonTik=0; al.kalan=2;
+    w.olay('dolamaTuttu',{alan:al.no,sahip:al.sahip,hedefKisi:h.no,x:h.h.x,y:h.h.y,z:h.h.z,sure:al.tut});
+  }
+  const no=al.baglar[0];
+  if (!no || !bagEtkisi(w.oyuncu(no),al)) { al.sure=0; return; }
+  if (al.yas-al.sonTik>=.5-1e-6) {
+    al.sonTik+=.5;
+    w.hasarUygula(no,7,{kaynak:al.sahip,ornek:al.kok,tur:'koza'});
+  }
+}
 export function dolamaAdim(w, al) {
+  if (al.koza) return kozaAdim(w,al);
   al.yol = Math.min(al.r, al.yol + al.hiz * ADIM);
   if (al.yas <= al.r / al.hiz + 0.05) for (const h of dusmanlar(w, al.takim)) {
     if (al.degen.includes(h.no)) continue; const u = Math.hypot(h.h.x - al.x, h.h.z - al.z); if (u > al.yol + HR.yaricap || Math.abs(h.h.y - al.y) > al.yuk || ![0.55, boy(h.h) - 0.2].some((q) => w.carp.goruyor([al.x, al.y + 0.75, al.z], [h.h.x, h.h.y + q, h.h.z]))) continue;
@@ -279,7 +311,7 @@ function bagVur(w, al, no, hemen) {
 function bagKes(w, al, no) { w.etkiKaldir(w.oyuncu(no), 'dolandi'); bagBitir(w, al, no, 'kesildi'); }
 
 // Mermi / bıçak kordona değdi mi. Kordon mermiyi durdurmaz: yolundaki hepsi kesilir. a: başlangıç, v: yön, u: yol, pay: bıçak için kalınlık payı. Dönen: kesilen yerler
-export function kordonKes(w, a, v, u, takim, pay = 0) {
+export function kordonKes(w, a, v, u, takim, pay = 0, atis) {
   const l = []; if (w.kilitli) return l;
   for (const al of [...w.alanlar]) {
     if (al.bitti || al.takim === takim) continue;
@@ -289,7 +321,15 @@ export function kordonKes(w, a, v, u, takim, pay = 0) {
       const y = a[1] + v[1] * (u + pay) * t, taban = al.a[1] + (al.b[1] - al.a[1]) * e; if (y < taban - pay || y > taban + al.yukseklik + 0.06 + pay) continue;
       l.push([a[0] + dx * t, y, a[2] + dz * t]); alanBitir(w, al, 'kesildi');
     } else if (al.tur === 'dolama') for (const no of [...al.baglar]) {
-      const h = w.oyuncu(no); if (!h) continue; const t = isinKapsul(a, v, ...bagUclari(al, h.h), al.kalin + pay); if (t === null || t > u + pay) continue; l.push(ileri(a, v, t)); bagVur(w, al, no, pay > 0);
+      const h = w.oyuncu(no); if (!h) continue; if (al.koza) {
+        if (!atis?.sarjor || pay || atis.vurulan.has(al.no) || h.takim!==takim) continue;
+        const p=h.h, t=isinKapsul(a,v,[p.x,p.y+.35,p.z],[p.x,p.y+1.45,p.z],al.kalin);
+        if (t===null || t>u) continue;
+        atis.vurulan.add(al.no); al.kalan-=1/atis.sarjor;
+        if (al.kalan<=1e-8) bagKes(w,al,no);
+        continue;
+      }
+      const t = isinKapsul(a, v, ...bagUclari(al, h.h), al.kalin + pay); if (t === null || t > u + pay) continue; l.push(ileri(a, v, t)); bagVur(w, al, no, pay > 0);
     }
   }
   return l;
@@ -298,6 +338,6 @@ export function kordonPatlama(w, p, r, takim) { // patlama yakınındaki kordonl
   for (const al of [...w.alanlar]) {
     if (al.bitti || al.takim === takim || w.kilitli) continue;
     if (al.tur === 'gergi') { const q = perdeYakin(al, p[0], p[2]), m = [al.a[0] + (al.b[0] - al.a[0]) * sinirla(q.f, 0.03, 0.97), sinirla(p[1], q.y + 0.1, q.y + al.yukseklik), al.a[2] + (al.b[2] - al.a[2]) * sinirla(q.f, 0.03, 0.97)]; if (uzaklik(p, m) < r && w.carp.goruyor(p, m)) alanBitir(w, al, 'kesildi'); }
-    else if (al.tur === 'dolama') for (const no of [...al.baglar]) { const h = w.oyuncu(no).h; const [a, b] = bagUclari(al, h), f = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], t = sinirla(nokta([p[0] - a[0], p[1] - a[1], p[2] - a[2]], f) / (nokta(f, f) || 1), 0, 1), m = a.map((q, i) => q + f[i] * t); if (uzaklik(p, m) < r && w.carp.goruyor(p, m)) bagKes(w, al, no); }
+    else if (al.tur === 'dolama' && !al.koza) for (const no of [...al.baglar]) { const h = w.oyuncu(no).h; const [a, b] = bagUclari(al, h), f = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], t = sinirla(nokta([p[0] - a[0], p[1] - a[1], p[2] - a[2]], f) / (nokta(f, f) || 1), 0, 1), m = a.map((q, i) => q + f[i] * t); if (uzaklik(p, m) < r && w.carp.goruyor(p, m)) bagKes(w, al, no); }
   }
 }

@@ -11,10 +11,10 @@ import { Dunya } from '../sim/carpisma.js';
 import { BUYUTME } from '../sim/haritalar/buyut.js';
 import { kirikayOr, TABELA } from './kirikay-gorsel.js';
 import { ayazhanOr, TABELA as AYAZ_TABELA } from './ayazhan-gorsel.js';
-import { alyarOr, TABELA as ALYAR_TABELA } from './alyar-gorsel.js';
+import { dokumaOr, alyarOr, TABELA as ALYAR_TABELA } from './alyar-gorsel.js';
 
 // Kendi üreticisi olan haritalar: or(orgu, rastgele, tabelalar, dunya, olc) -> { isiklar }. İskele bu dosyada örülür.
-const OZEL = { kirikay: { or: kirikayOr, tabela: TABELA, yazi: 'Adalar diziliyor' }, ayazhan: { or: ayazhanOr, tabela: AYAZ_TABELA, yazi: 'Han kuruluyor' }, alyar: { or: alyarOr, tabela: ALYAR_TABELA, yazi: 'Kanyon oyuluyor' } };
+const OZEL = { dokuma: {or:dokumaOr,tabela:{...ALYAR_TABELA,C:'#9258ce'},yazi:'Çarşı kuruluyor'}, kirikay: { or: kirikayOr, tabela: TABELA, yazi: 'Adalar diziliyor' }, ayazhan: { or: ayazhanOr, tabela: AYAZ_TABELA, yazi: 'Han kuruluyor' }, alyar: { or: alyarOr, tabela: ALYAR_TABELA, yazi: 'Kanyon oyuluyor' } };
 
 const YESIL = renk('#cfe0a8'), KOYUYESIL = renk('#9dbb84'), BEYAZ = renk('#ffffff'), MOR = renk('#d86a9c'), TOPRAK = renk('#8a6a4c');
 

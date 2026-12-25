@@ -34,6 +34,7 @@ export const ETKI = {
   susturma: { ad: 'Silahın susturuldu', susturma: true }, // ateşli silah çalışmaz; bıçak ve yetenekler serbest
   simsek: { ad: 'Şimşek Koşu' }, // Çakın koşuyor: yalnız görüntü (hız hareketliAdim'den gelir)
   canPayi: { ad: 'Can Payı' }, // Tütsü: hizKat
+  agKaybi: { ad:'Ağ etkisi' },
   curume: { ad: 'Çürüyor' }, // can erir, etki bitmeden geri döner (tutsu.js yürütür)
   kul: { ad: 'Kül', hasarAlmaz: true, atesKilidi: true, yetenekKilidi: true, islemYok: true }, // Tütsü dönüyor: yürür, vurulamaz, vuramaz
   kulBorcu: { ad: 'Kül Borcu' }, // süresi dolmadan leş ya da pay bulamazsa yeniden ölür
@@ -98,6 +99,17 @@ export function etkilerAdim(o, dt, bitti, iyilesti) {
   const dur = o.iyiDur > 0;
   if (dur) o.iyiDur = Math.max(0, o.iyiDur - dt);
   for (const e of [...o.etkiler]) {
+    if (e.tur === 'agKaybi') {
+      if (e.icerde) {
+        const n=Math.min(9*dt,Math.max(0,o.can-1));
+        o.can-=n; e.alinan+=n; e.icerde=false;
+      } else {
+        e.temas=0;
+        const n=Math.min(14*dt,e.alinan);
+        canVer(o,n); e.alinan-=n;
+        if (e.alinan<1e-6) e.kalan=0;
+      }
+    }
     if (e.tur === 'iyilesme') {
       if (dur && !e.tasma) continue; // hasar alınca iyileşme duraklar, kalanı kaybolmaz (ruh iyileşmesi durmaz)
       const pay = Math.min(e.hiz * dt, e.kalanCan), n = canVer(o, pay, e.tasma); // kalkan yenilenmez; can sınırını yalnız 'tasma'lı iyileşme geçici kalkanla aşar
